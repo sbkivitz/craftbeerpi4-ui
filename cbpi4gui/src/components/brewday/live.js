@@ -356,6 +356,10 @@ export function model(snap) {
     // No (Yes is its default, and a CraftBeerPi without the setting shows them too), none until the settings are in. No
     // vessel has a level sensor yet
     LV: snap.config && Object.keys(snap.config).length && String(cfg(snap.config, "BREWDAY_LEVELS") ?? "Yes") !== "No" ? "tint" : "",
+    // the warnings about liquid levels (CraftBeerPi's WATER_LEVEL_WARNINGS, Yes by default): the strike water card's
+    // and BrewStart's lines on the HLT's water and MIN in the drawing. No, for a brew day where the brewer watches the
+    // vessels himself, shows none of them; a CraftBeerPi without the setting shows them
+    WARN: String(cfg(snap.config, "WATER_LEVEL_WARNINGS") ?? "Yes") !== "No",
     LSENS: [],
     // a waiting BrewStart takes a new day and time: one that declares change_time (1.2.0.post10), read from the step
     // types as BoilPower's markers are from the logic types. An older one can't, so its time is greyed while it waits

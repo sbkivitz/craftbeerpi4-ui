@@ -75,6 +75,10 @@
 //   as before the boil-off. Once the strike water has moved, the HLT is CraftBeerPi's own figure, the water it was
 //   given less the strike water, not a strike water volume read in BrewScribe worked forward, as the mockup has it.
 //   There are no level sensors yet.
+// - The warnings about liquid levels are said while CraftBeerPi's WATER_LEVEL_WARNINGS isn't No (Yes is its default):
+//   the strike water card's lines on the HLT's water (under its minimum, less than the mash water, more than it holds),
+//   the HLT figure's Note Amber, the line under BrewStart's water, and MIN in the drawing. No, for a brew day where the
+//   brewer watches the vessels himself, shows none of them; nothing else changes, and nothing was ever refused.
 import { rigSVG, RIG_H, r1 } from "./rig";
 import * as DEMO from "./demo";
 import * as SWD from "./strike-demo";
@@ -1717,6 +1721,11 @@ function swLeast() {
   const v = num(I.least);
   return v != null && I.least_from ? {value: v, from: I.least_from, capacity: mine.capacity} : mine;
 }
+/* whether the warnings about liquid levels are said (CraftBeerPi's WATER_LEVEL_WARNINGS, M.WARN, Yes by default): the
+   HLT's lines on the strike water card and under BrewStart's water, the HLT figure's Note Amber under its minimum, and
+   MIN in the drawing. No, for a brew day where the brewer watches the vessels himself, shows none of them; the figures
+   and everything else are as they are with Yes */
+const lvWarn = () => !M || M.WARN !== false;
 /* BeerSmith's water under the false bottom: its own mash water (kept in recipe.changed once the mash water is changed,
    on Brew Day or in the recipe editor) less its water for the grain; none without both. recipe.dead can't stand for
    it, as it is the mash water in force less the water for the grain */
@@ -1906,7 +1915,7 @@ function cxNow(k, N, K) {
   if (k === "hlt") {
     const left = N.vol != null && N.gal != null ? N.vol - N.gal : null, vu = swVU();
     return {v: N.vol, tag: N.vol == null ? "not given" : left == null ? (swBrewStart() ? "BREWSTART" : "YOURS") : left < 0 ? "no sparge" : `sparge ${left.toFixed(1)} ${vu}`,
-      say: left == null ? "" : left < 0 ? "no sparge water left" : `sparge water left ${left.toFixed(1)} ${vu}`, amb: left != null && left < swLeast().value - 1e-9};
+      say: left == null ? "" : left < 0 ? "no sparge water left" : `sparge water left ${left.toFixed(1)} ${vu}`, amb: lvWarn() && left != null && left < swLeast().value - 1e-9};
   }
   if (k === "grain") {
     const t = N.typed != null, probe = N.roomFrom !== "you";
@@ -1937,9 +1946,10 @@ function cxTile(k, N, K) {
     + `<span class="ck"${open ? ' id="sx-l"' : ""}>${D.k}</span><span class="cv"><b>${fig}</b><span class="u">${D.unit}</span></span><span class="cs${x.amb ? " amb" : ""}">${esc(x.tag)}</span>${open ? '<span class="cxx" aria-hidden="true">✕</span>' : ""}</button>`;
 }
 /* the HLT's water against the mash water, as CraftBeerPi warns (hlt_low, and hlt_under, less than the mash water), and
-   against its capacity where the Hardware page gives one: each one short line, blocking nothing */
+   against its capacity where the Hardware page gives one: each one short line, blocking nothing; none while the liquid
+   level warnings are off (lvWarn) */
 function cxHltWarn(vol, gal) {
-  if (vol == null) return [];
+  if (vol == null || !lvWarn()) return [];
   const vu = swVU(), out = [], cap = hltHolds(vu), least = swLeast().value;
   if (cap != null && vol > cap + 0.005) out.push(`More than the HLT holds (${+cap.toFixed(1)} ${vu}).`);
   if (gal != null) {
@@ -2048,8 +2058,9 @@ function cxBad(k, v, K) {
 function cxSays(k, v, N, K) {
   if (v == null) return "";
   const vu = swVU();
-  /* where the HLT's warning says what is left there, the line doesn't say it too */
-  const low = (vol, gal) => vol != null && gal != null && vol - gal < swLeast().value - 1e-9;
+  /* where the HLT's warning says what is left there, the line doesn't say it too; with the warnings off (lvWarn) it
+     says the sparge water left unless there is none */
+  const low = (vol, gal) => vol != null && gal != null && vol - gal < (lvWarn() ? swLeast().value : 0) - 1e-9;
   if (k === "water") {
     const q = swRatioOf(N.R, v);
     const parts = [N.vol != null && !low(N.vol, v) ? `sparge left ${(N.vol - v).toFixed(2)} ${vu}` : "", q != null ? ratioText(q, swCU()) : ""].filter(Boolean);
@@ -2561,9 +2572,9 @@ function hltHolds(vu) {
 }
 /* BrewStart's water, or the HLT's water typed in the strike water box, more than the HLT holds: one line in Note Amber
    under the figure, saying both figures and where the capacity comes from, so either can be put right. It greys and
-   refuses nothing, and with no capacity given there is no line */
+   refuses nothing, and with no capacity given, or the liquid level warnings off (lvWarn), there is no line */
 function hltOver(vol, vu) {
-  const c = hltHolds(vu);
+  const c = lvWarn() ? hltHolds(vu) : null;
   return c != null && vol != null && vol > c + 0.005 ? `${+vol.toFixed(2)} ${vu} is more than the HLT holds: ${+c.toFixed(2)} ${vu}, on the Hardware page.` : "";
 }
 const hltOverHTML = (vol, vu) => { const t = hltOver(vol, vu); return t ? `<p class="vover">${t}</p>` : ""; };
@@ -3763,8 +3774,9 @@ function renderLevels() {
     /* the boil kettle's figure gives way to the lid's question while the lid reminder waits */
     const t = $("#lvt-" + v), txt = v === "bk" && lid ? "" : lvDome(V);
     if (t.textContent !== txt) t.textContent = txt;
-    /* MIN, the kettle's least water, with where it comes from; never coloured or alarmed, whatever is under it */
-    const least = (V.o || V.m) && lvCap(v) ? lvLeast(v) : null, m = $("#lvm-" + v), y = least ? r1(lvY(v, least.value)) : null;
+    /* MIN, the kettle's least water, with where it comes from; never coloured or alarmed, whatever is under it; none
+       while the liquid level warnings are off (lvWarn) */
+    const least = (V.o || V.m) && lvCap(v) && lvWarn() ? lvLeast(v) : null, m = $("#lvm-" + v), y = least ? r1(lvY(v, least.value)) : null;
     const mh = y == null ? "" : `<title>MIN ${lvF(least.value)} ${u}, the least water over the element: ${esc(lvLeastFrom(least, u))}</title><path class="lv-mtick" d="M-122 ${y} H-100"/><text class="lv-mt" x="-126" y="${r1(y + 5)}">MIN</text>`;
     if (m.dataset.k !== mh) { m.innerHTML = mh; m.dataset.k = mh; }
   });

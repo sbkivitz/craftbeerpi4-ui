@@ -635,8 +635,10 @@ function figHlt(ed, F) {
   return {vol, least: leastWater(k, D.unit, F.vu), step: bs};
 }
 /* the mash water, as saved or changed, leaving the HLT less than covers its element and coil, or more than the HLT's
-   water: CraftBeerPi's warning hlt_low or hlt_under in the strike water box's words, blocking nothing */
+   water: CraftBeerPi's warning hlt_low or hlt_under in the strike water box's words, blocking nothing; none while its
+   liquid level warnings are off (WATER_LEVEL_WARNINGS No) */
 function figLow(ed) {
+  if (String(C("WATER_LEVEL_WARNINGS") ?? "Yes") === "No") return "";
   const F = figsOf(ed), w = F.water.now, h = figHlt(ed, F);
   if (h && w != null && hltUnder(h.vol, w)) return hltUnderText(h.vol, w, F.vu);
   return h && w != null && hltLow(h.vol, w, h.least) ? hltLowText(h.vol - w, h.least.value, F.vu) : "";
