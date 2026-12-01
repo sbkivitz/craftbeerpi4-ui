@@ -83,7 +83,7 @@ window.CBPI_STEP_CATALOG = (() => {
           StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts."},
           Heat_Kettle: {n: "Vessel", h: "The vessel with the element, holding all the strike and sparge water.", blank: "None chosen"},
           Ready_Temp: {n: "Water temperature", unit: "deg", h: "The strike: how hot the water is heated, and held until you press NEXT."},
-          Volume: {n: "HLT water", unit: "vol", h: "All the water in the HLT, strike and sparge. Also sets the Campden dose."},
+          Volume: {n: "HLT water", unit: "vol", h: "All the water in the HLT: the strike and sparge water, and what the HLT keeps over its element and coil. Also sets the Campden dose."},
           Volume_Unit: {n: "Water in", h: "The unit for HLT water: gal or L. Blank: gal on a °F brewery, L on a °C one.", opts: {gal: "GAL", L: "L"}},
           Grain_Temp: {n: "Grain temperature", unit: "deg", h: "Only for grain that spends the night away from the boil kettle. Blank: the boil kettle's probe.", blank: "The boil kettle's probe"},
           Heater_Watts: {n: "Element", unit: "W", h: "Volts × amps, measured if you can. Ready by works out from it when to start heating."},

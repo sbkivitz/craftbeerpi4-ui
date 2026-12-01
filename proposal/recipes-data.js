@@ -41,7 +41,7 @@ window.CBPI_RECIPES = (() => {
       steps: [mashIn(152), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10),
         boil(90, [[15, "6.00 oz Willamette"], [5, "3.00 oz Citra"]]),
         wpHop("Cool down to 170 F. Then add 1.50 oz Calypso."), wp(170, 20)]},
-    {file: "Sm2ziW9v2nxAMid7ft6PTr", name: "BrewStart ready-by demo", author: "Brett", desc: "rig-update.html step 9b with the sim's vessels: hot strike water by a set time", modified: at("2026-10-27T16:26:00"),
+    {file: "Sm2ziW9v2nxAMid7ft6PTr", name: "BrewStart ready-by demo", author: "John Doe", desc: "rig-update.html step 9b with the sim's vessels: hot strike water by a set time", modified: at("2026-10-27T16:26:00"),
       steps: [
         {name: "Hot water by a set time", type: "BrewStart", props: {AutoNext: "Yes", Campden_Reminder: "Yes", Heat_Kettle: HLT, Heater_Watts: 6500, Mode: "Today", Ready_Temp: 152, StartTime: "18:35", Timing: "Ready by", Volume: 10.6, Volume_Unit: "gal", NotifyBefore: ""}},
         {name: "Heat the strike water", type: "MashInStep", props: {AutoMode: "Yes", Kettle: MT, Sensor: MTS, Stop_Pump_At_Strike: "Yes", Temp: 152, Notification: ""}},
@@ -64,7 +64,11 @@ window.CBPI_RECIPES = (() => {
     wpHop("Cool down to 170 F. Then add 1.50 oz Calypso."), wp(170, 20)];
   const FILES = {
     v6: {name: "Craftbeerpi Test Recipe v6.xml", kind: "BeerXML", recipes: [
+      /* its mash figures are made up for the mockup too: a pound more grain than v5 at the same 1.5 qt/lb, so more
+         mash water, with BeerSmith's strike, rest, temperatures and tun as v5's */
       {id: "1", name: "Craftbeerpi Test Recipe v6", steps: v6steps,
+        mash_numbers: {grain_kg: 9.52544, infuse_l: 32.705958, for_grain_l: 29.82921, infusions_l: 42.169542, boil_l: 87.0649728, top_up_kettle_l: 0, lauter_dead_l: 0,
+          infuse_temp_c: 57.0, rest_c: 52.2222, grain_temp_c: 18.3333, tun_temp_c: 22.2222, tun_kg: 14.968536, tun_cal_g_c: 0.12, equip_adjust: true},
         warn: ["Boil additions without a reminder", "This recipe has 7 boil additions, but the boil step can remind you of only six. No reminder for: 1.00 oz Citra, at the end of the boil. Watch the clock for it, or set a timer on the brew-day screen."]}]},
     export: {name: "BeerSmith export.xml", kind: "BeerXML", recipes: [
       {id: "1", name: "Craftbeerpi Test Recipe v5", steps: v5steps},
@@ -81,7 +85,9 @@ window.CBPI_RECIPES = (() => {
   return {
     UNIT: "F",
     BREWERY: "EBrews - Simulator",
-    KETTLES: [{id: HLT, name: "HLT"}, {id: MT, name: "Mash Tun"}, {id: BK, name: "Boil Kettle"}],
+    /* the HLT's capacity, in the brewery's volume unit, as the Hardware page gives it on the simulator; no least water
+       set there, so CraftBeerPi takes 15% of the capacity */
+    KETTLES: [{id: HLT, name: "HLT", capacity: 20, min_water: null}, {id: MT, name: "Mash Tun"}, {id: BK, name: "Boil Kettle"}],
     SENSORS: [{id: HLTS, name: "HLT Temp"}, {id: MTS, name: "Mash Temp"}, {id: BKS, name: "Boil Temp"}],
     ACTORS: [{id: "ekAhWurViFMGBSQHoUMEr7", name: "HLT Heater"}, {id: "BrewDayHLTPump00000001", name: "HLT Pump"}, {id: "TZf9NpePBSrStdEqr6VoTX", name: "Mash Pump"}, {id: "CPgMajE4XGucCT8fbw2xQf", name: "Boil Heater"}, {id: "TB4KRvhTsWJXEJro2VdT7k", name: "Glycol Pump"}],
     /* the settings an import goes by (UploadController.get_config_values), as the simulator has them */

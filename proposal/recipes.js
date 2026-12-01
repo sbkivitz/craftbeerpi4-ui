@@ -165,6 +165,7 @@ function fresh() {
     q: "",
     loaded: null,       // the recipe on Brew Day: CraftBeerPi's brew steps
     pend: {},           // commands waiting for CraftBeerPi's answer
+    cmp: null,          // comparing: {a: the open recipe, b: the other (null while it is chosen), only: differences only}
     figTxt: null,       // what is typed in a figure's box, as typed, while it has the focus
     ask: null,          // a question that waits for an answer, in the place it was asked
     notes: {},          // why a control can't be used, said where it was pressed, for six seconds
@@ -385,8 +386,22 @@ const FIG = {
 };
 const FIG_KEYS = ["water", "grain"];
 const MU = D.UNIT === "F" ? "lb" : "kg";
-/* the least water the HLT keeps over its element and coil: the mockup has no Hardware figures, so CraftBeerPi's default */
-const LEAST = D.UNIT === "F" ? 3 : 11.4;
+/* the HLT: the kettle called HLT, else the first */
+const hltKettle = () => D.KETTLES.find(k => /\bHLT\b|hot liquor/i.test(k.name)) || D.KETTLES[0] || {};
+/* the least water the HLT keeps over its element and coil, as CraftBeerPi works it out (cbpi.strike.vessels.least_water):
+   its own least water on the Hardware page, else 15% of its capacity, else a cautious 3 gal (11.4 L); in the brewery's
+   volume unit, with where it comes from */
+function hltLeast() {
+  const k = hltKettle(), own = num(k.min_water), cap = num(k.capacity);
+  if (own > 0) return {value: own, from: "hardware", capacity: cap};
+  if (cap > 0) return {value: Math.round(cap * 15) / 100, from: "capacity", capacity: cap};
+  return {value: D.UNIT === "F" ? 3 : 11.4, from: "default", capacity: null};
+}
+/* where that comes from, in CraftBeerPi's words (util/mashwater.js leastFrom) */
+const leastFrom = (l, vu) => l.from === "hardware" ? "its least water on the Hardware page" : l.from === "capacity" ? `15% of its ${+l.capacity} ${vu} capacity, until its least water is set on the Hardware page`
+  : `a cautious ${l.value} ${vu}, as the Hardware page gives neither its least water nor its capacity`;
+/* how much the HLT holds, where the Hardware page gives it, else null */
+const hltHolds = () => num(hltKettle().capacity) > 0 ? num(hltKettle().capacity) : null;
 const RATIO = D.UNIT === "F" ? {u: "qt/lb", lo: 0.75, hi: 3} : {u: "L/kg", lo: 1.6, hi: 6.3};
 /* MashIn's limits for the water it heats before the malt, over the rest and at most; BeerSmith's malt specific heat */
 const RISE = D.UNIT === "F" ? 27 : 15, CEIL = D.UNIT === "F" ? 179.6 : 82, MALT_HEAT = 0.38;
@@ -416,8 +431,8 @@ function ratioWarning(q) {
 /* figures to one place, or two where one would show a and b the same */
 const placesOf = (a, b) => (+a).toFixed(1) === (+b).toFixed(1) ? 2 : 1;
 function hltLowText(left, vu) {
-  const l = Math.max(0, +left), p = Math.round(l * 10) < Math.round(LEAST * 10) ? 1 : 2;
-  return `Leaves ${l.toFixed(p)}${NB}${vu} in the HLT, under its ${LEAST.toFixed(p)}${NB}${vu} minimum.`;
+  const least = hltLeast().value, l = Math.max(0, +left), p = Math.round(l * 10) < Math.round(least * 10) ? 1 : 2;
+  return `Leaves ${l.toFixed(p)}${NB}${vu} in the HLT, under its ${least.toFixed(p)}${NB}${vu} minimum.`;
 }
 /* the recipe's mash figures as CraftBeerPi keeps them: Brew Day's copy's on Brew Steps, the book's in the Recipe Book */
 function figNumbers(ed) {
@@ -478,7 +493,7 @@ function figLow(ed, F) {
   const h = figHlt(ed), w = F.water.now;
   if (h == null || w == null) return "";
   if (h < w - 1e-9) return `Less than the ${(+w).toFixed(placesOf(h, w))}${NB}${F.vu} of mash water.`;
-  return h - w < LEAST - 1e-9 ? hltLowText(h - w, F.vu) : "";
+  return h - w < hltLeast().value - 1e-9 ? hltLowText(h - w, F.vu) : "";
 }
 /* the mash water's line: the figure and its ratio for the grain, then what needs a look, in the note colour */
 function figLineHTML(ed, k, F) {
@@ -496,7 +511,7 @@ function figStHTML(ed, k, F) {
   const undo = changed ? `<span class="was">was ${esc(wasShown)}</span><button type="button" class="lnk" data-figundo="${k}" aria-label="Undo the ${f.one}, back to ${esc(wasShown)}">UNDO</button>` : "";
   const beer = x.bs != null && !toBs && x.now !== x.bs && (x.from === "changed" || (changed && x.was !== x.bs));
   const back = beer ? `<span class="was">BeerSmith's: ${esc(`${x.bs} ${unit}`)}</span><button type="button" class="lnk" data-figback="${k}" aria-label="The ${f.one} back to BeerSmith's ${esc(`${x.bs} ${unit}`)}">BEERSMITH'S</button>` : "";
-  const says = toBs ? "BeerSmith's own, at SAVE." : changed ? (x.from === "beersmith" || x.from === "changed" ? "Changed from BeerSmith's: kept as yours, not BeerSmith's." : "")
+  const says = toBs ? "BeerSmith's own, at SAVE." : changed ? (x.from === "beersmith" || x.from === "changed" ? "Changed from BeerSmith's." : "")
     : x.from === "beersmith" ? "BeerSmith's." : x.from === "changed" ? "Changed from BeerSmith's." : x.from === "typed" ? "Given for this recipe, not BeerSmith's."
     : x.from === "step" ? `${nameIn(x.stepOwn)}'s own: a change here makes it the recipe's.` : "";
   return `<p class="st" id="st-fig-${k}">${says ? `<span class="from">${esc(says)}</span>` : ""}${undo}${back}</p>`;
@@ -516,10 +531,12 @@ function figRowHTML(ed, k, F) {
     <div class="ct"><div class="figbox">${box}${ratio}</div>${figLineHTML(ed, k, F)}${figStHTML(ed, k, F)}</div></div>`;
 }
 /* the figures on their plate, under BrewStart's water or a MashIn's grain: mash water, grain weight, and with BrewStart's
-   HLT water the sparge water left */
+   HLT water the sparge water left: what the sparge can use, as the HLT keeps its least water over its element and coil.
+   Where that leaves none, the mash water's line says how little the HLT keeps */
 const figsHTML = ed => { const F = figsOf(ed); return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${figLeftHTML(ed, F)}`; };
 function figLeftHTML(ed, F) {
-  const h = figHlt(ed), w = F.water.now, left = h == null || w == null || h < w - 1e-9 ? "" : `Sparge water left: ${volText(Math.round((h - w) * 100) / 100, F.vu)}: the HLT water less the mash water.`;
+  const h = figHlt(ed), w = F.water.now, l = hltLeast(), x = h == null || w == null ? null : Math.round((h - w - l.value) * 100) / 100;
+  const left = x == null || x < 0 ? "" : `Sparge water left: ${volText(x, F.vu)}: the HLT water less the mash water and the ${volText(l.value, F.vu)} the HLT keeps.`;
   return `<p class="foot figleft" id="fig-left">${esc(left)}</p>`;
 }
 /* on a MashIn that isn't the figures' plate: where they are, and what they are now */
@@ -653,7 +670,7 @@ function strikeStHTML(ed, s, label) {
   const changed = !!o && !same(s.props[label], o.props[label]), from = strikeFrom(v, K, s, label), what = meta(s.type, label).n.toLowerCase();
   const says = !changed ? ({beersmith: "BeerSmith's strike.", check: "Set by CHECK on Brew Day, for this brew only.", rest: "The rest: the recipe has no BeerSmith strike.",
       yours: K.bs != null ? "Changed from BeerSmith's." : "Yours: the recipe has no BeerSmith strike."})[from] || ""
-    : v == null ? "" : from === "beersmith" ? "BeerSmith's own, at SAVE." : K.bs != null ? "Changed from BeerSmith's: kept as yours, not BeerSmith's." : "";
+    : v == null ? "" : from === "beersmith" ? "BeerSmith's own, at SAVE." : K.bs != null ? "Changed from BeerSmith's." : "";
   const wasShown = changed ? shownValue(s, label, o.props[label]) : "";
   const undo = changed ? `<span class="was">was ${esc(wasShown)}</span><button type="button" class="lnk" data-undo="${k}" data-p="${label}" aria-label="Undo the ${esc(what)}, back to ${esc(wasShown)}">UNDO</button>` : "";
   const back = K.bs != null && from !== "beersmith" && !(changed && was != null && Math.abs(was - K.bs) < 0.05)
@@ -720,20 +737,21 @@ function figInput(f) {
   paintFigs(); paintCounts();
 }
 /* a new BrewStart: Ready by, with the HLT, its element and the Campden choice of the newest BrewStart, the water this
-   recipe needs (else the newest BrewStart's: the last brew's), and as its water temperature BeerSmith's strike, else
+   recipe needs with the least the HLT keeps over its element and coil (else the newest BrewStart's: the last brew's,
+   which is what the HLT heated, as it was), and as its water temperature BeerSmith's strike, else
    the rest of its mash in. The time is left for the brewer: it is the one thing only he knows, and SAVE waits for it.
    The day is Tomorrow from noon by CraftBeerPi's clock (the night before), Today before */
 function brewStartProps(ed) {
   const L = ed ? live(ed) : [], src = newestBrewStart(), q = src ? src.s.props : {}, mi = L.find(s => s.type === "MashInStep");
-  const w = recipeWater(recipeNumbers()), unit = D.UNIT === "F" ? "gal" : "L", bsT = beerSmithStrike(recipeNumbers());
+  const w = recipeWater(recipeNumbers()), unit = D.UNIT === "F" ? "gal" : "L", bsT = beerSmithStrike(recipeNumbers()), least = hltLeast();
   const props = {Timing: "Ready by", Mode: st.clock >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
     Heat_Kettle: q.Heat_Kettle || hltOf(L), Ready_Temp: bsT != null ? bsT : mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? "",
-    Volume: w ? Math.round(w.total * 10) / 10 : q.Volume ?? "", Volume_Unit: w ? unit : q.Volume_Unit || unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
+    Volume: w ? Math.round((w.total + least.value) * 10) / 10 : q.Volume ?? "", Volume_Unit: w ? unit : q.Volume_Unit || unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
     Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
   const got = [props.Heat_Kettle && `the ${nameOf(D.KETTLES, props.Heat_Kettle)}`, num(props.Heater_Watts) != null && `its ${fmt(num(props.Heater_Watts))} W element`,
     !w && num(props.Volume) != null && `${fmt(num(props.Volume))} ${props.Volume_Unit} of water, the last brew's`, props.Campden_Reminder === "Yes" && "the Campden reminder"].filter(Boolean);
   const from = src && got.length ? `Filled in from ${src.from}, the newest recipe with a BrewStart: ${andList(got)}.` : "No recipe has a BrewStart yet, so the element is blank.";
-  const water = w ? ` The water, ${v1(w.total)} ${w.unit}, is what this recipe needs, worked out from the recipe file: ${v1(w.before)} ${w.unit} before the boil, and ${v1(w.kept)} ${w.unit} the grain keeps (Grain absorption in Settings, ${w.rate})${w.lost ? `, and ${v1(w.lost)} ${w.unit} lost under the mash` : ""}.`
+  const water = w ? ` The water, ${v1(w.total + least.value)} ${w.unit}, is what this recipe needs, worked out from the recipe file: ${v1(w.before)} ${w.unit} before the boil, ${v1(w.kept)} ${w.unit} the grain keeps (Grain absorption in Settings, ${w.rate})${w.lost ? `, ${v1(w.lost)} ${w.unit} lost under the mash` : ""}, and ${v1(least.value)} ${w.unit} the HLT keeps over its element and coil (${leastFrom(least, w.unit)}).`
     : num(props.Volume) == null ? " No water figure yet: Brew Day asks for it." : "";
   const temp = bsT != null ? ` The water temperature is BeerSmith's strike, ${fmt(bsT)} ${U}.`
     : mi && num(mi.props.Temp) != null ? ` The water temperature is the rest, ${nameIn(mi)}'s ${fmt(num(mi.props.Temp))} ${U}: the recipe has no BeerSmith strike.` : "";
@@ -778,6 +796,14 @@ function needOf(s, label) {
   if (label === "Heat_Kettle" && shows(s, "Heat_Kettle") && !norm(p.Heat_Kettle)) return "Needed: the vessel to heat.";
   if (label === "Heater_Watts" && ready && num(p.Heater_Watts) == null) return "Needed for Ready by: it works out when to start heating from the element's watts.";
   return "";
+}
+/* what needs a look under a setting, in the note colour, holding nothing: BrewStart's HLT water more than the HLT holds,
+   where the Hardware page gives its capacity, in Brew Day's words (screen.js hltOver) */
+function warnOf(s, label) {
+  if (s.type !== "BrewStart" || label !== "Volume") return "";
+  const v = num(s.props.Volume), cap = hltHolds(), vu = norm(s.props.Volume_Unit) === "L" ? "L" : "gal";
+  const c = cap == null ? null : vu === "L" && D.UNIT === "F" ? cap * GAL_L : cap;
+  return v != null && c != null && v > c + 0.005 ? `${+v.toFixed(2)} ${vu} is more than the HLT holds: ${+c.toFixed(2)} ${vu}, on the Hardware page.` : "";
 }
 function needsWhy(ed) {
   if (!ed) return "";
@@ -917,7 +943,7 @@ function colHTML() {
   return `${back}<h2>${esc(r.name)}</h2>
     <p class="rmeta">${meta}</p>
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}
-    <div class="rctl">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit"})}${cmd("", "COPY", "as a new recipe", {data: " data-copy"})}</div>
+    <div class="rctl four">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit"})}${cmd("", "COPY", "as a new recipe", {data: " data-copy"})}${cmd("", "COMPARE", "with another", {data: " data-compare", why: st.book.length < 2 ? "There's no other recipe to compare it with." : ""})}</div>
     ${ask}${offerHTML(r.file)}<p class="note" id="col-note">${esc(st.notes.col || "")}</p>
     ${stepsListHTML(r.steps, {bsadd: !hasBrewStart(r.steps), pre: preheatIn(strikeIn(r.steps, r.mash_numbers, null))})}`;
 }
@@ -1006,6 +1032,11 @@ function toolHTML() {
     if (!st.loaded) return `<h1>Brew Steps<small>The steps of the recipe on Brew Day. None is loaded.</small></h1>`;
     return `<h1>Brew Steps<small>Brew Day's copy of ${esc(st.loaded.name)}, loaded at ${esc(loadedAt())}. Changes here are for this brew.</small></h1>${saveBtns(n, "for this brew")}`;
   }
+  if (st.pane === "compare" && st.cmp && st.cmp.b) {
+    const A = book(st.cmp.a), B = book(st.cmp.b), only = !!st.cmp.only;
+    const seg = `<div class="seg cmpshow" role="radiogroup" aria-label="Show">${[["0", "EVERYTHING"], ["1", "ONLY DIFFERENCES"]].map(([v, t]) => `<button type="button" role="radio" aria-checked="${String((v === "1") === only)}" data-cmponly="${v}">${t}</button>`).join("")}</div>`;
+    return `<h1>Comparing two recipes<small>${esc(A && B ? cmpSays(cmpModel(A, B)) : "")}</small></h1>${seg}<div class="btns ed nb">${cmd("", "CLOSE", "back to the book", {data: " data-cmpclose"})}</div>`;
+  }
   if (st.pane === "edit") return `<h1>Changing a recipe<small>The Recipe Book's copy. Brew Day's isn't changed.</small></h1>${saveBtns(changes(st.ed), "in the Recipe Book")}`;
   if (st.pane === "import") return `<h1>Import a recipe<small>It goes into the Recipe Book. Brew Day isn't changed.</small></h1><div class="btns ed nb">${cmd("", "RECIPE BOOK", "back to the list", {data: " data-list"})}</div>`;
   if (st.pane === "copy") return `<h1>Copy a recipe<small>The copy is a new recipe in the book.</small></h1><div class="btns ed nb">${cmd("", "CANCEL", "", {data: " data-list"})}</div>`;
@@ -1020,6 +1051,7 @@ function saveBtns(n, where) {
 
 /* ---------- the right-hand side ---------- */
 function workHTML() {
+  if (st.pane === "compare" && st.cmp && st.cmp.b) return compareHTML();
   if (st.page === "steps") return platesHTML();
   if (st.pane === "edit") return platesHTML();
   if (st.pane === "import") return importHTML();
@@ -1047,21 +1079,214 @@ function hitLine(r) {
 }
 function bookRowHTML(r) {
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished", m = mashTemps(r.steps), bm = boilMin(r.steps);
-  const act = on ? lampChip(b) : loadBtn(r.file, "row");
+  const pick = picking(), me = pick && st.cmp.a === r.file;
+  const act = pick ? (me ? `<p class="cmpme">COMPARING<small>this one</small></p>` : `<button type="button" class="pk" data-cmppick="${esc(r.file)}" aria-label="Compare ${esc((book(st.cmp.a) || {}).name)} with ${esc(r.name)}">COMPARE<small>with this one</small></button>`)
+    : on ? lampChip(b) : loadBtn(r.file, "row");
+  const tap = !pick ? `data-open="${esc(r.file)}" aria-label="${esc(r.name)}: ${esc(bookLine(r.steps))}. Open it"` : me ? `data-cmpme aria-label="${esc(r.name)}: the recipe being compared"`
+    : `data-cmppick="${esc(r.file)}" aria-label="${esc(r.name)}: ${esc(bookLine(r.steps))}. Compare with it"`;
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "row" && st.ask.file === r.file ? loadAskHTML(r.file) : "";
   const note = st.notes.row && st.notes.row.file === r.file ? `<p class="note">${esc(st.notes.row.text)}</p>` : "";
   return `<li class="bk" data-f="${esc(r.file)}"${st.open === r.file ? ' aria-current="true"' : ""}>
-    <button type="button" class="bko" data-open="${esc(r.file)}" aria-label="${esc(r.name)}: ${esc(bookLine(r.steps))}. Open it">
+    <button type="button" class="bko" ${tap}>
       <span class="bn">${marked(r.name)}</span><span class="bs">${marked(fromLine(r))}</span>${hitLine(r)}<span class="sum">${esc(bookLine(r.steps))}</span>
       <span class="c n">${r.steps.length}</span><span class="c m">${m.length ? `${m.map(fmt).join(", ")} ${U}` : "–"}</span><span class="c b">${bm ? `${fmt(bm)} min` : "–"}</span><span class="c d">${esc(dateWords(r.modified))}</span>
     </button><div class="act">${act}</div>${ask}${note}</li>`;
 }
 function bookHTML() {
-  const list = sorted().filter(hit);
+  const list = sorted().filter(hit), bar = picking() ? cmpBarHTML() : "";
   if (!st.book.length) return `<div class="nohit"><b>No recipes yet</b><p>Import one from BeerSmith (as a BeerXML file) or from Brewfather, or write one with + NEW. Every recipe you import stays here.</p><p class="pnote-acts">${cmd("", "IMPORT", "from a file or Brewfather", {data: " data-import"})}</p></div>`;
-  if (!list.length) return `<div class="nohit"><b>Nothing matches “${esc(st.q)}”</b><p>FIND looks in recipe names, where they came from, step names and boil additions.</p></div>`;
-  return `<div class="book"><div class="bkh" aria-hidden="true"><span>Recipe · newest first</span><span>Steps</span><span>Mash</span><span>Boil</span><span>Changed</span><span></span></div>
+  if (!list.length) return `${bar}<div class="nohit"><b>Nothing matches “${esc(st.q)}”</b><p>FIND looks in recipe names, where they came from, step names and boil additions.</p></div>`;
+  return `<div class="book">${bar}<div class="bkh" aria-hidden="true"><span>Recipe · newest first</span><span>Steps</span><span>Mash</span><span>Boil</span><span>Changed</span><span></span></div>
     <ul class="bkl" aria-label="Recipes, newest first">${list.map(bookRowHTML).join("")}</ul></div>`;
+}
+
+/* ---------- comparing two recipes ----------
+   COMPARE, in the column, compares the recipe open there with one chosen from the book: st.cmp = {a, b, only}. The open
+   one stays on the left, as the column is on the left. While the other is chosen, each row of the book offers COMPARE,
+   as MOVE offers PUT IT HERE, and any other command ends the choosing. Then the two are side by side on the right: the
+   water figures, the steps, each facing its counterpart, and the boil's additions, each by what is added. A difference is
+   marked in blue, the "changed" of these pages, in a box with a blue edge, so it shows without its colour too; a step or
+   an addition one recipe has and the other hasn't faces a dashed, empty place. ONLY DIFFERENCES hides what is the same,
+   saying how much */
+const nameKey = s => norm(s).toLowerCase().replace(/\s+/g, " ");
+const picking = () => !!st.cmp && !st.cmp.b;
+/* how alike two steps are, for lining them up: only steps of one kind face each other; the same name, a temperature
+   within a degree (else five) and the same minutes make them likelier counterparts, so a rest renamed between versions
+   still faces its counterpart at the same temperature */
+function cmpScore(a, b) {
+  if (a.type !== b.type) return 0;
+  const p = a.props || {}, q = b.props || {}, tp = s => num(s.type === "BrewStart" ? (s.props || {}).Ready_Temp : (s.props || {}).Temp);
+  const ta = tp(a), tb = tp(b);
+  let sc = 2;
+  if (nameKey(a.name) === nameKey(b.name)) sc += 1;
+  if (ta != null && tb != null) sc += Math.abs(ta - tb) <= 1 ? 1 : Math.abs(ta - tb) <= 5 ? 0.5 : 0;
+  if (num(p.Timer) != null && num(p.Timer) === num(q.Timer)) sc += 0.5;
+  if (a.type === "NotificationStep" && norm(p.Notification) === norm(q.Notification)) sc += 1;
+  return sc;
+}
+/* the two recipes' steps lined up in order, as pairs [a, b], null where one recipe has no step to face the other's: the
+   pairing with the most likeness over all the steps, so one step added in the middle doesn't throw out the rest */
+function alignSteps(A, B) {
+  const n = A.length, m = B.length, S = A.map(a => B.map(b => cmpScore(a, b)));
+  const best = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    best[i][j] = Math.max(best[i + 1][j], best[i][j + 1], S[i][j] > 0 ? S[i][j] + best[i + 1][j + 1] : 0);
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (S[i][j] > 0 && best[i][j] === S[i][j] + best[i + 1][j + 1]) out.push([A[i++], B[j++]]);
+    else if (best[i][j] === best[i + 1][j]) out.push([A[i++], null]);
+    else out.push([null, B[j++]]);
+  }
+  while (i < n) out.push([A[i++], null]);
+  while (j < m) out.push([null, B[j++]]);
+  return out;
+}
+/* what a step's box says, part by part, so each part can be marked on its own: its figures, as the column says them */
+function cmpParts(s, pre) {
+  const p = s.props || {}, out = [];
+  if (s.type === "BrewStart") {
+    const rt = num(p.Ready_Temp), vol = num(p.Volume), tm = hm(p.StartTime);
+    if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U}`});
+    if (tm) out.push({k: "time", t: `${readyBy(p) ? "ready by" : "start at"} ${timeOfDay(tm)}`});
+    if (vol != null && vol > 0) out.push({k: "vol", t: `${fmt(vol)}${NB}${p.Volume_Unit === "L" ? "L" : "gal"}`});
+    return out;
+  }
+  const temp = num(p.Temp), t = num(p.Timer);
+  if (s.type === "MashInStep" && pre != null) out.push({k: "temp", t: `${pre.toFixed(1)}${NB}${U}, then malt`});
+  else if (temp != null) out.push({k: "temp", t: `${s.type === "SpargeStep" ? "water " : ""}${fmt(temp)}${NB}${U}`});
+  if (t) out.push({k: "min", t: `${fmt(t)}${NB}min`});
+  return out;
+}
+/* the settings a step's box doesn't show that differ between the two, each with both recipes' values: so nothing that
+   differs is left out. A MashIn's own grain weight and mash water are the recipe's, compared under The water */
+const CMP_SHOWN = {BrewStart: ["Ready_Temp", "StartTime", "Timing", "Volume", "Volume_Unit"], MashInStep: ["Grain_Kg", "Mash_Water"],
+  NotificationStep: ["Notification"], BoilStep: ["First_Wort", "First_Wort_text"]};
+function cmpOthers(a, b) {
+  const p = a.props || {}, q = b.props || {}, skip = new Set(["Temp", "Timer", ...((CAT.KINDS[a.type] || {}).drop || []), ...(CMP_SHOWN[a.type] || [])]);
+  return [...new Set([...Object.keys(p), ...Object.keys(q)])].filter(k => !skip.has(k) && !/^Hop_\d/.test(k) && !same(p[k], q[k]))
+    .map(k => ({n: meta(a.type, k).n, a: shownValue(a, k, p[k]), b: shownValue(b, k, q[k])}));
+}
+/* a recipe's water figures, in the brewery's units: BeerSmith's from its import (mash_numbers), its MashIn's own grain
+   weight where it has none, the strike in use (the strike water step's, else BeerSmith's) and BrewStart's HLT water.
+   Each {parts, w: where it comes from}, null where the recipe has none */
+const CMP_FIGS = [["grain", "Grain weight"], ["water", "Mash water"], ["strike", "Strike"], ["boil", "Before the boil"], ["hlt", "HLT water"]];
+function cmpFigsOf(r) {
+  const mn = r.mash_numbers && typeof r.mash_numbers === "object" ? r.mash_numbers : null, L = r.steps || [], vu = D.UNIT === "C" ? "L" : "gal";
+  const mi = L.find(s => s.type === "MashInStep"), bs = L.find(s => s.type === "BrewStart");
+  const kg = mn && num(mn.grain_kg) > 0 ? num(mn.grain_kg) : null, own = mi && num(mi.props.Grain_Kg) > 0 ? num(mi.props.Grain_Kg) : null;
+  const g = roundTo(toShown("grain", kg ?? own, vu), 1), w = roundTo(toShown("water", mn && num(mn.infuse_l) > 0 ? num(mn.infuse_l) : null, vu), 2);
+  const fg = mn && num(mn.for_grain_l) > 0 ? toShown("water", num(mn.for_grain_l), vu) : w, q = g != null && fg != null ? waterRatio(fg, vu, g) : null;
+  const K = strikeIn(L, mn, null), S = K.S != null ? K.S : K.bs;
+  const sw = K.S == null ? "BeerSmith's" : K.bs != null && Math.abs(K.S - K.bs) < 0.05 ? "BeerSmith's" : `${nameIn(K.si)}'s`;
+  const boil = mn && num(mn.boil_l) > 0 ? toShown("water", num(mn.boil_l), vu) : null, hlt = bs && num(bs.props.Volume) > 0 ? num(bs.props.Volume) : null;
+  return {mn, rows: {
+    grain: g == null ? null : {parts: [{k: "v", t: `${g}${NB}${MU}`}], w: kg == null ? `${nameIn(mi)}'s own` : ""},
+    water: w == null ? null : {parts: [{k: "v", t: volText(w, vu)}, ...(q != null ? [{k: "q", t: ratioText(q)}] : [])], w: ""},
+    strike: S == null ? null : {parts: [{k: "v", t: `${fmt(S)}${NB}${U}`}], w: sw},
+    boil: boil == null ? null : {parts: [{k: "v", t: `${boil.toFixed(1)}${NB}${vu}`}], w: ""},
+    hlt: hlt == null ? null : {parts: [{k: "v", t: `${fmt(hlt)}${NB}${bs.props.Volume_Unit === "L" ? "L" : "gal"}`}], w: `${nameIn(bs)}'s`}}};
+}
+/* a recipe's boil additions, from its boil steps, as the column lists them */
+function cmpAddsOf(r) {
+  const out = [];
+  (r.steps || []).forEach(s => { if (s.type === "BoilStep") additions(s.props || {}).forEach(a => out.push({min: a[0], name: a[1], amt: a[2]})); });
+  return out;
+}
+const addAt = x => typeof x.min === "number" ? x.min : 1e9;
+/* the two recipes' additions lined up by what is added: the same hop or addition faces itself, the earliest of each
+   with the earliest; the earliest in the boil first */
+function alignAdds(xa, xb) {
+  const by = new Map(), put = (x, side) => { const k = nameKey(x.name); if (!by.has(k)) by.set(k, {a: [], b: []}); by.get(k)[side].push(x); };
+  xa.forEach(x => put(x, "a")); xb.forEach(x => put(x, "b"));
+  const rows = [], first = r => Math.max(...r.filter(Boolean).map(addAt));
+  for (const {a, b} of by.values()) {
+    a.sort((p, q) => addAt(q) - addAt(p)); b.sort((p, q) => addAt(q) - addAt(p));
+    for (let i = 0; i < Math.max(a.length, b.length); i++) rows.push([a[i] || null, b[i] || null]);
+  }
+  return rows.sort((p, q) => first(q) - first(p));
+}
+const addParts = x => [{k: "min", t: typeof x.min === "number" ? `${fmt(x.min)}${NB}min` : "first wort"}, ...(x.amt ? [{k: "amt", t: x.amt}] : [])];
+/* which parts of two boxes differ: a part only one has, or one saying something else */
+function partDiffs(pa, pb) {
+  const da = new Set(), db = new Set();
+  new Set([...pa.map(x => x.k), ...pb.map(x => x.k)]).forEach(k => {
+    const x = pa.find(y => y.k === k), y = pb.find(z => z.k === k);
+    if (!x || !y || x.t !== y.t) { if (x) da.add(k); if (y) db.add(k); }
+  });
+  return [da, db];
+}
+/* the comparison, group by group: each row with both recipes' boxes (a, b; null where one has none), the parts that
+   differ (da, db), and whether it differs at all (dif). A figure one recipe lacks isn't a difference: it can't be
+   compared (unk), and the group says which recipe lacks BeerSmith's mash figures */
+function cmpModel(A, B) {
+  const groups = [], fa = cmpFigsOf(A), fb = cmpFigsOf(B), water = [];
+  for (const [k, label] of CMP_FIGS) {
+    const x = fa.rows[k], y = fb.rows[k];
+    if (!x && !y) continue;
+    const [da, db] = x && y ? partDiffs(x.parts, y.parts) : [new Set(), new Set()];
+    water.push({kind: "fig", label, a: x, b: y, xa: x ? x.parts : [], xb: y ? y.parts : [], da, db, dif: !!(x && y) && (da.size + db.size > 0), unk: !x || !y});
+  }
+  const lacks = [!fa.mn && A.name, !fb.mn && B.name].filter(Boolean);
+  groups.push({id: "water", h: "The water", rows: water, noun: ["figure", "figures"],
+    note: lacks.length === 2 ? "Neither has BeerSmith's mash figures: import their BeerSmith files again to add them." : lacks.length ? `${lacks[0]} has no BeerSmith mash figures: import its BeerSmith file again to add them.` : ""});
+  const pa = preheatIn(strikeIn(A.steps, A.mash_numbers, null)), pb = preheatIn(strikeIn(B.steps, B.mash_numbers, null));
+  groups.push({id: "steps", h: "The steps", noun: ["step", "steps"], rows: alignSteps(A.steps, B.steps).map(([a, b]) => {
+    const xa = a ? cmpParts(a, pa && pa.mi === a ? pa.t : null) : [], xb = b ? cmpParts(b, pb && pb.mi === b ? pb.t : null) : [];
+    const [da, db] = a && b ? partDiffs(xa, xb) : [new Set(), new Set()];
+    const name = !!(a && b) && nameKey(a.name) !== nameKey(b.name);
+    const msg = !!(a && b) && a.type === "NotificationStep" && norm(a.props.Notification) !== norm(b.props.Notification);
+    const others = a && b ? cmpOthers(a, b) : [];
+    return {kind: "step", label: kindName((a || b).type), a, b, ia: a ? A.steps.indexOf(a) + 1 : 0, ib: b ? B.steps.indexOf(b) + 1 : 0, xa, xb, da, db, name, msg, others,
+      dif: !a || !b || name || msg || da.size + db.size > 0 || others.length > 0};
+  })});
+  const adds = alignAdds(cmpAddsOf(A), cmpAddsOf(B)).map(([a, b]) => {
+    const xa = a ? addParts(a) : [], xb = b ? addParts(b) : [], [da, db] = a && b ? partDiffs(xa, xb) : [new Set(), new Set()];
+    return {kind: "add", label: (a || b).name, a, b, xa, xb, da, db, dif: !a || !b || da.size + db.size > 0};
+  });
+  if (adds.length) groups.push({id: "adds", h: "The boil's additions", rows: adds, noun: ["addition", "additions"]});
+  return {groups, count: groups.reduce((n, g) => n + g.rows.filter(r => r.dif).length, 0)};
+}
+const cmpSays = M => M.count ? `${M.count} ${M.count === 1 ? "difference" : "differences"}, marked in blue.` : "No differences in their water figures, steps or additions.";
+const mk = (t, on) => on ? `<mark class="df">${esc(t)}</mark>` : esc(t);
+const partsHTML = (xs, marks) => xs.map(x => mk(x.t, marks.has(x.k))).join(`${NB}· `);
+/* one recipe's box in a row: a figure, a step (its number in that recipe, its name, its figures, its message and any
+   other setting that differs) or an addition; a dashed place where it has none */
+function cmpCellHTML(r, side) {
+  const s = r[side], xs = r["x" + side], mks = r["d" + side], cls = `cc${r.dif ? " dif" : ""}`;
+  const sr = r.dif && s ? `<span class="sr"> ${r[side === "a" ? "b" : "a"] ? "Different from the other recipe." : "Only in this recipe."}</span>` : "";
+  if (r.kind === "fig") return s ? `<td role="cell" class="${cls}"><span class="v">${partsHTML(xs, mks)}</span>${s.w ? `<span class="w">${esc(s.w)}</span>` : ""}${sr}</td>`
+    : `<td role="cell" class="cc unk"><span class="v">–</span><span class="sr">Not in this recipe.</span></td>`;
+  if (!s) return `<td role="cell" class="cc gap">Not in this recipe</td>`;
+  if (r.kind === "add") return `<td role="cell" class="${cls}"><span class="v">${partsHTML(xs, mks)}</span>${sr}</td>`;
+  const msg = s.type === "NotificationStep" && norm(s.props.Notification) ? unitText(s.props.Notification) : "";
+  const others = r.others.map(o => `<span class="o">${esc(o.n)}: ${mk(side === "a" ? o.a : o.b, true)}</span>`).join("");
+  return `<td role="cell" class="${cls} stp"><div class="cs"><span class="n">${side === "a" ? r.ia : r.ib}</span><div class="cb"><span class="t">${mk(s.name || kindName(s.type), r.name)}</span>${xs.length ? `<span class="p">${partsHTML(xs, mks)}</span>` : ""}${msg ? `<span class="m">${mk(msg, r.msg)}</span>` : ""}${others}</div></div>${sr}</td>`;
+}
+const cmpRowHTML = r => `<tr role="row" class="cr${r.dif ? " dif" : ""}"><th role="rowheader" scope="row" class="cl">${esc(r.label)}</th>${cmpCellHTML(r, "a")}${cmpCellHTML(r, "b")}</tr>`;
+/* a group: its heading, what it lacks, its rows; with ONLY DIFFERENCES, how many are the same and hidden */
+function cmpGroupHTML(g, only) {
+  const shown = only ? g.rows.filter(r => r.dif) : g.rows, same = g.rows.filter(r => !r.dif && !r.unk).length;
+  const notes = [g.note, only && same ? `${same} ${same === 1 ? g.noun[0] : g.noun[1]} the same, hidden.` : "", only && !g.rows.some(r => r.dif) && !same && !g.note ? "Nothing to compare." : ""].filter(Boolean);
+  return `<tbody role="rowgroup" id="cg-${g.id}"><tr role="row" class="cgh"><th role="rowheader" scope="rowgroup" colspan="3">${esc(g.h)}</th></tr>${notes.map(t => `<tr role="row" class="cgn"><td role="cell" colspan="3">${esc(t)}</td></tr>`).join("")}${shown.map(cmpRowHTML).join("")}</tbody>`;
+}
+function cmpHeadHTML(r) {
+  const n = r.steps.length, on = isLoaded(r.file) && brew().state !== "finished";
+  const meta = `${r.imported_from ? `Imported from ${r.imported_from}, ${dateWords(r.modified, true)}` : `Changed ${dateWords(r.modified, true)}`} · ${n} ${n === 1 ? "step" : "steps"}${on ? " · on Brew Day" : ""}`;
+  return `<th role="columnheader" scope="col" class="ch"><b>${esc(r.name)}</b><span>${esc(meta)}</span></th>`;
+}
+function compareHTML() {
+  const A = book(st.cmp.a), B = book(st.cmp.b), back = `<a href="#recipe" class="back" data-back="recipe">‹ Recipe</a>`;
+  if (!A || !B) return `${back}<div class="nohit"><b>One of the two isn't in the Recipe Book any more</b><p>It may have been deleted on another screen.</p></div>`;
+  const M = cmpModel(A, B);
+  return `${back}<section class="cmp" id="cmp" aria-label="Two recipes side by side"><table class="cmpt" role="table" id="cmpt"><caption class="sr">${esc(A.name)} on the left, ${esc(B.name)} on the right. ${esc(cmpSays(M))}</caption>
+    <colgroup><col class="cl"><col><col></colgroup><thead role="rowgroup"><tr role="row"><td role="cell" class="cl"></td>${cmpHeadHTML(A)}${cmpHeadHTML(B)}</tr></thead>
+    ${M.groups.map(g => cmpGroupHTML(g, !!st.cmp.only)).join("")}</table></section>`;
+}
+/* the bar over the book while the other recipe is chosen */
+function cmpBarHTML() {
+  const a = book(st.cmp.a);
+  return `<div class="mvbar cmpbar" id="cmpbar" role="group" aria-labelledby="cmpbar-t"><p id="cmpbar-t">Comparing <b>${esc(a ? a.name : "")}</b> with another recipe. Tap <b>COMPARE</b> on the other one.</p>${cmd("", "CANCEL", "compare nothing", {data: " data-cmpcancel"})}</div>`;
 }
 
 /* ---------- plates: the recipe's name and notes, each step, + STEP, delete; on Brew Steps, an overview first ---------- */
@@ -1149,7 +1374,7 @@ function rowHTML(ed, s, label, locked) {
   // a time box says what it reads, as it's typed now rather than picked
   const help = m.h && !isName && !isType && typeOf(s.type, label) === "time" ? `${m.h} ${TWELVE ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."}` : m.h;
   return `<div class="row${changed ? " chg" : ""}" id="r-${s._k}-${label}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${s._k}-${label}" id="n-${s._k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${s._k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
-    <div class="ct">${ctlHTML(s, label, v, locked)}${rest ? preLineHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label))}</p></div></div>`;
+    <div class="ct">${ctlHTML(s, label, v, locked)}${rest ? preLineHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
 }
 function ctlHTML(s, label, v, locked) {
   const id = `i-${s._k}-${label}`, dis = locked ? " disabled" : "", data = ` data-s="${s._k}" data-p="${label}"`;
@@ -1274,11 +1499,13 @@ function bfHTML() {
 
 /* ---------- drawing it all ---------- */
 function render() {
+  // comparing lasts while its pane is open; choosing the other recipe, while the book's list is
+  if (st.cmp && (st.page !== "book" || (st.cmp.b ? st.pane !== "compare" : st.pane !== "list"))) st.cmp = null;
   paintFrame();
   $("#tool").innerHTML = toolHTML();
   $("#col").innerHTML = colHTML();
   $("#work").innerHTML = workHTML();
-  $("#pane").setAttribute("aria-label", st.page === "steps" ? "This brew's steps" : st.pane === "edit" ? "The recipe's settings" : st.pane === "import" ? "Import a recipe" : "Recipe Book");
+  $("#pane").setAttribute("aria-label", st.page === "steps" ? "This brew's steps" : st.pane === "edit" ? "The recipe's settings" : st.pane === "import" ? "Import a recipe" : st.pane === "compare" ? "Two recipes compared" : "Recipe Book");
   const ed = E(), n = ed ? changes(ed) : 0, bar = $("#savebar"), editing = st.page === "steps" ? !!st.loaded : st.pane === "edit";
   bar.hidden = !(editing && (n || st.pend.save));
   if (!bar.hidden) bar.innerHTML = `<p>${st.pend.save ? "Saving…" : `${n} ${n === 1 ? "change" : "changes"} not saved`}</p>${saveBtns(n, st.page === "steps" ? "for this brew" : "in the book")}`;
@@ -1318,7 +1545,7 @@ function paintEdit(k, label) {
         if (!(K.si === s && K.prop === label)) $(`#st-${k}-${label}`).outerHTML = stHTML(ch, ov, k, label, ch ? (label === "name" ? ov : shownValue(s, label, ov)) : null);
       }
     }
-    if (s.type === "BrewStart") { const w = $(`#when-${k}`), nd = $(`#need-${k}-${label}`); if (w) w.innerHTML = whenHTML(ed, s); if (nd) nd.textContent = needOf(s, label); }
+    if (s.type === "BrewStart") { const w = $(`#when-${k}`), nd = $(`#need-${k}-${label}`); if (w) w.innerHTML = whenHTML(ed, s); if (nd) nd.textContent = needOf(s, label) || warnOf(s, label); }
     if (label === "name") { const h = $(`#h-${k}`); if (h) h.innerHTML = `<span class="n">${ed.doc.steps.indexOf(s) + 1}</span>${esc(s.name || kindName(s.type))}`; }
   }
   paintFigs();
@@ -1521,6 +1748,12 @@ document.addEventListener("click", e => {
   // moving a step lasts for one placing: any other command ends it first, as CANCEL would
   const em = E();
   if (em && em.mv && ds.put === undefined && !("mvcancel" in ds) && !ds.move) em.mv = null;
+  // choosing the recipe to compare with lasts for one choice, as a move does: any other command ends it
+  // (a command that draws nothing new, such as the tab already open, still takes the bar away)
+  if (picking() && !ds.cmppick && !("cmpme" in ds) && !("cmpcancel" in ds) && !("clear" in ds) && !("compare" in ds)) {
+    st.cmp = null;
+    queueMicrotask(() => { if (!st.cmp && $("#cmpbar")) render(); });
+  }
   if (ds.tab) {
     e.preventDefault();
     if (ds.tab === "Recipe Book" || ds.tab === "Brew Steps") {
@@ -1541,8 +1774,20 @@ document.addEventListener("click", e => {
   if (ds.back) {
     e.preventDefault();
     if (ds.back === "list") { if (st.pane === "edit") return closeEdit(); st.view = "list"; st.pane = "list"; return render(); }
+    if (st.pane === "compare") { st.cmp = null; st.pane = "list"; }
     st.view = "recipe"; if (E()) E().pick = null; render(); return window.scrollTo(0, 0);
   }
+  if ("compare" in ds) {
+    st.cmp = {a: st.open, b: null, only: !!(st.cmp && st.cmp.only)}; st.pane = "list"; st.view = "list"; st.ask = null;
+    render();
+    $("#sr").textContent = `Comparing ${book(st.open).name} with another recipe: tap COMPARE on the other one.`;
+    return requestAnimationFrame(() => { const p = $("#cmpbar .cmd"); if (p) p.focus({preventScroll: true}); if (narrow()) window.scrollTo(0, 0); });
+  }
+  if (ds.cmppick) { if (!picking()) return render(); st.cmp.b = ds.cmppick; st.pane = "compare"; st.view = "plate"; render(); $("#pane").scrollTop = 0; return window.scrollTo(0, 0); }
+  if ("cmpme" in ds) return picking() ? toast("That's the recipe you're comparing. Tap COMPARE on the other one.") : render();
+  if ("cmpcancel" in ds) { st.cmp = null; if (narrow()) st.view = "recipe"; return render(); }
+  if ("cmpclose" in ds) { st.cmp = null; st.pane = "list"; st.view = narrow() ? "recipe" : "list"; return render(); }
+  if (ds.cmponly !== undefined) { if (!st.cmp) return render(); st.cmp.only = ds.cmponly === "1"; render(); const nb = $(`.cmpshow [data-cmponly="${ds.cmponly}"]`); if (nb) nb.focus({preventScroll: true}); return; }
   if (ds.open) {
     if (st.pane === "edit" && st.ed && st.ed.file !== ds.open) return closeEdit({file: ds.open, name: book(ds.open).name});
     st.open = ds.open; st.ask = null; st.notes = {}; st.offer = st.offer === ds.open ? st.offer : null;
@@ -1716,8 +1961,9 @@ function doImport(id) {
     if (I.refuse) { I.result = {ok: false, why: "No boil kettle is set, so the boil would go on 'Mash Tun', the mash kettle. Choose the boil kettle in Settings, BoilKettle. Nothing was added to the Recipe Book."}; event("Recipe not imported", "from CraftBeerPi", "bad"); return render(); }
     const old = st.book.find(r => r.name === x.name && r.imported_from);
     const file = old ? old.file : "imp" + (KEY++);
-    if (old) Object.assign(old, {steps: clone(x.steps), modified: fileNow()});
-    else st.book.push({file, name: x.name, author: D.CONFIG.AUTHOR, imported_from: f.kind, steps: clone(x.steps), modified: fileNow()});
+    const mn = x.mash_numbers ? clone(x.mash_numbers) : undefined;
+    if (old) Object.assign(old, {steps: clone(x.steps), modified: fileNow()}, mn ? {mash_numbers: mn} : {});
+    else st.book.push({file, name: x.name, author: D.CONFIG.AUTHOR, imported_from: f.kind, steps: clone(x.steps), modified: fileNow(), mash_numbers: mn});
     I.result = {ok: true, id, file, replaced: !!old, warn: x.warn};
     st.open = file;
     event(`${f.kind} recipe imported: ${x.name}. ${old ? "Its earlier copy in your Recipe Book was replaced." : "Kept in your Recipe Book."}`, "from CraftBeerPi", "");
@@ -1786,6 +2032,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (e.target.id === "q" && st.q) { st.q = ""; e.target.value = ""; $("#work").innerHTML = bookHTML(); return; }
     if (E() && E().mv) { E().mv = null; return render(); }
+    if (picking()) { st.cmp = null; if (narrow()) st.view = "recipe"; return render(); }
     if (st.ask) { st.ask = null; render(); }
   }
   if (e.target.getAttribute && e.target.getAttribute("role") === "radio" && /^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
@@ -1872,6 +2119,15 @@ const SCENES = {
     insertAt(ed, s, 0); s._where = "before everything else"; ed.cur = s._k;
     st.after = () => showPart(s._k, `r-${s._k}-Ready_Temp`);
   },
+  // comparing: v4 open, COMPARE tapped; v4 beside v5; only the differences; v5 beside v6, imported this morning
+  "compare-pick": () => { loadFrom(V5); st.open = V4; st.cmp = {a: V4, b: null}; st.view = "list"; },
+  compare: () => { loadFrom(V5); st.open = V4; st.cmp = {a: V4, b: V5}; st.pane = "compare"; st.view = "plate"; },
+  "compare-only": () => { SCENES.compare(); st.cmp.only = true; },
+  "compare-v6": () => {
+    loadFrom(V5); const x = D.FILES.v6.recipes[0];
+    st.book.push({file: "impV6", name: x.name, author: "John Doe", imported_from: "BeerXML", steps: clone(x.steps), mash_numbers: clone(x.mash_numbers), modified: todayAt("07:44")});
+    st.open = V5; st.cmp = {a: V5, b: "impV6"}; st.pane = "compare"; st.view = "plate"; at("07:48");
+  },
   move: () => { evening(true); const ed = st.bs, s = ed.doc.steps[ed.doc.steps.length - 1]; ed.mv = s._k; ed.cur = s._k; st.after = () => inColumn(s._k); },
   moved: () => { evening(true); const ed = st.bs, s = ed.doc.steps[ed.doc.steps.length - 1]; moveTo(ed, s, 0); s._moved = true; ed.cur = s._k; st.after = () => inColumn(s._k); },
   offline: () => { loadFrom(V5); st.open = V4; st.link = "lost"; }
@@ -1898,7 +2154,7 @@ function addedBrewStart() {
 }
 /* a saved BrewStart for the night before, as + BrewStart fills it in for v5, its water temperature t */
 const nightBrewStart = t => ({Timing: "Ready by", Mode: "Tomorrow", StartDate: "", StartTime: "07:00", Heat_Kettle: D.KETTLES[0].id, Ready_Temp: t,
-  Volume: 25.4, Volume_Unit: "gal", Grain_Temp: "", Heater_Watts: 6500, Campden_Reminder: "Yes", NotifyBefore: ""});
+  Volume: 28.4, Volume_Unit: "gal", Grain_Temp: "", Heater_Watts: 6500, Campden_Reminder: "Yes", NotifyBefore: ""});
 /* the night before, v5 loaded on Brew Day with that BrewStart saved as step 1: its BrewStart (bs) and its MashIn (mi) */
 function strikeNight(t) {
   evening();

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comparing two recipes: what's new and why</title>
+<style>
+  body { background:#11151c; color:#e8ecf2; font:16px/1.45 "Segoe UI", system-ui, sans-serif; margin:0; padding:20px 24px 48px; }
+  h1 { font-size:30px; margin:0 0 6px; }
+  .sub { color:#a9b3c1; margin:0 0 16px; max-width:1000px; }
+  .box { background:#1b2230; border:1px solid #2e3a4d; border-radius:8px; padding:12px 18px; margin:0 0 20px; max-width:1000px; }
+  .box h2 { font-size:20px; margin:0 0 6px; }
+  .box ul, .box ol { margin:0; padding-left:22px; }
+  .box li { margin:3px 0; }
+  .step { display:flex; gap:20px; align-items:flex-start; background:#171d27; border:1px solid #263041; border-radius:8px; padding:14px; margin:0 0 18px; max-width:1000px; }
+  .step img { width:400px; flex:none; border-radius:4px; }
+  .step img.tall { width:220px; margin:0 90px; }
+  .txt h3 { font-size:20px; margin:0 0 8px; }
+  .txt h3 span { color:#7fb2ff; margin-right:8px; }
+  .txt dl { margin:0; }
+  .txt dt { font-weight:600; color:#9fc3ff; font-size:13px; letter-spacing:.04em; text-transform:uppercase; margin-top:10px; }
+  .txt dd { margin:2px 0 0; color:#d6dce5; }
+  .txt a { color:#7fb2ff; font-size:13px; display:inline-block; margin-top:10px; margin-right:12px; }
+  .today { border-color:#6a3b3b; }
+  .q { border-color:#6a5a2a; }
+  @media (max-width:820px) { .step { flex-direction:column; } .step img, .step img.tall { width:100%; margin:0; } }
+</style>
+</head>
+<body>
+<h1>Comparing two recipes: what's new and why</h1>
+<p class="sub">You asked: "Compare 2 recipes in the recipe book page". Each picture is the Recipe Book on the monitor or a phone, with the simulator's recipes: Test Recipe v4 and v5, and a made-up v6 imported from BeerSmith. Step 0 is today; steps 1 to 5 are the new way. Nothing here is built until you've seen it.</p>
+
+<div class="box">
+  <h2>In short</h2>
+  <ul>
+    <li><b>Today</b> you can only look at one recipe at a time, so comparing means remembering one while you open the other.</li>
+    <li><b>Now</b> an open recipe has a fourth button, COMPARE. Tap it, then tap the other recipe in the book, and the two sit side by side: the water figures, every step and every boil addition.</li>
+    <li><b>Differences are marked in blue,</b> the blue these pages already use for a change, with a blue edge round the box so they show without colour too. What's the same stays plain. The heading counts them: "5 differences, marked in blue."</li>
+    <li><b>Steps are matched by what they do,</b> not by their place or name. A rest renamed between versions still faces its counterpart, and a step only one recipe has faces an empty dashed box.</li>
+    <li><b>ONLY DIFFERENCES</b> hides what's the same. A phone can do all of it.</li>
+    <li><b>No change to CraftBeerPi.</b> The page compares recipes it already reads.</li>
+  </ul>
+</div>
+
+<div class="step today">
+  <img src="pictures/today-recipe-v5-monitor.png" alt="Today's recipe page with v5 open">
+  <div class="txt">
+    <h3><span>0</span>Today: one recipe at a time</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>Today's recipe page on the simulator, with Test Recipe v5 open. The redesigned Recipe Book you approved shows one recipe at a time too.</dd>
+      <dt>What's wrong with it</dt>
+      <dd>To see how v4 and v5 differ, you open v4, remember its rests, temperatures, times and hops, go back, open v5 and compare in your head. Nothing points out what changed, so a renamed rest or a missing hop is easy to miss.</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="step">
+  <img src="pictures/49-compare-choose-monitor.png" alt="">
+  <div class="txt">
+    <h3><span>1</span>COMPARE, then tap the other recipe</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>v4 open on the left, with COMPARE ("with another") beside LOAD, EDIT and COPY. COMPARE has been tapped: a bar over the book says "Comparing Craftbeerpi Test Recipe v4 with another recipe. Tap COMPARE on the other one.", with CANCEL. Every other row's LOAD has become a dashed blue COMPARE ("with this one"), and v4's own row says COMPARING.</dd>
+      <dt>What changed</dt>
+      <dd>A fourth button in the column. Choosing works the way MOVE does on the steps: the bar says what's going on and how to get out, and any other button, CANCEL or Escape stops it. FIND still narrows the list, so a long book is quick to search.</dd>
+      <dt>Why it's better</dt>
+      <dd>Two taps from an open recipe to the comparison, and you choose the second recipe from the same rows you already know, with their steps, mash temperatures and dates in view.</dd>
+    </dl>
+    <a href="pictures/53-compare-choose-phone.png">phone version</a>
+  </div>
+</div>
+
+<div class="step">
+  <img src="pictures/50-compare-monitor.png" alt="">
+  <div class="txt">
+    <h3><span>2</span>v4 beside v5</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>"Comparing two recipes, 5 differences, marked in blue." v4 on the left (the recipe you had open), v5 on the right, each named at the top with where it came from, its number of steps, and "on Brew Day" for the loaded one. First the water: grain weight, mash water, strike, and the water before the boil. v4 has no BeerSmith mash figures, so its side shows "–" and a line says how to add them. Then the steps.</dd>
+      <dt>What changed</dt>
+      <dd>This view is new. The two recipes' names stay at the top as you scroll. Figures say where they came from ("BeerSmith's", "MashIn's own"). A figure only one recipe has isn't counted as a difference, because it can't be compared.</dd>
+      <dt>Why it's better</dt>
+      <dd>Everything that decides how a brew day runs is in one place, lined up, with nothing to remember.</dd>
+    </dl>
+    <a href="pictures/54-compare-phone.png">phone version</a>
+  </div>
+</div>
+
+<div class="step">
+  <img class="tall" src="pictures/55-compare-steps-phone.png" alt="">
+  <div class="txt">
+    <h3><span>3</span>The steps, matched by what they do</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>The steps on a phone, the two names pinned at the top. v4's "Saccharification" at 126 °F faces v5's "Protein Rest" at 126 °F: the same rest, renamed, so only the names are highlighted. v4's "Mash Step" at 149 °F faces v5's "Saccharification". v5's Mash Out and Sparge face a dashed "Not in this recipe". The boil and whirlpool are the same, so they stay plain.</dd>
+      <dt>What changed</dt>
+      <dd>Steps are paired by kind, temperature and minutes, in brewing order, rather than by step number or name. Each box keeps its own step number, so you can find it in its recipe. Inside a box only the part that differs is highlighted: a name, a temperature, the minutes.</dd>
+      <dt>Why it's better</dt>
+      <dd>Matching by step number would have put v4's boil (step 4) beside v5's Mash Out (step 4) and marked everything after it as different. Matching by what each step does shows what really changed.</dd>
+    </dl>
+    <a href="pictures/50-compare-monitor.png">monitor version</a>
+  </div>
+</div>
+
+<div class="step">
+  <img src="pictures/51-compare-differences-only-monitor.png" alt="">
+  <div class="txt">
+    <h3><span>4</span>Only the differences</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>ONLY DIFFERENCES chosen: the five rows that differ, and in each group a line saying how much is hidden ("4 steps the same, hidden.", "3 additions the same, hidden."). The boil's additions are paired by what's added: Centennial at 60 min is only in v5.</dd>
+      <dt>What changed</dt>
+      <dd>One switch, EVERYTHING or ONLY DIFFERENCES, beside CLOSE, which goes back to the book with v4 still open. There's no LOAD or EDIT in the comparison: it's for looking, and LOAD stays on the rows and in the column.</dd>
+      <dt>Why it's better</dt>
+      <dd>For two versions of one recipe, most rows are the same. Hiding them makes the few real changes the whole screen, and the count tells you nothing was left out.</dd>
+    </dl>
+    <a href="pictures/56-compare-differences-only-phone.png">phone version</a>
+  </div>
+</div>
+
+<div class="step">
+  <img src="pictures/52-compare-v6-monitor.png" alt="">
+  <div class="txt">
+    <h3><span>5</span>Two BeerSmith imports: v5 beside v6</h3>
+    <dl>
+      <dt>You're looking at</dt>
+      <dd>v5 beside v6, both with BeerSmith's mash figures. Grain weight 20 lb against 21 lb, and mash water 8.26 against 8.64 gal at the same 1.5 qt/lb, so only the gallons are highlighted. The strike and the water before the boil are the same. The saccharification rest is 149 °F for 40 min against 150 °F for 45 min. Further down, Simcoe and yeast nutrient are only in v6.</dd>
+      <dt>What changed</dt>
+      <dd>With BeerSmith figures on both sides, the water group compares them too. v6 and its figures are made up for this picture.</dd>
+      <dt>Why it's better</dt>
+      <dd>A new BeerSmith export checked against the last brew's recipe before you LOAD it: what changed in the grain bill, the water and the schedule, in one look.</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="box q">
+  <h2>One question for you, about the HLT's water</h2>
+  <p>A new BrewStart now fills in the HLT water as the strike and sparge water plus the 3 gal the HLT keeps over its element and coil. For v5 that's 28.4 gal, and the HLT holds 20 gal. It was more than 20 gal before the 3 gal too (25.4). The HLT water's row says so: "28.4 gal is more than the HLT holds: 20 gal, on the Hardware page." <b>For a batch this big, how do you fill the HLT?</b> If you fill it to 20 gal and top it up once the strike water has moved, a new BrewStart could fill in 20 gal and say to add 8.4 gal later, so BrewStart's heating time and Campden dose match the water really in the HLT. As drawn, it fills in what the brew needs, with that warning (<a href="pictures/39-strike-added-monitor.png" style="color:#7fb2ff">picture</a>).</p>
+</div>
+
+<div class="box">
+  <h2>Also in this version</h2>
+  <ul>
+    <li><b>The HLT's water</b> in a new BrewStart includes the 3 gal the HLT keeps, and its note says so: "… 23.0 gal before the boil, 2.4 gal the grain keeps …, and 3.0 gal the HLT keeps over its element and coil (15% of its 20 gal capacity, until its least water is set on the Hardware page)." The sparge water left subtracts it too: "Sparge water left: 17.14 gal: the HLT water less the mash water and the 3.00 gal the HLT keeps." (<a href="pictures/27-brewstart-added-monitor.png" style="color:#7fb2ff">picture</a>)</li>
+    <li><b>Wording:</b> a strike or mash water changed from BeerSmith's, not yet saved, now says only "Changed from BeerSmith's." And the design notes now quote BrewStart's hold message as it really reads: "Hot at 134.6 °F. Move it to the Mash Tun, connect the hoses, then NEXT."</li>
+  </ul>
+</div>
+</body>
+</html>
