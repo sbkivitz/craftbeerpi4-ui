@@ -59,8 +59,8 @@ html.bare .mock{display:none}
    clock gives way first, down to SPEED and the time: the date's room goes before anything else does */
 @media (min-width:1180px){.alloff{flex:none}}
 .clock{flex:0 100000 auto;min-width:min-content}
-/* a simulator's clock (SIMTAG a, b, c): SPEED, a button in the title bar's button look (ALL OFF's steel edge, at 1px),
-   left of the date and the time, all on one line. SPEED opens the chooser below (.spdbox); ?simtag=b puts the speeds
+/* a simulator's clock (SIMTAG a, b, c): SIMULATOR · 60×, a button in the title bar's button look (ALL OFF's steel edge,
+   at 1px), left of the date and the time, all on one line. It opens SIMULATOR SETTINGS below (.spdbox); ?simtag=b puts the speeds
    there in a row, the one it runs at pressed; ?simtag=c makes SPEED two lines as tall as ALL OFF, the bar 16px taller */
 /* the chooser's place: under the title bar at its right; the bar is its anchor only while it is open, so nothing else
    in the bar is painted differently */
@@ -104,16 +104,20 @@ html.bare .mock{display:none}
    the box is drawn); the scroller reaches the box's edges, so a focused button's ring isn't cut. Nothing in it is the
    page's scroll anchor, so what changes in it never scrolls the page */
 .spdbox .spdin{display:flex;flex-direction:column;gap:12px;max-height:var(--spd-max,none);overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;margin:-4px -12px -12px;padding:4px 12px 12px}
+/* each part keeps its own height where the window is short, so the part scrolls rather than squashing the speeds */
+.spdbox .spdin>*{flex-shrink:0}
 .spdbox .seg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .spdbox .seg button{min-height:48px;font:700 19px/1 var(--cond);letter-spacing:.04em}
 .spdbox .spdsay{margin:0;color:var(--text-2)}
-/* SIMULATOR VESSELS, the chooser's second part, under a line: each vessel's name and its temperature, RESET at the
+/* VESSELS, the box's second part, under a line: each vessel's name and its temperature, RESET at the
    right, and under them a small box for a temperature with SET TEMPERATURE; every button 48px tall, on a phone too.
-   RESET ALL is at the left of CANCEL. RESET ALL's question has the recipe column's question look (.confirm) */
+   RESET ALL is at the left of CLOSE. RESET ALL's question has the recipe column's question look (.confirm) */
 .spdbox .spdact{display:flex;justify-content:flex-end;gap:8px}
 .spdbox .spdact .cmdbtn{min-height:48px;min-width:120px;padding:0 16px;font:700 17px/1 var(--cond)}
 .spdbox .spdact .svall{margin-right:auto}
 .spdbox .svh{margin:2px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 17px/1.2 var(--cond);letter-spacing:.06em}
+/* CLOCK SPEED, the first part's heading, straight under the title */
+.spdbox .spdh{margin:0;padding-top:0;border-top:0}
 .spdbox .svl{display:flex;flex-direction:column;gap:12px}
 .spdbox .svrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
 .spdbox .svn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0;margin:0;font:600 17px/1.2 var(--cond);letter-spacing:.06em;text-transform:uppercase}
@@ -1321,6 +1325,14 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
   .clock .cdl{position:static;font-size:13px;letter-spacing:.05em}
   .clock .spd{min-height:44px;padding:0 10px}
   .clock .spd .lg{display:none}
+  /* SIMULATOR on a small line of its own over the speed and the chevron, so the button is no wider than the date above
+     it and the brewery's name keeps all its room */
+  .clock .spd:not(.spdc){padding:0 6px}
+  .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
+  .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
+  .clock .spd:not(.spdc) .spdd{display:none}
+  .clock .spd:not(.spdc) .spdn{grid-area:n}
+  .clock .spd:not(.spdc) .chev{grid-area:c}
   .ssline:not(:empty){display:block}
   .spdbox{right:var(--pad);width:min(360px,calc(100% - 2 * var(--pad)))}
   #link-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

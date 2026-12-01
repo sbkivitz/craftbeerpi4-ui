@@ -7757,6 +7757,40 @@ New moments: `#card-nostrike` and `#card-bs`. Checked: the 21 card moments at 19
 (nothing cut or squeezed, no target under 44 px), the card's presses (79) and `bs_presses` (293), all passing; every
 BrewStart moment drawn with the card has no grain question and no USE or FORECAST in its row or box.
 
+## The simulator's settings: SIMULATOR in place of SPEED, ready to build (1 Dec)
+
+The brewer: "Change the speed dropdown to say Simulator settings or something similar. It has the vessel temperatures
+as well as the time under a misleading name for the box". Simulator only; the rig has no such button. Same commands,
+focus and LOG lines as before: only the names, one button's word and one layout fix change.
+
+1. **The title bar's button** reads "SIMULATOR · 60×" with its chevron (was "60× SPEED"), said "Simulator settings,
+   60×, running 60 times as fast. Open them". It keeps the speed, as that is what is read at a glance. On a phone
+   SIMULATOR is a small line of its own (12 px, Soft Steel, 8:1) over "60×" and the chevron, so the button is 64 px
+   wide, as before, no wider than the date above it, and the brewery's name keeps all its room (`.spdw`, `.spdn`; the
+   " · " is `.spdd`, hidden on a phone). `?simtag=c`'s two-line button reads "SIMULATOR · 60×" over "settings".
+2. **The box** is titled SIMULATOR SETTINGS (was SIMULATOR SPEED). Two parts, each with a heading in the same look:
+   CLOCK SPEED (`#spd-h`, which names the speeds' group for a screen reader) over the speeds and their sentence, then
+   VESSELS (was SIMULATOR VESSELS) under its hairline. The headings are `h4` under the box's `h3`.
+3. **CLOSE in place of CANCEL** at the box's foot: a speed, RESET and SET TEMPERATURE all apply at once, so there is
+   nothing to cancel. RESET ALL's question keeps its CANCEL, which does cancel.
+4. **The speeds no longer squash** on a short window: each part of the box keeps its own height and the box scrolls
+   (`.spdin>*{flex-shrink:0}`). At 360 × 740 the speeds had shrunk to a line under their heading.
+
+Moments: `#sim-clock`, `#sim-speed`, `#sim-reset-all`, `#sim-clock-1x`.
+
+Also in this change, two points from the builds:
+
+- **BrewStart's box with the strike water card** (`?strike=bs`): `#bs-edit` and `#bs-wait` aimed focus at IN THE
+  GARAGE, which the card's world doesn't have; they now open with focus in the time box, its figure selected, as a tap
+  on the row does (`bsFocus` falls back to the time box). `#bs-indoors` carried a hidden INDOORS answer that SET sent;
+  with the card the box takes no grain answer from a moment (`bsOpen`), so SET with nothing changed just closes. The
+  identity test's `BS_FOCUS_FIX` and `CARD_DROPS` for these are no longer needed. The old box's world is unchanged.
+- **Start at while BrewStart heats:** the mockup's `bsSet` has kept the heating going since 3565fde (the HLT stays in
+  AUTO, as BrewStart 1.3.0.post7's change_settings does); nothing in it turns AUTO off now. Nothing to build.
+
+Checked: `simspeed_presses` 65 checks (the new words; on a phone the button 64 px and the brewery's name as wide as
+before at 390 and 360 px, the small line 4.5:1 or more; every speed 48 px with the box open at 360 × 740).
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was
