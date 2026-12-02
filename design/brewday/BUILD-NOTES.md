@@ -7949,43 +7949,46 @@ Checked: `grainline_presses` 24 (every line, ADJUST by pointer and by Enter, LOG
 brewer's own strike too hot, after the move, the default without the flag, and the row at eight sizes from
 1920 × 1080 to 360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 without the flag.
 
-## The rate of change on each faceplate: drawn for the brewer's review (1 Dec)
+## The rate of change on each faceplate: an arrow beside PV, drawn for the brewer's review (2 Dec)
 
-The brewer: "Add a small tasteful representation of the derivative of the temperature over time to show the rate of
-change". Not to be built until he has approved it; the mockup has it behind `?rate=new`.
+Not to be built until the brewer has approved it; the mockup has it behind `?rate=new`. He asked for "a small tasteful
+representation of the derivative of the temperature over time to show the rate of change". Shown the first drawing (a
+RATE line under SV with an arrow and "2.3 °F/min"), he said: "As-is, I think the RATE addition is intrusive and adds
+clutter. A simple color or magnitude coded arrow would be better". So the RATE line, its label and its figure are gone.
 
-1. **Where:** a third readout under PV and SV, in their label column's style: **RATE**, then an arrow and how fast the
-   reading moves, "↑ 2.3 °F/min". Soft Steel, 600, clamp(14 px, 4.6 pu, 20 px), no glow: smaller and quieter than SV.
-   Beside the reading it describes, so it is read with it at a glance. (Tucked under the °F beside PV, there is only 18
-   to 43 px: it ran into OUT and MODE at every size.)
-2. **The arrow's tilt says how fast**, so a glance is enough; the figure says exactly:
-   - level, with the word **steady** in Text 3, under 0.2 °F/min;
-   - slanted (↗ ↘), 0.2 to 1 °F/min;
-   - straight (↑ ↓), over 1 °F/min.
+1. **Where:** one arrow beside PV's figure, under its raised °F, centred on it: from just under the °F towards the
+   number's baseline (`.face .pv .u` holds it, `position: absolute`). It is laid over the faceplate, so nothing moves:
+   every faceplate, readout, graph and button sits where it does without the flag, at every size. 0.84 of the °F's size: 31 px at
+   1920 × 1080, 22 at 1440 × 900, 14 at 1180 × 860, 18 on a 390 px phone. It never reaches the digits, OUT and MODE, or
+   the readout under PV.
+2. **Its tilt says how fast**, shape first, so colour is never the only cue:
+   - no arrow at all while steady, under 0.2 °F/min;
+   - slanted (45°), 0.2 to 1 °F/min;
+   - straight up or down, over 1 °F/min.
    A level changes only once the rate is clearly past its threshold: steady below 0.15 and moving from 0.25; slanted
    below 0.9 and straight from 1.1. So a rate sitting on a threshold, or probe noise, never makes it flicker. With a °C
-   brewery the thresholds are 5/9 of these and the figure is °C/min.
-3. **The figure:** °F a minute, from a straight line fitted (least squares) through the readings of the last 2 minutes
-   by CraftBeerPi's clock: one noisy reading moves it little. At least 4 readings over 60 s or more; on a fast
-   simulator, where 2 minutes hold fewer, the last 4 readings within its last 10 minutes. One decimal, a whole number
-   from 10. No sign: the arrow gives the direction, and a screen reader hears "rising 2.3 °F/min" or "falling".
-4. **Colour stays neutral.** Rising or falling is neither good nor bad by itself; the line under the window already
-   says how the reading stands against its target ("2.4 °F below target · about 4 min").
-5. **No rate:** "– –" in Text 3 while there's no reading, the connection is lost (the faceplate's stale look), or too few
-   readings yet.
-6. **Room:** the faceplate is 24 px taller at 1920 × 1080 and 18 at 1440 × 900, none at 1180 × 860; the drawing under
-   the faceplates gives it up (289 to 265 px at 1920 × 1080). Every one-screen size stays one screen, the graphs keep
-   their height, nothing is cut and nothing reaches OUT and MODE, from 1920 × 1080 down to 360 × 740.
+   brewery the thresholds are 5/9 of these.
+3. **Its colour says which way:** rising `#ffad7a`, a light tint of the heat orange (the OUT bar, HEATING); falling
+   `#86cdf2`, a light tint of the liquor blue. Both are lighter and softer than the red PV, so they don't fight it,
+   and orange against blue still tells apart for red-green colour blindness. 11.1:1 and 11.6:1 on the faceplate's
+   black.
+4. **The rate:** °F a minute, from a straight line fitted (least squares) through the readings of the last 2 minutes by
+   CraftBeerPi's clock: one noisy reading moves it little. At least 4 readings over 60 s or more; on a fast simulator,
+   where 2 minutes hold fewer, the last 4 readings within its last 10 minutes.
+5. **No arrow** while there's no reading, the connection is lost (the faceplate's stale look), or too few readings yet.
+6. **A screen reader** hears it with PV: "170.8 °F, rising fast", "158.1 °F, falling slowly".
 
 Mockup: `RATE`, `rateOf`, `rateLvl`, `rateHTML`, `rateTick` (called with each row of readings, `graphTick`), the
-`<dt>RATE</dt><dd class="rt">` in `plateHTML`; `.face .rt` and `.rta` in `brew-day.css`. Moments, with `?rate=new`:
-`#ss-heat` (HLT steady, mash tun cooling 0.5 °F/min, boil kettle heating 2.3 °F/min), `#card-heat` (the strike water
-heating 2.2 °F/min) and `#offline`. The mockup adds a row of readings every 10 real seconds, 10 clock minutes on a
-simulator at 60×, so there it soon shows "– –"; the screen, taking readings as they arrive, shows the rate at any
-speed.
+`<span class="rt">` inside PV's `.u` in `plateHTML`; `.face .rt` and `.rta` in `brew-day.css`. Moments, with
+`?rate=new`: `#ss-heat` (HLT steady: no arrow; mash tun cooling 0.5 °F/min: slanted down, blue; boil kettle heating
+2.3 °F/min: straight up, orange), `#card-heat` (the strike water heating 2.2 °F/min) and `#offline`. The mockup adds a
+row of readings every 10 real seconds, 10 clock minutes on a simulator at 60×, so there the arrow soon goes; the screen,
+taking readings as they arrive, shows it at any speed.
 
-Checked: `rate_presses` 18 (the three levels and their words, noise of ±0.3 °F held steady, a rate on a threshold not
-flickering, no connection, the row away without `?rate=new`, and the layout at nine sizes).
+Checked: `rate_presses` 29 (the levels, tilt, colours and screen-reader words; no arrow when steady, with no rate or no
+connection; noise of ±0.3 °F never an arrow; a rate on a threshold not flickering; nothing without `?rate=new`; and at
+nine sizes from 1920 × 1080 to 360 × 740, in `#ss-heat` and `#card-heat`, the page the same as without the flag and
+the arrows clear of everything).
 
 ## Open questions about the drawing
 

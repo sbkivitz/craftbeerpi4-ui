@@ -2228,12 +2228,13 @@ function hermsRowHTML() {
   return `<div class="moderow"><button type="button" class="tgtbtn herms" data-cmd="noop" aria-disabled="true" data-why="${esc(why)}"><span class="lb">HERMS</span><small>run by the mash tun · switch it to MANUAL to take over</small></button></div>`;
 }
 /* ---------- the rate of change on each faceplate (?rate=new, drawn for the brewer's review) ----------
-   A third readout under PV and SV, in their label style: RATE, an arrow, and how fast the reading moves, "0.8 °F/min".
-   The arrow's tilt says how fast at a glance: level while steady (under 0.2 °F/min, the word "steady", in Text 3),
-   slanted from 0.2 to 1 °F/min, straight up or down over 1 °F/min. A level changes only once the rate is clearly past
-   its threshold (steady below 0.15, moving from 0.25; slanted below 0.9, straight from 1.1), so it never flickers.
-   Neutral Soft Steel: rising or falling is neither good nor bad, and the line under the window says how it stands
-   against the target. "– –" while there's no reading, the connection is lost, or too few readings yet */
+   One arrow beside PV, under its raised °F, with no label and no figure: it sits over the faceplate's layout, so
+   nothing moves and the faceplate keeps its height. Its tilt says how fast: slanted from 0.2 to 1 °F/min, straight up
+   or down over 1 °F/min; steady (under 0.2 °F/min) there is no arrow at all. A level changes only once the rate is
+   clearly past its threshold (steady below 0.15, moving from 0.25; slanted below 0.9, straight from 1.1), so it never
+   flickers. Its colour says which way, as a second cue to the shape: a light tint of the heat orange rising, of the
+   liquor blue falling, both lighter and softer than the red PV beside them. No arrow while there's no reading, the
+   connection is lost, or too few readings yet. A screen reader hears it with PV: "rising slowly", "falling fast" */
 const RATE = (v => v === "new" ? "new" : "")(new URLSearchParams(location.search).get("rate"));
 const RATE_STEADY = [0.15, 0.25], RATE_FAST = [0.9, 1.1], RATE_ROT = {"-2": 90, "-1": 45, "0": 0, "1": -45, "2": -90};
 /* °F a minute: a straight line fitted (least squares) through the readings of the last 2 minutes by CraftBeerPi's
@@ -2262,10 +2263,11 @@ function rateLvl(v, r) {
 const rateAttr = v => { const r = rateOf(v); return ` data-l="${r == null ? "none" : rateLvl(v, r)}"`; };
 function rateHTML(v) {
   const r = rateOf(v);
-  if (r == null) return '<span aria-hidden="true">– –</span><span class="sr">no rate yet</span>';
-  const lv = (st.rateLv || {})[v] ?? rateLvl(v, r), a = Math.abs(r), fig = a >= 9.95 ? a.toFixed(0) : a.toFixed(1);
-  const arrow = `<svg class="rta" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate(${RATE_ROT[lv]}deg)"><path d="M1.5 6h8M6.5 2.8 9.7 6 6.5 9.2"/></svg>`;
-  return lv === 0 ? `${arrow}steady` : `${arrow}<span class="sr">${lv > 0 ? "rising" : "falling"} </span>${fig}&nbsp;°F/min`;
+  if (r == null) return "";
+  const lv = (st.rateLv || {})[v] ?? rateLvl(v, r);
+  if (lv === 0) return "";
+  return `<svg class="rta" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate(${RATE_ROT[lv]}deg)"><path d="M1.6 6h8.2M6.4 2.6 9.8 6 6.4 9.4"/></svg>`
+    + `<span class="sr">, ${lv > 0 ? "rising" : "falling"} ${Math.abs(lv) === 2 ? "fast" : "slowly"}</span>`;
 }
 /* the rates follow the readings: drawn again as each row of readings comes (graphTick) */
 function rateTick() {
@@ -2308,8 +2310,8 @@ function plateHTML(v) {
   return `<section class="plate" id="pl-${v}" aria-labelledby="h-${v}">
     ${v === "bk" && BK === "power" ? `<div class="phead"><h2 id="h-${v}">${VNAME[v]}</h2>${bkHoldT() == null ? keepHTML() : ""}</div>` : `<h2 id="h-${v}">${VNAME[v]}</h2>`}
     <div class="face${st.link === "lost" ? " stale" : ""}">
-      <dl class="pvsv"><dt>PV</dt><dd class="pv">${f1(V.pv)}<span class="u">°F</span></dd>
-      <dt>${svT}</dt><dd class="sv">${svV}</dd>${RATE ? `<dt>RATE</dt><dd class="rt" id="rt-${v}"${rateAttr(v)}>${rateHTML(v)}</dd>` : ""}</dl>
+      <dl class="pvsv"><dt>PV</dt><dd class="pv">${f1(V.pv)}<span class="u">°F${RATE ? `<span class="rt" id="rt-${v}"${rateAttr(v)}>${rateHTML(v)}</span>` : ""}</span></dd>
+      <dt>${svT}</dt><dd class="sv">${svV}</dd></dl>
       ${LAYOUT === "b" ? auxHTML(v) : ""}
       ${GRAPHS ? graphHTML(v, "f") : ""}
     </div>

@@ -177,9 +177,13 @@ html.bare .mock{display:none}
 .face .u{font-size:.4em;margin-left:.12em;vertical-align:1em}
 /* RATE (?rate=new): the third readout, in Soft Steel without a glow, smaller than SV; its arrow tilted for how fast;
    steady and "– –" in Text 3 */
-.face .rt{font:600 clamp(14px,calc(4.6 * var(--pu)),20px)/1.2 var(--cond);letter-spacing:.03em;color:var(--text-2);white-space:nowrap}
-.face .rt .rta{display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.face .rt:is([data-l="0"],[data-l=none]),.face.stale .rt{color:var(--text-3)}
+/* the rate arrow (?rate=new): under PV's raised °F, from just under it down to the number's baseline, centred on it and
+   no wider than it; laid over the faceplate, so it moves nothing */
+.face .pv .u{position:relative}
+.face .rt{position:absolute;left:50%;top:100%;width:.84em;height:.84em;margin-left:-.42em;color:#ffad7a;pointer-events:none}
+.face .rt:is([data-l="-1"],[data-l="-2"]){color:#86cdf2}
+.face .rt .rta{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.face.stale .rt{display:none}
 .aux{display:grid;align-self:stretch;align-content:center;margin:0;padding-left:clamp(10px,calc(3.5 * var(--pu)),16px);border-left:1px solid #2a3846}
 .aux dt{font:600 clamp(12px,calc(3.6 * var(--pu)),15px)/1 var(--cond);letter-spacing:.1em;color:var(--text-3)}
 /* OUT and MODE always keep the room "100 %" takes (2.55em, the widest they hold; HERMS is 2.49em), so the line beside
