@@ -612,27 +612,21 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .cfig .cs.amb{color:#ffd9a0}
 .swcard .cwarn,.swcard .cnote{margin:0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
 .swcard .cnote{color:var(--text-2)}
-.cchkr{display:flex;flex-wrap:wrap;gap:6px}
-/* CHECK as the figures are: its name small on top, ▾ or CLOSE ✕ on the right, and its words on a line of their own under
-   them, so they are never squeezed beside a button. USE beside it where both fit, else on a line of its own */
-.cchk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 10px;flex:1 1 214px;min-width:0;min-height:48px;padding:8px 10px 9px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel);color:var(--text);text-align:left;cursor:pointer;touch-action:manipulation}
-.cchk:hover{background:#253545}
-.cchk .ck{font:600 13px/1 var(--cond);letter-spacing:.07em;color:var(--text-2)}
-.cchk .cw{grid-column:1/-1;min-width:0;font:500 16px/1.25 var(--sans)}
-.cchk .cw b{font-weight:600}
-.cchk .cx{font:600 13px/1 var(--cond);letter-spacing:.06em;color:var(--text-2)}
-.cchk.off .cw,.cchk.off .cw b{color:#ffd9a0}
+/* CHECK: a plain sentence, never tapped, with CHECK small at its start; quiet (Soft Steel) where it agrees or can't
+   check yet, Note Amber where it is more than 2 °F off; under it, smaller, the grain it works from; then, more than
+   2 °F off and before the water moves, SET STRIKE TO across the card's width */
+.cchkr{display:grid;gap:6px;padding:2px 2px 0}
+.cchk{margin:0;min-width:0;font:500 16px/1.35 var(--sans);color:var(--text);text-wrap:pretty}
+.cchk .ck{margin-right:4px;font:600 13px/1 var(--cond);letter-spacing:.07em;color:var(--text-2)}
+.cchk .cw b{font-weight:600;color:var(--text)}
 .cchk.quiet .cw{color:var(--text-2)}
-.cchk[aria-expanded=true]{border-color:var(--select);border-bottom-left-radius:0;border-bottom-right-radius:0}
-.sw .cchkr .cuse{flex:1 0 auto;min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
+.cchk.off .cw,.cchk.off .cw b{color:#ffd9a0}
+.cgl{margin:0;font:500 14px/1.35 var(--sans);color:var(--text-3);text-wrap:pretty}
+.sw .cchkr .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
 .sw .cchkr .cuse:not([aria-disabled=true]):hover{background:#3477c8}
 .sw .cchkr .cuse[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge);color:var(--text-3)}
-.cpanel{display:grid;gap:8px;margin-top:-8px;padding:8px;border:1px solid var(--select);border-top:0;border-radius:0 0 var(--r) var(--r);background:var(--panel)}
-.cpanel .cl{margin:0;font:500 15px/1.35 var(--sans);color:var(--text-2)}
-.cpanel .cxed{padding:4px}
-/* on one screen the column has a fixed height: the card gives way only inside CHECK opened, which scrolls under its
-   row, and the step list keeps at least its current row */
-@media (min-width:1180px){.recipe .swcard{flex:none}.recipe .swcard:has(>.cpanel){display:flex;flex-direction:column;flex:0 1 auto;min-height:0}.recipe .swcard>*{flex:none}.recipe .swcard>.cpanel{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}.recipe:has(.swcard) .steps{min-height:68px}}
+/* on one screen the column has a fixed height: the card keeps its own, and the step list keeps at least its current row */
+@media (min-width:1180px){.recipe .swcard{flex:none}.recipe:has(.swcard) .steps{min-height:68px}}
 /* a card under about 320 px (the recipe column at 1180 px, a 360 px phone): the buttons' words a little tighter, so a
    tag such as "sparge 6.7 gal" stays whole */
 @container (max-width:320px){.cfig{padding:8px 6px 7px}.cfig .ck{letter-spacing:.03em}.cfig .cs{font-size:12px;letter-spacing:.01em}.cfig .cv{font-size:23px}}
@@ -662,11 +656,6 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .bsin .bschip{flex:1 1 48px;min-height:48px;padding:0 2px;font-size:16px}
 .bsor{display:flex;align-items:center;gap:6px;font:600 15px/1 var(--cond);letter-spacing:.04em;color:var(--text-2)}
 .bsor input{width:76px;min-height:48px;padding:0 6px;border:2px solid #3d7fd0;border-radius:var(--r);background:var(--face);color:var(--text);font:600 22px/1 var(--cond);text-align:center;font-variant-numeric:tabular-nums}
-/* TYPED's figure, with the strike water card: −1 and +1 round it, its unit inside its box at the right */
-.editor.bsgt{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
-.bsgt input{width:100%;padding-right:30px;color:var(--text)}
-.bsgv{position:relative;display:grid;min-width:0}
-.bsgv .u{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:600 18px/1 var(--cond);color:var(--text-2);pointer-events:none}
 .bsfoot{display:grid;gap:8px;flex:none}
 .bsact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bsact .cmdbtn{min-height:54px;font-size:17px}

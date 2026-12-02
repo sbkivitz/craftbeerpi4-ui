@@ -7791,7 +7791,10 @@ Also in this change, two points from the builds:
 Checked: `simspeed_presses` 65 checks (the new words; on a phone the button 64 px and the brewery's name as wide as
 before at 390 and 360 px, the small line 4.5:1 or more; every speed 48 px with the box open at 360 × 740).
 
-## The grain's temperature, asked each brew: THE PROBE or TYPED, ready to build (1 Dec)
+## The grain's temperature, asked each brew: THE PROBE or TYPED (1 Dec), withdrawn
+
+**Withdrawn the same day, not to be built:** the brewer chose no grain question at all. See "CHECK as one sentence, and
+the grain from the boil kettle's probe" below, which replaces this section.
 
 The brewer: "I liked when it asked probe vs manual entry for grain temp", and "brewstart will still need to ask for
 temperature since recipe could be imported long before brew day". With the strike water card (`?strike=bs`), BrewStart
@@ -7854,6 +7857,49 @@ into a column, °F inside its box), plus the existing suites.
    off) is quiet now.
 
 Checked: `card_presses` 79 with the new figures.
+
+## CHECK as one sentence, and the grain from the boil kettle's probe: drawn for the brewer's review (1 Dec)
+
+Not to be built until the brewer has approved it. It replaces "The grain's temperature, asked each brew" above, whose
+question goes. The brewer, shown that question: "there are too many steps and branches for such a simple task", then
+"let's just assume the grain is around garage probe temp"; and of CHECK: "It's not obvious that clicking CHECK does
+anything or is even in fact expected". With the strike water card (`?strike=bs`); the old box's world is unchanged.
+
+1. **No grain question.** BrewStart's row says "set a time" or "change" (no "grain temp?"), and its box has no GRAIN
+   TEMPERATURE, THE PROBE or TYPED: as built in post79. A moment's grain answer is left out with the card, so
+   `#bs-indoors`' SET sends nothing (`bsOpen`), and `#bs-edit` and `#bs-wait` open with focus in the time box.
+2. **The grain is always the boil kettle's probe less its offset** (`swIn`, with the card): no grain figure typed
+   anywhere counts, BrewStart's Grain_Temp on Brew Steps included, and no room is typed either. Core: the check's
+   forecast does the same (being built).
+3. **CHECK is one plain sentence, never tapped** (`cardChkRow`, a `<p class="cchk">`, not a button): no chevron, and
+   nothing opens. CHECK small at its start, then:
+   - agreeing within 2 °F, quiet (Soft Steel, the figure in Text): "Mash lands at 125.6 °F. Rest 126 °F.";
+   - more than 2 °F off, in Note Amber: "Mash lands at 123.6 °F, 2.4 °F under the 126 °F rest." (or "over");
+   - working, failed, or what it needs, as the sentence: "Working out where the mash lands.", "No forecast for these
+     figures: LOG says why.", "Needs the strike.", "Needs the HLT water.", "Needs more HLT water.", "Needs the mash
+     water.", "Needs the grain weight: give it on Brew Steps.", "Needs the boil kettle's probe." (": it reads 150.0 °F."
+     where its reading is no room's), "MashIn needs a temperature: set it in Brew Steps.", "Set the mash tun's control
+     interval to 2 or 5 s, on the Hardware page." (`cardNeeds`).
+   Lines wrap evenly (`text-wrap: pretty`), so no word is left alone on a line.
+4. **The small line under it**, while it has a landing or is working one out: "Grain 60.4 °F at the boil kettle's
+   probe. BeerSmith assumed 65.0 °F." (the second sentence only where BeerSmith gave its grain temperature) (`.cgl`, 14
+   px, Text 3).
+5. **SET STRIKE TO 137.4 °F**, in USE's place: one real button across the card, only more than 2 °F off and before the
+   water moves. It does what USE did (`sx:use`): the strike set to the check's figure, tagged CHECK, LOG "Strike set to
+   137.4 °F, the check's, was 134.6 °F". After the move the sentence says how far off, with no button.
+6. **CHECK's box goes**, and with it GRAIN TEMP, GRAIN WEIGHT and ROOM, their editors, the ▾ and CLOSE ✕, and the
+   `sx:chk` command (`cardChkHTML`, `.cpanel` and the grain, weight and room parts of `CX`, `cxNow`, `cxSays`, `cxSend`).
+   The grain weight is changed on Brew Steps. Escape and a tap outside close a figure's editor, as before.
+
+Moments: `#card-cold` is now a cold garage (the boil kettle's probe 41.0 °F, 40.0 °F without its offset: SET STRIKE TO
+137.4 °F), `#card-used` it pressed; new `#card-noprobe` and `#card-noweight`; `#card-check`, `#card-check-grain` and the
+`#card-grain…` moments go. For the identity test: CHECK's presses (opening, its CLOSE, GRAIN TEMP and GRAIN WEIGHT inside
+it, CHECK leading to a figure) go; `.cuse` stays the button's class.
+
+Checked: `card_presses` 97 at 1920 × 950 and 390 × 844 (CHECK opens nothing, every sentence, the grain line, SET STRIKE
+TO before the move and none after, BrewStart's box with no grain question), the card at 1920 × 1080, 1440 × 900,
+1180 × 860, 390 × 844 and 360 × 740 (nothing cut or squeezed, no target under 44 px, the step list never under 78 px),
+`bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
 
 ## Open questions about the drawing
 
