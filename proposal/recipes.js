@@ -624,7 +624,8 @@ function preheatIn(K) {
   return t != null && t > K.rest + 0.05 ? {mi: K.mi, t} : null;
 }
 /* where a strike comes from, told by its figure as CraftBeerPi tells it: BeerSmith's to 0.1; the rest, on a recipe
-   without BeerSmith's strike; on Brew Steps CHECK's, while it holds what USE wrote on Brew Day; else yours */
+   without BeerSmith's strike; on Brew Steps "check", CraftBeerPi's name for the strike Brew Day's ADJUST STRIKE TO wrote
+   (its USE command), while it still holds that figure, said as adjusted for the grain; else yours */
 function strikeFrom(v, K, s, label) {
   if (v == null) return null;
   if (K.bs != null && Math.abs(v - K.bs) < 0.05) return "beersmith";
@@ -671,7 +672,7 @@ function strikeLineHTML(ed, s, label) {
 function strikeStHTML(ed, s, label) {
   const K = strikeOf(ed), k = s._k, o = origOf(ed, s), v = num(s.props[label]), was = o ? num(o.props[label]) : null;
   const changed = !!o && !same(s.props[label], o.props[label]), from = strikeFrom(v, K, s, label), what = meta(s.type, label).n.toLowerCase();
-  const says = !changed ? ({beersmith: "BeerSmith's strike.", check: "Set by CHECK on Brew Day, for this brew only.", rest: "The rest: the recipe has no BeerSmith strike.",
+  const says = !changed ? ({beersmith: "BeerSmith's strike.", check: "Adjusted for the grain on Brew Day, for this brew only.", rest: "The rest: the recipe has no BeerSmith strike.",
       yours: K.bs != null ? "Changed from BeerSmith's." : "Yours: the recipe has no BeerSmith strike."})[from] || ""
     : v == null ? "" : from === "beersmith" ? "BeerSmith's own, at SAVE." : K.bs != null ? "Changed from BeerSmith's." : "";
   const wasShown = changed ? shownValue(s, label, o.props[label]) : "";
@@ -1002,8 +1003,9 @@ function unloadAskHTML() {
 /* a brew step as CraftBeerPi's book_data() keeps it (server change 8): the recipe, not this brew. A BrewStart's day,
    which Brew Day sets as a date so that a START after midnight still means the same morning, goes in as Tomorrow with
    its time; its grain temperature goes in blank, as tonight's grain belongs to the brew. A strike that still holds the
-   figure CHECK's USE wrote on Brew Day goes in as it was before the first USE (StrikeController.recipe_temps), as USE
-   is worked out for each brew; BeerSmith's own strike, or one typed here or on Brew Day, goes in as it is */
+   figure Brew Day's ADJUST STRIKE TO wrote (CraftBeerPi's USE) goes in as it was before the first adjustment
+   (StrikeController.recipe_temps), as each brew's grain is different; BeerSmith's own strike, or one typed here or on
+   Brew Day, goes in as it is */
 function bookStep(s) {
   delete s.status;
   const u = st.loaded && st.loaded.use;
@@ -2095,16 +2097,17 @@ const SCENES = {
   // + BrewStart just tapped, with no time yet; then its time set
   "brewstart-sim-added": () => { evening(false, SIM30); addedBrewStart(); },
   "brewstart-sim": () => { evening(false, SIM30); addedBrewStart().props.StartTime = "07:00"; },
-  // the strike, BeerSmith's: + BrewStart takes it; a saved BrewStart holding it, changed, kept as yours in the book, set by
-  // CHECK's USE, with the mash water changed, out of range; MashIn's pre-heat; a recipe without BeerSmith's strike
+  // the strike, BeerSmith's: + BrewStart takes it; a saved BrewStart holding it, changed, kept as yours in the book,
+  // adjusted for 40.0 °F grain on Brew Day (as its #card-used), with the mash water changed, out of range; MashIn's
+  // pre-heat; a recipe without BeerSmith's strike
   "strike-added": () => { evening(); const s = addedBrewStart(); st.after = () => showPart(s._k, `r-${s._k}-Ready_Temp`); },
   "strike-bs": () => { const {bs} = strikeNight(134.6); st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`); },
   "strike-typed": () => { const {bs} = strikeNight(134.6); bs.props.Ready_Temp = "136"; st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`); },
   "strike-yours": () => { loadFrom(V5); book(V5).steps.unshift({name: "BrewStart", type: "BrewStart", props: nightBrewStart(136)}); st.open = V5; startEdit(V5); st.view = "recipe"; const bs = st.ed.doc.steps[0]; st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`); },
   "strike-check": () => {
-    const {bs} = strikeNight(135.4);
-    st.loaded.use = {type: "BrewStart", prop: "Ready_Temp", value: 135.4, was: 134.6};
-    at("20:52", [["20:52:31", "Strike set to 135.4 °F, the check's, was 134.6 °F", "confirmed", "ok"]]);
+    const {bs} = strikeNight(137.4);
+    st.loaded.use = {type: "BrewStart", prop: "Ready_Temp", value: 137.4, was: 134.6};
+    at("20:52", [["20:52:31", "Strike adjusted to 137.4 °F for 40.0 °F grain, was 134.6 °F", "confirmed", "ok"]]);
     st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`);
   },
   "strike-stale": () => {
