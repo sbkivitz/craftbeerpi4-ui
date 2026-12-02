@@ -975,6 +975,8 @@ const SCENES = {
      ADD THE MALT NOW; #card-asked the malt asked for, the Mash Tun reading coil water */
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
+  /* #card-campden: the night before, BrewStart's water just saved: its Campden reminder, with the jug, at the top of LOG */
+  "card-campden": () => { const s = SCENES["card-plan"](); s.then = () => { const {S, bi} = swSteps(); st.events.unshift(["21:12:20", `BrewStart: ${campdenWords(S[bi].vol)}`, "from CraftBeerPi", ""]); }; return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
   "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), g = swIn().grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${Math.round(g)} °F grain, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
   /* #card-warm: a warm garage, the boil kettle's probe reading 73.0 °F (72.0 °F without its offset), so the mash would
      land 0.67 °F over the rest, more than the 0.5 °F it may */
@@ -1362,6 +1364,9 @@ function swDay(t, o) {
 function cardOf(s) {
   s.strikeBs = true;
   if (s.sw.from && s.sw.from.bs != null) s.sw.plan = s.sw.from.bs;
+  /* the jug of the HLT's treated water drawn the night before, to cool the HLT after the strike: CraftBeerPi's figure
+     (the strike state's jug, gal), 1.1 gal for Test Recipe v5 */
+  s.sw.jug = SW_JUG;
   s.sw.was = null;
   s.events = s.events.filter(e => !/^Strike water set to/.test(e[1]));
   return s;
@@ -3727,6 +3732,22 @@ function grainNeeds(N, m) {
   if (m === "recipe") return N.rest == null ? `Needs ${esc(N.mashName)}'s temperature: set it on Brew Steps.` : N.gal == null ? "Needs the mash water: set it on Brew Steps." : "Needs the grain weight: set it on Brew Steps.";
   return "No grain check yet.";
 }
+/* the jug: a little of the HLT's treated water, drawn into a jug the night before and poured into the HLT once the malt
+   is in, so the water left there after the strike isn't hotter than the rest needs (tap water would bring the
+   chlorine back). CraftBeerPi gives how much (the strike state's jug); none, and nothing is said about a jug */
+const SW_JUG = 1.1;
+const jugGal = () => bssOn() && st.sw && st.sw.jug > 0 ? st.sw.jug : null;
+/* BrewStart's Campden reminder (its notify_campden, said as the step's water is saved), and after it, with a jug, where
+   the jug comes from */
+function campdenWords(vol) {
+  const j = jugGal();
+  return `Campden: ${swCampden(vol).replace(/ tablets?$/, "")} tablet(s) for ${+(+vol).toFixed(2)} gal of brewing water - 1 per 20 gal / 75 L. Crush it and stir it in; it clears chlorine and chloramine within minutes, in cold water or hot.${j ? ` Then draw ${+j.toFixed(1)} gal into a jug and leave it by the HLT: it cools the HLT after the strike.` : ""}`;
+}
+/* on MashIn's row while it asks for the malt, with a jug */
+function jugNote(i) {
+  const r = st.recipe;
+  return jugGal() && i === swSteps().mi && swPhase() === "moved" && r.wait === WFY ? "Add the malt, then pour the jug into the HLT." : "";
+}
 /* a grain temperature as the line says it: to the whole degree, as the probe and the recipe's figure are no finer */
 const gDeg = x => `${Math.round(x)}&nbsp;°F`;
 /* the grain line, under BrewStart's row (or the strike water step's), before the water moves and only when there is
@@ -4631,12 +4652,15 @@ function stepHTML(s, i) {
      MashIn with a pre-heat says "then malt" in its figure, so its "Add the malt when…" line goes; while the malt is
      asked for, its note says when the Mash Tun's reading is coil water (coilNote), which the title bar's question
      doesn't, so it stays beside it */
-  const coil = pre != null ? coilNote(i) : "";
-  const nt = pre != null ? coil : s.note || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "");
+  const coil = pre != null ? coilNote(i) : "", jug = jugNote(i);
+  const nt = pre != null ? "" : s.note || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "");
+  /* MashIn's own lines while it asks for the malt: the jug, then the coil water; they say what the title bar's question
+     doesn't, so they stay beside it */
+  const own = [jug, coil].filter(Boolean).map(x => `<span class="p pn">${x}</span>`).join("");
   if (mwOpens(i)) return mwRowHTML(s, i, state, p, right, nt, bar);
   /* a row with a line under it (the grain line, the stall line) is the row and the line in one list item */
   const cur = state === "cur" ? ' aria-current="step"' : "", cls = `step${state === "done" ? " done" : ""}`;
-  const inner = `<span class="n">${i + 1}</span><span class="t">${s.n}</span>${p ? `<span class="p">${p}</span>` : ""}${nt ? `<span class="p pn${!coil && state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : ""}<span class="s">${right}</span>${bar}${adds}`;
+  const inner = `<span class="n">${i + 1}</span><span class="t">${s.n}</span>${p ? `<span class="p">${p}</span>` : ""}${nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : ""}${own}<span class="s">${right}</span>${bar}${adds}`;
   return under ? `<li class="stepb"><div class="${cls}"${cur}>${inner}</div>${under}</li>` : `<li class="${cls}"${cur}>${inner}</li>`;
 }
 function addHTML(a, j, state) {

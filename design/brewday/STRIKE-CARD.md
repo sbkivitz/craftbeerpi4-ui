@@ -39,6 +39,11 @@ mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftB
 ADJUST: "135.2 °F, then malt". While the malt is asked for with the pump stopped, its note says "The Mash Tun's 136 °F is
 coil water, not the mash." beside the title bar's question.
 
+**The jug** (2 Dec), only when CraftBeerPi gives one: BrewStart's Campden reminder ends "Then draw 1.1 gal into a jug and
+leave it by the HLT: it cools the HLT after the strike."; and while MashIn asks for the malt its row says "Add the malt,
+then pour the jug into the HLT." before the coil water line. The jug is the HLT's own treated water, so no chlorine comes
+back with it.
+
 **Under MashIn's row, a pre-heat stuck short** (CraftBeerPi's `preheat_stall`), in Note Amber: "Stuck 0.4 °F short of
 132.5 °F for 10 min." with ADD THE MALT NOW (at 132.1 °F) under it. It ends the pre-heat where the water is; the water
 is over the rest, so MashIn stops the pump and asks for the malt at once, as it would have at its figure.
@@ -71,12 +76,14 @@ is set and where the liquid level warnings are said.
 - **Grain line:** as above. ADJUST STRIKE TO 137.4 °F, ADJUSTING….
 - **MashIn's row:** "132.5 °F, then malt · 8.26 gal", "The Mash Tun's 136 °F is coil water, not the mash.", "Stuck 0.4 °F
   short of 132.5 °F for 10 min.", ADD THE MALT NOW, "at 132.1 °F".
+- **The jug:** "Then draw 1.1 gal into a jug and leave it by the HLT: it cools the HLT after the strike.", "Add the
+  malt, then pour the jug into the HLT."
 - **LOG:** "Strike adjusted to 137.4 °F for 40 °F grain, was 134.6 °F", "MashIn: pre-heat ended at 132.1 °F, 0.4 °F
   short".
 
 ## Moments
 
-`#card-plan` (nothing to say), `#card-cold`, `#card-used`, `#card-warm`, `#card-noprobe`, `#card-nostrike`,
+`#card-plan` (nothing to say), `#card-campden` (BrewStart's Campden reminder with the jug, LOG open), `#card-cold`, `#card-used`, `#card-warm`, `#card-noprobe`, `#card-nostrike`,
 `#card-novol`, `#card-nobs`, `#card-noweight`, `#card-working` (nothing to say), `#card-bs`, `#card-heat`,
 `#card-move`, `#card-moved`, `#card-stall`, `#card-asked`. The card's editor moments (`#card-low`, `#card-water`,
 `#card-yours`, `#card-yours-edit`, `#card-strike`, `#card-mine`, `#card-mine-edit`, `#card-hlt`) are gone. Their

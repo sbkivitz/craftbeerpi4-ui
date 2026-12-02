@@ -8048,6 +8048,33 @@ line, after the move, the stall and ADD THE MALT NOW, the coil note beside the q
 "BeerSmith" anywhere he reads, the old box unchanged, and at eight sizes from 1920 × 1080 to 360 × 740 every line whole
 in the column with its button 48 px), and every other suite.
 
+## The jug: cooling the HLT after the strike with its own treated water, ready to build (2 Dec)
+
+The brewer, asked whether the HLT's water left after the strike could be cooled with a jug of the same treated water
+(tap water would bring the chlorine back): "I could totally do that. It needs to be simple though." Two lines, only
+when CraftBeerPi gives a jug (the strike state's `jug`, gal, from `GET /step2/strike`: the strike-small work adds it;
+none, or 0, and nothing is said about a jug). In the mockup it is `sw.jug`, 1.1 gal for Test Recipe v5 (`SW_JUG`,
+`jugGal`).
+
+1. **The night before, in BrewStart's Campden reminder** (its `notify_campden`, sent as the step's water is saved),
+   after its own words: "Then draw 1.1 gal into a jug and leave it by the HLT: it cools the HLT after the strike."
+   That is BrewStart's message, so the sentence is added where BrewStart words it, with the figure from CraftBeerPi;
+   Brew Day shows it as it shows every CraftBeerPi notice, a LOG line "from CraftBeerPi" (`campdenWords`, moment
+   `#card-campden`, LOG open). BrewStart's box shows no Campden dose, so nothing is added there. On a narrow screen
+   the event line cuts this long message before the jug's sentence; LOG has it whole, as the recipe pages' notice
+   does.
+2. **When MashIn asks for the malt**, on MashIn's row: "Add the malt, then pour the jug into the HLT." (`jugNote`),
+   before the coil water line when there is one, in the row's note look. Like the coil water line, it stays beside
+   the title bar's question on one screen (not `.pn.asked`): it says what the question doesn't. It comes however the
+   malt is asked for, ADD THE MALT NOW included, and goes as MashIn ends. Nothing is added to CraftBeerPi's question.
+
+With the other lines: ADD THE MALT NOW ends a stuck pre-heat into the same malt question, so the jug line follows it.
+The coil water line stays true as the jug cools the HLT; it goes by itself once the Mash Tun's reading at the coil's
+outlet falls within 3 °F of where the mash lands.
+
+Checked: `strike_presses` 99 (the reminder's words with and without a jug, the row's two lines and both visible beside
+the question, none before the malt is asked for, after ADD THE MALT NOW), and every other suite.
+
 ## The mockup's wort pump asked for, as built (web UI post84, 2 Dec)
 
 The mockup now does what the built demo does since post84 (core post94: no pump starts by itself). Nothing new to
