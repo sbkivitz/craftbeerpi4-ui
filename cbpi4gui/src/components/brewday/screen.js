@@ -4106,10 +4106,48 @@ function cmdAct(id) {
   send("a:" + id, want ? "on" : "off", actLabel(id, want), () => {
     setActor(id, want);
     if (st.banner && st.banner.cmd === "act:" + id) st.banner = null;
+    /* his own press of the wort pump answers CraftBeerPi's question for it, and the mash tun's HERMS heats through the
+       coil only while it runs */
+    if (id === "wortPump") { if (want) wortAskGone("answered"); if (st.v.mt.mode === "auto") hermsHeat(); }
   }, !want && M.ACT[id].override ? "its override switch can still run it" : "");
 }
+/* PID_HERMS on the mash tun heats through the coil only with a target and the wort pump running: the HLT's element, as
+   the mash tun's AUTO asks the HLT for heat. (Demo.) */
+function hermsHeat() {
+  const a = st.a, on = st.v.mt.mode === "auto" && st.v.mt.sv != null && a.wortPump.on;
+  a.hltEl.on = on; a.hltEl.pct = on ? 62 : 0;
+}
+/* no pump starts by itself (CraftBeerPi 4.7.7.post94): the mash tun's AUTO wants the wort pump, as it goes on and as each
+   step on the mash tun starts, and unless it runs CraftBeerPi asks for it, titled with the running step's name ("Wort
+   pump" with none), in its words, with its button Start pump, START PUMP here as on the live screen. Nothing heats
+   through the coil until it runs. The demo shows one prompt at a time, so behind another it waits its turn (demoTick).
+   (Demo.) */
+const WORT_ASK = "Start the wort pump to recirculate.";
+function wortAsk() {
+  st.wortWant = false;
+  if (st.a.wortPump.on || st.v.mt.mode !== "auto" || (st.banner && st.banner.pump)) return;
+  if (st.banner) { st.wortWant = true; return; }
+  const r = st.recipe, title = r && r.state === "running" ? M.RECIPE.steps[r.cur].n : "Wort pump";
+  const q = st.banner = {tone: "prompt", title, text: WORT_ASK, act: "START PUMP", cmd: "b:pump", pump: true};
+  /* its line after the command's own, as CraftBeerPi's words come; taken down in the same moment (the pump stopped for
+     the dough-in) it has none, and put aside by another question it waits its turn */
+  soon(() => {
+    if (st.banner === q) logEvent(`${title}: ${WORT_ASK}`, "waiting for you", "wait");
+    else if (!q.gone) st.wortWant = true;
+  });
+}
+/* the wort pump's question gone: answered (START PUMP, or his own press of the pump), or no longer needed (the mash
+   tun's AUTO off, or the pump stopped for the dough-in) */
+function wortAskGone(res) {
+  st.wortWant = false;
+  const q = st.banner && st.banner.pump ? st.banner : null;
+  if (!q) return;
+  q.gone = true;
+  st.banner = null;
+  questionGone(q.title, res);
+}
 /* switching a kettle's logic off also switches its actors off (PID_HERMS on_stop: heater and pump). AUTO with no target
-   (unset, 0 or below) runs but holds nothing: PID_HERMS still runs its pump, but asks the HLT for nothing, and PIDBoil
+   (unset, 0 or below) runs but holds nothing: PID_HERMS still wants its pump, but asks the HLT for nothing, and PIDBoil
    leaves the element off. The demo doesn't invent a target for it; CraftBeerPi warns after 5 s (demoTick). */
 function setMode(v, m) {
   const V = st.v[v], a = st.a;
@@ -4118,9 +4156,8 @@ function setMode(v, m) {
   if (m === "manual" && st.banner && st.banner.notgt === v) st.banner = null;
   if (m === "manual") questionGone(`No target for the ${DEMO.KNAME[v]}`, "no longer needed");
   if (v === "mt") {
-    if (m === "auto" && V.sv == null) { st.v.hlt.mode = "manual"; st.v.hlt.sv = null; a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = true; }
-    else if (m === "auto") { st.v.hlt.mode = "manual"; st.v.hlt.sv = +(V.sv + M.HERMS_DELTA).toFixed(1); a.hltEl.on = true; a.hltEl.pct = 62; a.wortPump.on = true; }
-    else { a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = false; st.v.hlt.sv = st.v.hlt.own; }
+    if (m === "auto") { st.v.hlt.mode = "manual"; st.v.hlt.sv = V.sv == null ? null : +(V.sv + M.HERMS_DELTA).toFixed(1); hermsHeat(); wortAsk(); }
+    else { a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = false; st.v.hlt.sv = st.v.hlt.own; wortAskGone("no longer needed"); }
   } else if (v === "hlt") {
     if (m === "auto" && V.sv == null) V.sv = V.own;
     a.hltEl.on = m === "auto" && V.sv != null; a.hltEl.pct = a.hltEl.on ? (V.sv - V.pv > 2 ? 100 : 40) : 0;
@@ -4326,7 +4363,7 @@ function stepTarget(s) {
   const pw = bkNew(s.k), was = pw && bkHolding();
   st.v[s.k].sv = pw && s.boil ? boilFrom() : s.temp;
   if (st.v[s.k].mode !== "auto") setMode(s.k, "auto");
-  else if (s.k === "mt") st.v.hlt.sv = +(s.temp + M.HERMS_DELTA).toFixed(1);
+  else if (s.k === "mt") { st.v.hlt.sv = +(s.temp + M.HERMS_DELTA).toFixed(1); hermsHeat(); wortAsk(); }
   else if (pw) bkRetarget(was);
 }
 function stepStart(i) {
@@ -4590,7 +4627,7 @@ function swMovedIn(s) {
   if (T == null) return;
   st.v.mt.pv = +T.toFixed(1);
   if (st.v.mt.pv < s.temp - 0.5) { r.wait = true; return; }
-  r.wait = WAITING_FOR_YOU; setActor("wortPump", false);
+  r.wait = WAITING_FOR_YOU; setActor("wortPump", false); wortAskGone("no longer needed"); hermsHeat();
   soon(() => { st.v.mt.pv = +(st.v.hlt.pv - 0.1).toFixed(1); st.banner = {tone: "prompt", title: s.n, text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: Target temperature reached. Please add malt.`, "waiting for you", "wait"); });
 }
 function cmdStart(force, cav = "") {
@@ -4690,6 +4727,13 @@ function cmdBanner(x) {
   /* the reminder to turn a hand-set mister off, once the boil kettle has cooled below the cut-off: answered, the drawing
      shows it closed */
   else if (x === "lidoff") send("b", "x", `${DEMO.OFF_Q.title} answered: Done`, () => { questionGone(DEMO.OFF_Q.title); st.banner = null; st.offWait = false; st.ssOff = true; });
+  /* START PUMP on CraftBeerPi's question for the wort pump: the pump runs, and the mash tun's HERMS heats through the
+     coil */
+  else if (x === "pump") {
+    const q = st.banner;
+    if (!q || !q.pump) return renderAll();
+    send("b", "x", `${q.title} answered: Start pump`, () => { wortAskGone("answered"); setActor("wortPump", true); if (st.v.mt.mode === "auto") hermsHeat(); });
+  }
   else if (x === "done") {
     const s = M.RECIPE.steps[st.recipe.cur];
     /* a question waiting behind this one (the turn-off reminder, after the boil) comes up once it is answered */
@@ -7603,6 +7647,11 @@ function demoTick() {
     say(`No target for the ${DEMO.KNAME[v]}. ${st.banner.text}`, true);
     renderAll();
   });
+  /* the wort pump's question, its turn come once the title bar is free */
+  if (st.wortWant && !st.banner) {
+    wortAsk();
+    if (st.banner && st.banner.pump) { say(`${st.banner.title}. ${WORT_ASK}`, true); renderAll(); }
+  }
   /* BoilPower's warning after 2 brewing minutes paused, once per pause, waiting its turn as that one does */
   const pe = st.a.bkEl;
   if (M.BKNEW && pe.paused && !pe.pauseWarned && st.t - pe.pausedAt >= 120 && !st.banner) {
