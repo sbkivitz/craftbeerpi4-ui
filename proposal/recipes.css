@@ -336,12 +336,9 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 /* a figure's row (the strike, the mash water, the grain weight) and the dough-in MashIn's rest: the boxes side by side,
    then what the figure does in one quieter line, anything in it that needs a look in the note colour, as on Brew Day's
    strike water card; then where it comes from, in the quieter type of "was" */
-.figbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.figbox .numf input:disabled{color:var(--text-3)}
 .figl{margin:0;max-width:62ch;font:500 15px/1.35 var(--sans);color:var(--text-2)}
-.figl .amb,.figleft .amb{color:var(--note)}
+.figleft .amb{color:var(--note)}
 .figl:empty,.part .foot:empty{display:none}
-.st .from{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
 
 /* ---------- comparing two recipes ----------
    COMPARE, the column's fourth command, two by two where the column is narrow */

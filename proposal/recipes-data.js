@@ -1,5 +1,6 @@
 /* The Recipe Book mockup's data. The simulator's (http://127.0.0.1:8012), read once and never written
-   to: its four recipes, its vessels, probes and switches, and the settings an import uses. Made up for the mockup, and
+   to: its four recipes, its vessels, probes and switches, and the settings an import uses. Goldilocks Pale Ale is the
+   test bench's BeerXML file (fixtures\goldilocks), as CraftBeerPi's importer keeps it. Made up for the mockup, and
    saying so in their descriptions: House Pale Ale, Oatmeal Stout and Hefeweizen; the two BeerSmith files and what
    importing them gives; and the Brewfather list. */
 "use strict";
@@ -33,6 +34,14 @@ window.CBPI_RECIPES = (() => {
     {file: "YhweWUoDCyYKB887DJ9EXd", name: "Craftbeerpi Test Recipe v5", author: "John Doe", imported_from: "BeerXML", modified: at("2026-11-13T13:53:00"), steps: v5steps,
       mash_numbers: {grain_kg: 9.07184, infuse_l: 31.2675, for_grain_l: 28.390752, infusions_l: 40.731, boil_l: 87.0649728, top_up_kettle_l: 0, lauter_dead_l: 0,
         infuse_temp_c: 57.0, rest_c: 52.2222, grain_temp_c: 18.3333, tun_temp_c: 22.2222, tun_kg: 14.968536, tun_cal_g_c: 0.12, equip_adjust: true}},
+    /* a 10 gal batch set up for this brewery: 21 lb of grain, 8.64 gal of mash water, BeerSmith's strike 163.7 °F for
+       a 152 °F rest, 12.21 gal before the boil */
+    {file: "goldilocksPaleAle000001", name: "Craftbeerpi Goldilocks Pale Ale", author: "John Doe", imported_from: "BeerXML", modified: at("2026-11-12T19:05:00"),
+      steps: [mashIn(152, {Grain_Kg: 9.525}), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10), sparge(45),
+        boil(60, [[60, "0.50 oz Magnum"], [15, "2.00 oz Cascade"], [15, "1 Whirlfloc Tablet"], [5, "1.00 oz Centennial"]]),
+        wpHop("Cool down to 170 F. Then add 2.00 oz Citra."), wp(170, 20)],
+      mash_numbers: {grain_kg: 9.525432, infuse_l: 32.687031, for_grain_l: 29.81029, infusions_l: 32.687031, boil_l: 46.213835, top_up_kettle_l: 0, lauter_dead_l: 0,
+        infuse_temp_c: 73.1667, rest_c: 66.6667, grain_temp_c: 22.2222, tun_temp_c: 22.2222, tun_kg: 14.968536, tun_cal_g_c: 0.12, equip_adjust: true, lacks: []}},
     {file: "FtHtz5YsgsSFEikqEieXJb", name: "Craftbeerpi Test Recipe v4", author: "John Doe", imported_from: "BeerXML", modified: at("2026-11-05T15:50:00"),
       steps: [mashIn(126), rest("Saccharification", 126, 20), rest("Mash Step", 149, 40),
         boil(90, [[15, "6.00 oz Willamette"], [15, "1 Whirlfloc Tablet"], [5, "3.00 oz Citra"]]),
