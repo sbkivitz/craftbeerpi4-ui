@@ -604,8 +604,7 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .swsp{margin:0}
 /* the strike water card (?strike=bs, STRIKE-CARD.md): one shape in every moment. Three figures, each a button: its name,
    the figure large, and where it comes from under it; a tap opens its editor under them, in a Selection Blue frame
-   joined to it. A warning is one short line in Note Amber. CHECK is one row, its USE beside it; opened, its own
-   figures as the same buttons */
+   joined to it. A warning is one short line in Note Amber. GRAIN is one line, with ADJUST STRIKE TO under it */
 .swcard{container-type:inline-size;gap:8px;padding:10px}
 .cfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .cfigs[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -621,9 +620,9 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .cfig .cs.amb{color:#ffd9a0}
 .swcard .cwarn,.swcard .cnote{margin:0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
 .swcard .cnote{color:var(--text-2)}
-/* CHECK: a plain sentence, never tapped, with CHECK small at its start; quiet (Soft Steel) where it agrees or can't
-   check yet, Note Amber where it is more than 2 °F off; under it, smaller, the grain it works from; then, more than
-   2 °F off and before the water moves, SET STRIKE TO across the card's width */
+/* GRAIN: a plain line, never tapped, with GRAIN small at its start; quiet (Soft Steel) where the strike suits the grain
+   or it can't check yet, Note Amber where the mash would be more than 2 °F off; a second sentence kept whole; then,
+   more than 2 °F off and before the water moves, ADJUST STRIKE TO across the card's width */
 .cchkr{display:grid;gap:6px;padding:2px 2px 0}
 .cchk{margin:0;min-width:0;font:500 16px/1.35 var(--sans);color:var(--text);text-wrap:pretty}
 .cchk .ck{margin-right:4px;font:600 13px/1 var(--cond);letter-spacing:.07em;color:var(--text-2)}
@@ -631,7 +630,6 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .cchk.quiet .cw{color:var(--text-2)}
 .cchk.off .cw,.cchk.off .cw b{color:#ffd9a0}
 .cchk .cs2{display:inline-block}
-.cgl{margin:0;font:500 14px/1.35 var(--sans);color:var(--text-3);text-wrap:pretty}
 .sw .cchkr .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
 .sw .cchkr .cuse:not([aria-disabled=true]):hover{background:#3477c8}
 .sw .cchkr .cuse[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge);color:var(--text-3)}

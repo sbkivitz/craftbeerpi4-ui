@@ -7858,10 +7858,11 @@ into a column, °F inside its box), plus the existing suites.
 
 Checked: `card_presses` 79 with the new figures.
 
-## CHECK as one sentence, and the grain from the boil kettle's probe: drawn for the brewer's review (1 Dec)
+## CHECK as one sentence, and the grain from the boil kettle's probe (1 Dec): points 1, 2 and 6 built with the grain line
 
 The brewer's answer (2 Dec): "simplify the strike water to say something more like - adjust strike temperature for
-colder/warmer grain than recipe". The grain line below (`?chk=grain`) redraws the row; points 1, 2 and 6 here stand.
+colder/warmer grain than recipe". The grain line below replaces points 3 to 5 (the sentence, its small line, SET
+STRIKE TO) and is ready to build; points 1, 2 and 6 here are built with it. The rest of this section is as drawn then.
 
 Not to be built until the brewer has approved it. It replaces "The grain's temperature, asked each brew" above, whose
 question goes. The brewer, shown that question: "there are too many steps and branches for such a simple task", then
@@ -7904,12 +7905,17 @@ TO before the move and none after, BrewStart's box with no grain question), the 
 1180 × 860, 390 × 844 and 360 × 740 (nothing cut or squeezed, no target under 44 px, the step list never under 78 px),
 `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
 
-## The grain line: the check's row about the grain, drawn for the brewer's review (2 Dec)
+## The grain line: the check's row about the grain, ready to build (2 Dec)
 
-Not to be built until the brewer has approved it. The mockup has it behind `?chk=grain`, on top of "CHECK as one
-sentence" above, whose points 1, 2 and 6 stand: no grain question, the grain always the boil kettle's probe less its
-offset, no CHECK box. The brewer, shown that sentence: "simplify the strike water to say something more like - adjust
-strike temperature for colder/warmer grain than recipe".
+The brewer, shown CHECK as one sentence: "simplify the strike water to say something more like - adjust strike
+temperature for colder/warmer grain than recipe". Shown this: "Yes, build it". It is the mockup's card now, in every
+`#card-…` moment and with `?strike=bs`; the review flag `?chk=grain` is gone (an address with it shows the same card).
+
+**What to build, against post85's card** (CHECK with its box and USE):
+- from "CHECK as one sentence" above, point 2 (the grain always the boil kettle's probe less its offset, nothing typed:
+  the core's part is being built) and point 6 (CHECK's box goes: GRAIN TEMP, GRAIN WEIGHT and ROOM, their editors,
+  the ▾, CLOSE ✕ and `sx:chk`). Point 1, no grain question, is built (post79);
+- then this row, in CHECK's place.
 
 1. **GRAIN in place of CHECK**, small at the row's start, then one line about the grain, never where the mash lands
    (`cardGrainRow`):
@@ -7927,10 +7933,10 @@ strike temperature for colder/warmer grain than recipe".
      "CHECK as one sentence" ("Needs the boil kettle's probe.", "Needs the strike." and so on, `cardNeeds`);
    - a second sentence is kept whole (`.cs2`, inline-block): where it doesn't fit beside the first, it starts the next
      line, so no sentence breaks across two lines;
-   - the small grain line under the row (`.cgl`) goes: the row says it.
-2. **ADJUST STRIKE TO 137.4 °F** in SET STRIKE TO's place, with its size and class (`.cuse`): more than 2 °F off and
-   before the water moves only; after the move, the line alone. Its label for a screen reader: "Adjust the strike to
-   137.4 °F for 40.0 °F grain". It sets the strike as SET STRIKE TO did (`sx:use`), and then:
+   - nothing under the row: no small grain line.
+2. **ADJUST STRIKE TO 137.4 °F**, in USE's place: one button across the card, Selection Blue, 48 px tall (`.cuse`),
+   more than 2 °F off and before the water moves only; after the move, the line alone. Its label for a screen reader:
+   "Adjust the strike to 137.4 °F for 40.0 °F grain". It sets the strike as USE did (`sx:use`), and then:
    - STRIKE's tag says **ADJUSTED** (`BSS_TAG.check`), in words "adjusted for the grain";
    - LOG: "Strike adjusted to 137.4 °F for 40.0 °F grain, was 134.6 °F";
    - the row, quiet: "40.0 °F at the boil kettle's probe. Strike adjusted for it." Where the probe has moved on since,
@@ -7938,16 +7944,18 @@ strike temperature for colder/warmer grain than recipe".
      grain is kept with where the strike came from, `st.bss.grain`). Further off, amber again, "… than the strike
      allows for.", with ADJUST again.
 3. **The figure ADJUST sets** is BeerSmith's own strike sum with the probe's grain in place of the recipe's, so it
-   changes only for the grain. Core: to give it, once approved. The mockup stands in with the check's own figure, the
-   strike that lands the mash on the rest (`K.use`): 137.4 °F at 40.0 °F, 131.3 °F at 95.0 °F.
+   changes only for the grain. Core: gives it (being built). The mockup stands in with its own forecast, the strike
+   that lands the mash on the rest (`K.use`): 137.4 °F at 40.0 °F and 131.3 °F at 95.0 °F, where BeerSmith's sum gives
+   about 137.6 °F and 131.0 °F. **For the identity test:** compare the words and the layout, not those figures (the
+   button's, STRIKE's after ADJUST, and LOG's).
 
-Moments, with `?chk=grain`: `#card-plan`, `#card-cold`, `#card-used`, `#card-warm` (new: the boil kettle's probe 96.0 °F,
-95.0 °F less its offset), `#card-working`, `#card-noprobe`. Without the flag the card is "CHECK as one sentence",
-unchanged. For the identity test: that default isn't built either; post85's card matches 0bef203's (CHECK with its box).
+Moments: `#card-plan`, `#card-cold`, `#card-used`, `#card-warm` (new: the boil kettle's probe 96.0 °F, 95.0 °F less its
+offset), `#card-working`, `#card-noprobe`, `#card-nostrike`, `#card-novol`, `#card-nobs`, `#card-noweight`.
 
 Checked: `grainline_presses` 24 (every line, ADJUST by pointer and by Enter, LOG, the tag, the probe moving on, the
-brewer's own strike too hot, after the move, the default without the flag, and the row at eight sizes from
-1920 × 1080 to 360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 without the flag.
+brewer's own strike too hot, after the move, the old flag ignored, and the row at eight sizes from 1920 × 1080 to
+360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 (with the GRAIN words, the hot
+garage and ADJUSTED), `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
 
 ## The rate of change on each faceplate: an arrow beside PV, drawn for the brewer's review (2 Dec)
 
