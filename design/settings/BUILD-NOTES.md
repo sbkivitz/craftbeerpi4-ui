@@ -399,3 +399,14 @@ The liquid level warnings have an off switch, for a brew day where the brewer wa
 Where it shows: the last row of Timers and alerts, after "Show liquid levels on Brew Day", a Yes and No switch as every Yes/No setting has. `settings-data.js` has it as core post96 adds it, so the mockup's pages and the build show the same row. `port.mjs` carries it: `catalog.js` comes out as the build's (post82 added the entry and the group's row by hand), and `demo-data.js` gains the setting, so the demo shows the row too.
 
 Changed: `settings.js` (the entry and the group's row), `settings-data.js`, `GROUPING.md` and this file.
+
+## The HLT pump's setting in the build's words (2 Dec)
+
+The mockup's HLT_PUMP_WITH_HEAT still had its older words ("Start the HLT pump when AUTO or the HERMS heats the HLT"),
+from before core post94, when no pump starts by itself. It now has the build's: `n` "Run the HLT pump while BrewStart
+heats the strike water", with the build's `h` and `syn`, and `settings-data.js` has CraftBeerPi's own description as
+ConfigUpdate gives it. `port.mjs` on a scratch copy: `catalog.js` comes out identical to the product's, `settings.css`
+and `settings-frame.css` too; `demo-data.js` differs only by WATER_LEVEL_WARNINGS, added to the mockup on 2 Dec. Nothing
+to build.
+
+Changed: `settings.js` (that entry), `settings-data.js` (its description) and this file.
