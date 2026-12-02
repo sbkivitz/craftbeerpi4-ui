@@ -228,8 +228,8 @@ function cardState(st, M, s, phase) {
     balance: {water: K.W, steel: K.known ? K.Cs : null, tun: K.Tt, grain: K.G, rest: K.R, top: K.top}};
   let check = null;
   if (!s.miss && d.has && !d.work) {
-    const L = K.land(S0, K.grain), note = L != null && Math.abs(L - K.R) > 1;
-    check = {landing: L, note, within: 1, use: note && phase !== "moved" ? K.use(K.grain) : null};
+    const L = K.land(S0, K.grain), note = L != null && Math.abs(L - K.R) > 2;
+    check = {landing: L, note, within: 2, use: note && phase !== "moved" ? K.use(K.grain) : null};
   }
   return {strike, check};
 }

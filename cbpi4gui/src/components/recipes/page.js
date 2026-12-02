@@ -49,7 +49,7 @@ import { call, why as callWhy } from "../brewday/api";
 import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, typedWords, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText } from "../brewday/live";
 import { settingsClockFormat, formatTimeOfDay, formatDayTime, parseTypedTime, halfOfDay, NBSP, TWELVE_HOUR } from "../util/timefmt";
 import { clearKeyboard } from "../util/keyboard";
-import { MASH_WATER, waterRatio, waterForRatio, ratioUnit, ratioWarning, mashWaterText, leastWater, hltLow, hltLowText, hltUnder, hltUnderText, spargeText, volText, ratioText } from "../util/mashwater";
+import { MASH_WATER, waterRatio, waterForRatio, ratioUnit, ratioWarning, mashWaterText, leastWater, hltLow, hltLowText, hltUnder, hltUnderText, spargeText, hltFill, leastFrom, volText, ratioText } from "../util/mashwater";
 // As text, exactly as written (config-overrides.js): recipes.css for the shadow root; recipes-frame.css, the mockup's
 // .app rules (one screen tall from 620 px, scrolling below 1180 px, room for the phone's save bar), for the document,
 // where they apply only while <html> has data-page=recipes or brewsteps
@@ -535,17 +535,19 @@ function recipeNumbers() {
   return r ? (r.basic || {}).mash_numbers : null;
 }
 /* a new BrewStart: Ready by, with the HLT, its element and the Campden choice of the newest BrewStart, the water this
-   recipe needs, else the water of the newest past brew that recorded it (labelled with that brew), else none, saying
-   so, and the water temperature of its mash in. The time is left for the brewer: it is the one thing only he knows,
+   recipe needs and the least the HLT keeps over its element and coil (hltFill), else the water of the newest past
+   brew that recorded it (labelled with that brew), else none, saying so, and the water temperature of its mash in.
+   The time is left for the brewer: it is the one thing only he knows,
    and SAVE waits for it. The day is Tomorrow from noon by CraftBeerPi's clock (the night before), Today before; every
    way of adding one waits for that clock (bsWhy) */
 function brewStartProps(ed) {
   const L = ed ? live(ed) : [], src = newestBrewStart(), q = src ? src.s.props || {} : {}, mi = L.find(s => s.type === "MashInStep");
   const numbers = recipeNumbers(), w = recipeWater(numbers, C("GRAIN_ABSORPTION"), D.unit), unit = volUnit(), now = cbNow();
   const past = !w && st.past && st.past !== "wait" ? st.past : null;
+  const kettle = q.Heat_Kettle || hltOf(L), least = w ? leastWater((D.kettleData || []).find(x => x && x.id === kettle) || null, D.unit, w.unit) : null;
   const props = {Timing: "Ready by", Mode: now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
-    Heat_Kettle: q.Heat_Kettle || hltOf(L), Ready_Temp: mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? "",
-    Volume: w ? Math.round(w.total * 10) / 10 : past ? Math.round(past.vol * 10) / 10 : "", Volume_Unit: w ? w.unit : past ? past.unit : unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
+    Heat_Kettle: kettle, Ready_Temp: mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? "",
+    Volume: w ? hltFill(w, least) : past ? Math.round(past.vol * 10) / 10 : "", Volume_Unit: w ? w.unit : past ? past.unit : unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
     Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
   const got = [props.Heat_Kettle && nameOf(D.kettles, props.Heat_Kettle) && `the ${nameOf(D.kettles, props.Heat_Kettle)}`, num(props.Heater_Watts) != null && `its ${fmt(num(props.Heater_Watts))} W element`,
     props.Campden_Reminder === "Yes" && "the Campden reminder"].filter(Boolean);
@@ -553,7 +555,9 @@ function brewStartProps(ed) {
   const lacks = waterLacks(numbers, C("GRAIN_ABSORPTION"));
   /* a grain weight typed on Brew Day that goes into the water worked out is said so: it isn't the recipe file's */
   const typedGrain = typedFigures(numbers).includes("grain");
-  const water = w ? ` The water, ${v1(w.total)} ${w.unit}, is what this recipe needs, worked out from the recipe file${typedGrain ? " and its grain weight typed on Brew Day" : ""}: ${v1(w.before)} ${w.unit} before the boil, and ${v1(w.kept)} ${w.unit} the grain keeps (Grain absorption in Settings, ${w.rate})${w.lost ? `, and ${v1(w.lost)} ${w.unit} lost under the mash` : ""}.`
+  const parts = w ? [`${v1(w.before)} ${w.unit} before the boil`, `${v1(w.kept)} ${w.unit} the grain keeps (Grain absorption in Settings, ${w.rate})`,
+    w.lost ? `${v1(w.lost)} ${w.unit} lost under the mash` : ""].filter(Boolean) : [];
+  const water = w ? ` The water, ${v1(props.Volume)} ${w.unit}, is what this recipe needs, worked out from the recipe file${typedGrain ? " and its grain weight typed on Brew Day" : ""}: ${parts.join(", ")}, and ${v1(least.value)} ${w.unit} the HLT keeps over its element and coil (${leastFrom(least, w.unit)}).`
     : past ? ` The water, ${v1(past.vol)} ${past.unit}, is what the HLT heated for ${brewWords(past)}, the last brew that recorded it: ${lacks}.`
     : ` No water filled in: ${lacks}, and ${st.past === "wait" ? "CraftBeerPi's past brews haven't come yet" : "no past brew recorded the HLT's water"}. Give it under The water, or in Brew Day's strike water box.`;
   const temp = mi && num(mi.props.Temp) != null ? ` The water temperature is ${nameIn(mi)}'s, ${fmt(num(mi.props.Temp))} ${U()}; on Brew Day the strike water box can change it.` : "";
@@ -709,13 +713,14 @@ function figRowHTML(ed, k, F) {
     <div class="ct"><div class="figbox">${box}${ratio}</div>${line ? `<p class="figl" id="${id}-l">${esc(line)}</p>` : ""}<p class="st" id="st-fig-${k}">${fromSays ? `<span class="from">${fromSays}</span>` : ""}${st1}${st2}${sugSays}</p><p class="why" id="need-fig-${k}" role="status"></p></div></div>`;
 }
 /* the figures on their plate, under its water (BrewStart) or for the grain (MashIn): mash water, grain weight, and with
-   BrewStart's HLT water the sparge water left */
+   BrewStart's HLT water the sparge water left, less the least water the HLT keeps (not said where the HLT's warning
+   says what is left there) */
 function figsHTML(ed, s) {
   if (!figsTaken()) return "";
   const F = figsOf(ed);
   if ((F.water.now == null || F.grain.now == null) && st.link !== "lost") askSuggest(ed);
-  const h = figHlt(ed, F), left = h && F.water.now != null && !hltUnder(h.vol, F.water.now) ? spargeText(h.vol, F.water.now, F.vu) : "";
-  return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${left ? `<p class="foot figleft" id="fig-left">${esc(left)}: the HLT water less the mash water.</p>` : ""}`;
+  const h = figHlt(ed, F), left = h && F.water.now != null && !hltLow(h.vol, F.water.now, h.least) ? spargeText(h.vol - h.least.value, F.water.now, F.vu) : "";
+  return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${left ? `<p class="foot figleft" id="fig-left">${esc(left)}: the HLT water less the mash water and the ${esc(volText(h.least.value, F.vu))} the HLT keeps.</p>` : ""}`;
 }
 /* SAVE on Brew Steps: the figures changed, for the strike water box's command, with BeerSmith's allowed (edit) */
 function figBody(ed) {

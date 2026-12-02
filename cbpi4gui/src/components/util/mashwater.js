@@ -54,6 +54,16 @@ export function leastWater(hlt, C, vu) {
 }
 /* the sparge water left: the HLT water less the mash water, or null while either isn't known */
 export const spargeLeft = (hlt, mash) => pos(hlt) == null || pos(mash) == null ? null : r2(hlt - mash);
+/* where the HLT's least water (leastWater) comes from, in CraftBeerPi's words */
+export function leastFrom(least, vu) {
+  if (!least || least.from === "hardware") return "its least water on the Hardware page";
+  if (least.from === "capacity") return `${Math.round(LEAST_SHARE * 100)}% of its ${least.capacity != null ? `${+(+least.capacity).toFixed(2)} ${vu} ` : ""}capacity, until its least water is set on the Hardware page`;
+  return `a cautious ${+(+least.value).toFixed(2)} ${vu}, as the Hardware page gives neither its least water nor its capacity`;
+}
+/* a new BrewStart's HLT water, in w's unit, to 0.1: the recipe's water through the HLT (recipeWater, strike and
+   sparge, `w`) and the least the HLT keeps over its element and coil (leastWater in that unit, `least`), so the
+   sparge leaves the HLT that least, not empty */
+export const hltFill = (w, least) => Math.round((w.total + (least ? least.value : 0)) * 10) / 10;
 export function spargeText(hlt, mash, vu) {
   const left = spargeLeft(hlt, mash);
   if (left == null) return "";

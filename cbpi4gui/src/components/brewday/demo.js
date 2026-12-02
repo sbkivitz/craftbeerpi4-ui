@@ -1280,7 +1280,7 @@ const SCENES = {
      #card-plan the night before; #card-low with 10 gal of HLT water, under its minimum once the 8.26 gal of mash water
      has gone; #card-water its MASH WATER opened, 7.00 typed; #card-yours 7.00 set, BeerSmith's strike then for other
      figures; #card-yours-edit MASH WATER opened again, BEERSMITH'S beside SET; #card-strike STRIKE opened, 136.0 typed;
-     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold the grain given as 45 °F, the
+     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold the grain given as 40 °F, the
      check offering USE; #card-used USE pressed; #card-check CHECK opened; #card-check-grain its GRAIN TEMP opened;
      #card-hlt HLT WATER opened, 10.0 typed; #card-novol by hand, no HLT water given; #card-nobs a recipe without
      BeerSmith's figures; #card-working the check being worked out; #card-heat BrewStart heating; #card-move the water
@@ -1296,7 +1296,7 @@ const SCENES = {
   "card-strike": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "strike", val: 136}}}),
   "card-mine": () => { const s = SCENES["card-plan"](); s.swd.plan = 136; s.bss = {from: "you"}; s.events.unshift(["21:12:20", "Strike set to 136.0 °F, was 134.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
   "card-mine-edit": () => Object.assign(SCENES["card-mine"](), {open: {sx: {k: "strike", val: 136}}}),
-  "card-cold": () => { const s = SCENES["card-plan"](); s.swd.grain = 45; s.events.unshift(["21:12:20", "Grain temperature set to 45.0 °F, was the probe's 60.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
+  "card-cold": () => { const s = SCENES["card-plan"](); s.swd.grain = 40; s.events.unshift(["21:12:20", "Grain temperature set to 40.0 °F, was the probe's 60.4 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
   "card-used": () => {
     const s = SCENES["card-cold"]();
     s.bss = {from: "check"};

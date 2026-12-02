@@ -90,7 +90,7 @@ import { createHistory } from "./history";
 import { settingsClockFormat, formatTimeOfDay, timeParts, parseTypedTime, TWELVE_HOUR, TWENTY_FOUR_HOUR } from "../util/timefmt";
 import { clearKeyboard } from "../util/keyboard";
 import { leastWater, hltLowText, hltUnderText, RATIO_RANGE, ratioUnusual, waterRatio, ratioText, ratioUnit, mashWaterText,
-  volText, KG_PER_LB, LEAST_SHARE } from "../util/mashwater";
+  volText, KG_PER_LB, hltFill, leastFrom } from "../util/mashwater";
 // As text, exactly as written (config-overrides.js): the CSS pipeline would rewrite the mockup's colours.
 import BREWDAY_CSS from "./brewday.css";
 import EXTRA_CSS from "./brewday-extra.css";
@@ -1773,11 +1773,11 @@ const swBrewStart = () => !!(st.sw && st.sw.step_ids && st.sw.step_ids.brewstart
    figures and the room given here (canRec, canRoom: a core that sends recipe.typed and inputs.room_from). The room: the
    boil kettle's probe's, or the one given on Brew Day while the probe gives no reading a room can have (roomFrom
    "you"); the one given, kept aside while the probe reads a room again (roomGiven); the probe's own reading
-   (roomProbe) */
+   (roomProbe). The sparge water, CraftBeerPi's inputs.sparge: the water left in the HLT less the least it keeps (sparge) */
 function swNumbers() {
   const S = st.sw, R = S.recipe || {}, I = S.inputs || {}, A = S.answer;
   const N = {plan: I.planned ?? null, rest: I.rest, room: I.room ?? null, typed: I.typed ?? null, grain: I.grain ?? null, vol: I.vol ?? null,
-    left: I.left ?? null, step: S.by === "step", gal: R.strike_vol ?? null, probe: I.probe || "coil", interval: S.sample_time ?? null, R,
+    left: I.left ?? null, sparge: num(I.sparge), step: S.by === "step", gal: R.strike_vol ?? null, probe: I.probe || "coil", interval: S.sample_time ?? null, R,
     lacks: Array.isArray(R.lacks) ? R.lacks : [], recTyped: Array.isArray(R.typed) ? R.typed : [], mashName: swMashName(S),
     misses: Array.isArray(S.misses) ? S.misses : S.miss ? [S.miss] : [],
     roomFrom: I.room_from === "you" ? "you" : "probe", roomGiven: num(I.room_given), roomProbe: I.room_probe === undefined ? I.room ?? null : num(I.room_probe),
@@ -1814,7 +1814,7 @@ function swHTML() {
    for warming the tun's steel, which the HERMS warms again. The card has one shape in every moment: three figures, each
    a button with where it comes from under it (MASH WATER, STRIKE, HLT WATER). A tap opens that figure's editor under
    them, the other two staying in view. A warning is one short line under them, never a refusal. Then CHECK,
-   CraftBeerPi's forecast, one row, which offers its own strike (USE) only where it expects the mash more than 1 °F off
+   CraftBeerPi's forecast, one row, which offers its own strike (USE) only where it expects the mash more than 2 °F off
    the rest; opened, the figures it works from that the card doesn't show, as the same buttons. It draws from
    CraftBeerPi's strike water state: the strike in use and where it comes from (strike), the check (check), and the heat
    balance's figures (strike.balance), for what a figure being typed would do. From a CraftBeerPi without them, the
@@ -1841,13 +1841,19 @@ function cardK(N) {
   const bs = X ? num(X.beersmith) : num(((N.R || {}).beersmith || {}).strike);
   const top = (X && Array.isArray(X.range) ? num(X.range[1]) : null) ?? (R == null ? null : Math.min(R + swRise(), swCeil()));
   const W = num(B.water), Cs = num(B.steel), Tt = num(B.tun), G = num(B.grain);
-  const settle = (s, c) => R == null || W == null || Tt == null || !(W + c > 0) ? R : +Math.min(top, Math.max(R, (W * s + c * Tt) / (W + c))).toFixed(1);
+  /* the pre-heat for a strike: a CraftBeerPi that says so (balance.preheat "allowance") takes the strike less its
+     allowance for the steel the moved water warms (balance.steel), and the dough-in mixes the water and the grain; an
+     older one's, and the demo's, as the mockup works it out, is where the strike water settles once it has warmed that
+     steel, which then mixes in too */
+  const less = B.preheat === "allowance";
+  const settle = (s, c) => R == null || W == null || Tt == null || !(W + c > 0) ? R
+    : +Math.min(top, Math.max(R, less ? s - c * Math.max(0, R - Tt) / W : (W * s + c * Tt) / (W + c))).toFixed(1);
   const pre = s => {
     if (s == null) return null;
     if (X && X.mashin !== undefined && N.plan != null && Math.abs(s - N.plan) < 0.05) return num(X.mashin) ?? R;
     return Cs == null ? R : settle(s, Cs);
   };
-  const c = Cs ?? 0, bal = (s, tg, g) => R == null || W == null || g == null || s == null || tg == null ? null : ((W + c) * settle(s, c) + g * tg) / (W + c + g);
+  const c = Cs ?? 0, mixed = less ? 0 : c, bal = (s, tg, g) => R == null || W == null || g == null || s == null || tg == null ? null : ((W + mixed) * settle(s, c) + g * tg) / (W + mixed + g);
   const C = cardCheck(N), L = C.st === "ok" ? C.land : null;
   const land = (s, tg, g = G) => {
     const now = bal(N.plan, N.grain, G), to = bal(s, tg, g);
@@ -1915,9 +1921,13 @@ function cxNow(k, N, K) {
       back: K.bs != null && N.plan != null && Math.abs(N.plan - K.bs) >= 0.05 ? K.bs : null, backSays: "BEERSMITH'S"};
   }
   if (k === "hlt") {
+    /* the water left in the HLT once the mash water has gone (CraftBeerPi's inputs.left, which the liquid level draws),
+       and the sparge water, that less the water the HLT must keep: CraftBeerPi's inputs.sparge (under 0 there is none),
+       or the same sum here from a CraftBeerPi that doesn't send it */
     const left = N.vol != null && N.gal != null ? N.vol - N.gal : null, vu = swVU();
-    return {v: N.vol, tag: N.vol == null ? "not given" : left == null ? (swBrewStart() ? "BREWSTART" : "YOURS") : left < 0 ? "no sparge" : `sparge ${left.toFixed(1)} ${vu}`,
-      say: left == null ? "" : left < 0 ? "no sparge water left" : `sparge water left ${left.toFixed(1)} ${vu}`, amb: lvWarn() && left != null && left < swLeast().value - 1e-9};
+    const sparge = left == null ? null : N.sparge != null ? N.sparge : left - swLeast().value;
+    return {v: N.vol, tag: N.vol == null ? "not given" : sparge == null ? (swBrewStart() ? "BREWSTART" : "YOURS") : sparge < -1e-9 ? "no sparge" : `sparge ${Math.max(0, sparge).toFixed(1)} ${vu}`,
+      say: sparge == null ? "" : sparge < -1e-9 ? "no sparge water left" : `sparge water left ${Math.max(0, sparge).toFixed(1)} ${vu}`, amb: lvWarn() && sparge != null && sparge < -1e-9};
   }
   if (k === "grain") {
     const t = N.typed != null, probe = N.roomFrom !== "you";
@@ -1979,12 +1989,12 @@ function cardCoil(N, K) {
     ? `${Math.round(mt.pv)} ${M.U} is coil water, not the mash.` : "";
 }
 /* CraftBeerPi's check: where it expects the mash to land with the strike in use and the grain as it is today, against
-   the rest (check: landing; note where it is more than 1 °F off; use, the strike that lands it there, before the water
-   moves). It needs the figures the forecast is worked out from (the state's misses); it is worked out once they are
-   there, and again as they change (working). From a CraftBeerPi without it, the forecast for the strike in use, its
-   landing the middle of its range as the grain goes in, offering no USE */
+   the rest (check: landing; note where it is more than 2 °F (1.1 °C) off; use, the strike that lands it there, before
+   the water moves). It needs the figures the forecast is worked out from (the state's misses); it is worked out once
+   they are there, and again as they change (working). From a CraftBeerPi without it, the forecast for the strike in
+   use, its landing the middle of its range as the grain goes in, offering no USE */
 function cardCheck(N) {
-  const S = st.sw, off = swC() ? 0.5 : 1;
+  const S = st.sw, off = swC() ? 1.1 : 2;
   if (N.miss && N.miss !== "far") return {st: "miss", m: N.miss};
   if (S.failed && !S.working) return {st: "failed"};
   /* no strike to land the mash with (BrewStart, or by hand the HLT, with no temperature): said as what it needs, before
@@ -2061,14 +2071,16 @@ function cxSays(k, v, N, K) {
   if (v == null) return "";
   const vu = swVU();
   /* where the HLT's warning says what is left there, the line doesn't say it too; with the warnings off (lvWarn) it
-     says the sparge water left unless there is none */
-  const low = (vol, gal) => vol != null && gal != null && vol - gal < (lvWarn() ? swLeast().value : 0) - 1e-9;
+     says the sparge water left, or that there is none, unless the HLT has less than the mash water. The sparge water
+     is what is left less the water the HLT must keep (inputs.sparge) */
+  const least = swLeast().value, low = (vol, gal) => vol != null && gal != null && vol - gal < (lvWarn() ? least : 0) - 1e-9;
+  const sparge = (vol, gal) => vol - gal - least < -1e-9 ? "no sparge water left" : `sparge left ${Math.max(0, vol - gal - least).toFixed(2)} ${vu}`;
   if (k === "water") {
     const q = swRatioOf(N.R, v);
-    const parts = [N.vol != null && !low(N.vol, v) ? `sparge left ${(N.vol - v).toFixed(2)} ${vu}` : "", q != null ? ratioText(q, swCU()) : ""].filter(Boolean);
+    const parts = [N.vol != null && !low(N.vol, v) ? sparge(N.vol, v) : "", q != null ? ratioText(q, swCU()) : ""].filter(Boolean);
     return parts.length ? parts.join(" · ").replace(/^./, c => c.toUpperCase()) : "";
   }
-  if (k === "hlt") return N.gal == null || low(v, N.gal) ? "" : `Mash ${N.gal.toFixed(2)} ${vu} · sparge left ${(v - N.gal).toFixed(2)} ${vu}`;
+  if (k === "hlt") return N.gal == null || low(v, N.gal) ? "" : `Mash ${N.gal.toFixed(2)} ${vu} · ${sparge(v, N.gal)}`;
   if (k === "strike") { const t = K.pre(v); return t == null ? "" : t > K.R + 0.05 ? `MashIn heats to ${t.toFixed(1)} ${M.U} before the malt.` : `MashIn heats to the ${+K.R.toFixed(1)} ${M.U} rest.`; }
   if (k === "grain") { const L = K.land(N.plan, v); return L == null ? "" : `The mash lands ${L.toFixed(1)} ${M.U}.`; }
   if (k === "weight") { const L = K.land(N.plan, N.grain, cxGrainHeat(v)); return L == null ? "" : `The mash lands ${L.toFixed(1)} ${M.U}.`; }
@@ -3080,17 +3092,18 @@ function bsOwnWater() {
 }
 /* a new BrewStart's settings, as the recipe pages fill one (RECIPES.md, decision 13): Ready by, with the HLT, its
    element and the Campden choice of the newest BrewStart in the Recipe Book (src), which belong to the rig; the water
-   this recipe needs, else the water of the newest brew that was brewed and recorded it (past, pastWater), else none:
-   never the water of a recipe that was only loaded or kept in the book. BeerSmith's strike where the recipe has one,
-   else the temperature of its first MashInStep (bsNewTemp). The
-   time and the day are the box's; NotifyBefore blank. No AutoNext: nothing but NEXT moves BrewStart on (1.3.0.post7) */
+   this recipe needs and the least the HLT keeps over its element and coil (hltFill), else the water of the newest brew
+   that was brewed and recorded it (past, pastWater), else none: never the water of a recipe that was only loaded or
+   kept in the book. BeerSmith's strike where the recipe has one, else the temperature of its first MashInStep
+   (bsNewTemp). The time and the day are the box's; NotifyBefore blank. No AutoNext: nothing but NEXT moves BrewStart
+   on (1.3.0.post7) */
 function bsFillOf(src, past = null) {
   const q = (src && src.props) || {}, C = M.C === "F" ? "F" : "C", {w, lacks} = bsOwnWater(), T = bsNewTemp();
   const kettle = q.Heat_Kettle || (M.K && M.K.hlt ? M.K.hlt.id : "");
-  const p = w ? null : past, vol = w ? Math.round(w.total * 10) / 10 : p ? Math.round(p.vol * 10) / 10 : null, volU = w ? w.unit : p ? p.unit : C === "F" ? "gal" : "L";
+  const k = ((last && last.kettles) || []).find(x => x && x.id === kettle), watts = num(q.Heater_Watts);
+  const p = w ? null : past, vol = w ? hltFill(w, leastWater(k || (M.K && M.K.hlt), C, w.unit)) : p ? Math.round(p.vol * 10) / 10 : null, volU = w ? w.unit : p ? p.unit : C === "F" ? "gal" : "L";
   const props = {Timing: "Ready by", Mode: "Date", StartDate: "", StartTime: "", Heat_Kettle: kettle, Ready_Temp: T != null ? T : q.Ready_Temp ?? "",
     Volume: vol ?? "", Volume_Unit: volU, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "", Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
-  const k = ((last && last.kettles) || []).find(x => x && x.id === kettle), watts = num(q.Heater_Watts);
   return {props, kn: k && k.name ? String(k.name) : bsHltName(), watts: watts > 0 ? watts : null, vol, volU, from: w ? "recipe" : p ? "past" : null, past: p, lacks};
 }
 /* the newest BrewStart in the Recipe Book, for a new one's settings: every recipe read, newest first; and where the
@@ -3502,11 +3515,7 @@ function lvLeast(v) {
 const LV_GRAIN = 0.08;
 const lvF = g => (Math.round(g * 10) / 10).toFixed(1);
 /* where MIN comes from, for its title */
-function lvLeastFrom(least, vu) {
-  if (!least || least.from === "hardware") return "its least water on the Hardware page";
-  if (least.from === "capacity") return `${Math.round(LEAST_SHARE * 100)}% of its ${least.capacity != null ? `${+(+least.capacity).toFixed(2)} ${vu} ` : ""}capacity, until its least water is set on the Hardware page`;
-  return `a cautious ${+(+least.value).toFixed(2)} ${vu}, as the Hardware page gives neither its least water nor its capacity`;
-}
+const lvLeastFrom = leastFrom;
 /* the figures the levels are worked out from, in the brewery's unit, null where CraftBeerPi hasn't one. The HLT's water
    (W: BrewStart's, or the one given on Brew Day), the strike water to the mash tun with the tun's dead space (K: the
    mash water) and the grain, from the strike water helper (GET /step2/strike) for the recipe loaded; the mash (K and
