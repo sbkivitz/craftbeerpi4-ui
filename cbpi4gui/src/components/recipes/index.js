@@ -16,12 +16,13 @@ const decode = (s) => {
   }
 };
 
-// The address's view: #/recipes the Recipe Book, #/recipes/<file> that recipe in the column, #/recipe/<file> that recipe
-// being changed and #/upload importing, on the RECIPE BOOK tab; #/mashprofile and #/brewsteps Brew Steps, #/step/<id>
-// that step's settings and #/step its + STEP, on the BREW STEPS tab.
+// The address's view: #/recipes the Recipe Book, #/recipes/<file> that recipe in the column, #/recipes/<file>/compare/<other>
+// that recipe compared with another, #/recipe/<file> that recipe being changed and #/upload importing, on the RECIPE BOOK
+// tab; #/mashprofile and #/brewsteps Brew Steps, #/step/<id> that step's settings and #/step its + STEP, on the BREW STEPS tab.
 export const routeOf = (pathname) => {
   const p = pathname || "";
   let m;
+  if ((m = /^\/recipes\/([^/]+)\/compare\/([^/]+)\/?$/.exec(p))) return { mode: "book", kind: "compare", file: decode(m[1]), other: decode(m[2]) };
   if ((m = /^\/recipes\/(.+)$/.exec(p))) return { mode: "book", kind: "open", file: decode(m[1]) };
   if (/^\/recipes\/?$/.test(p)) return { mode: "book", kind: "list" };
   if ((m = /^\/recipe\/(.+)$/.exec(p))) return { mode: "book", kind: "edit", file: decode(m[1]) };

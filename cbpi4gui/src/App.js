@@ -245,6 +245,8 @@ const CraftBeerPiApp = () => {
           <Route path="actor" element={<Hardware />} />
           <Route path="recipes" element={<Recipes />} />
           <Route path="recipes/:file" element={<Recipes />} />
+          {/* two recipes of the book side by side */}
+          <Route path="recipes/:file/compare/:other" element={<Recipes />} />
           <Route path="recipe/:id" element={<Recipes />} />
           <Route path="upload" element={<Recipes />} />
           <Route path="mashprofile" element={<Recipes />} />
