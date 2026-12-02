@@ -976,8 +976,9 @@ const SCENES = {
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
   "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), g = swIn().grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${Math.round(g)} °F grain, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
-  /* #card-warm: a hot garage, the boil kettle's probe reading 96.0 °F, so the mash would land over the rest */
-  "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 96.0; return Object.assign(s, {base: "card-plan"}); },
+  /* #card-warm: a warm garage, the boil kettle's probe reading 73.0 °F (72.0 °F without its offset), so the mash would
+     land 0.67 °F over the rest, more than the 0.5 °F it may */
+  "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 73.0; return Object.assign(s, {base: "card-plan"}); },
   "card-novol": () => { const s = SCENES["card-plan"](); s.sw.vol = null; return Object.assign(s, {base: "card-plan"}); },
   /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: GRAIN says it needs it. #card-bs:
      BrewStart's box opened from its row: no grain question, and its water line saying where the temperature comes from.
@@ -3648,7 +3649,9 @@ const head0 = (N, under) => `<div class="swhead">${swWin(N)}${under}</div>`;
    figure */
 const STRIKE = (v => v === "bs" ? "bs" : "")(new URLSearchParams(location.search).get("strike"));
 const bssOn = () => !!st && !!st.sw && (STRIKE === "bs" || st.strikeBs === true);
-const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 2;
+/* how far the mash may land from the rest before the grain line speaks up: over it only 0.5 °F, as an overshoot of a
+   rest can't be taken back; under it 2 °F */
+const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 2, BSS_OVER = 0.5;
 /* the recipe's numbers, from N as swIn gives them: BeerSmith's strike (bs; null without BeerSmith's figures) and the
    rest (R); where the moved water is before the malt for a strike (tmi: never under the rest, at most 27 °F over it,
    never over 179.6 °F); MashIn's pre-heat for a strike (pre), which is that where the steel counted is known and the
@@ -3700,8 +3703,8 @@ function strikeWhy() {
 /* CraftBeerPi's check: where it expects the mash to land with the strike in use and the grain at the boil kettle's
    probe today, against the rest. It needs the strike, and the figures its heat balance is worked out from (swIn's
    misses); it is worked out once they are there, and again as they change (sw.has, sw.work). Where it lands more than
-   2 °F off the rest, before the water moves, it offers the strike that lands it there (use): the recipe's own strike
-   sum with the probe's grain in place of the recipe's */
+   0.5 °F over the rest or 2 °F under it (BSS_OVER, BSS_OFF), before the water moves, it offers the strike that lands it
+   there (use): the recipe's own strike sum with the probe's grain in place of the recipe's */
 function grainCheck(N, K) {
   if (N.plan == null) return {st: "miss", m: "strike"};
   if (N.miss) return {st: "miss", m: N.miss};
@@ -3710,7 +3713,7 @@ function grainCheck(N, K) {
   if (st.sw.work) return {st: "work"};
   const L = K.land(N.plan, N.grain);
   if (L == null) return {st: "miss", m: "recipe"};
-  const off = Math.abs(L - K.R) > BSS_OFF, u = off && swPhase() !== "moved" ? K.use(N.grain) : null;
+  const off = L - K.R > BSS_OVER || K.R - L > BSS_OFF, u = off && swPhase() !== "moved" ? K.use(N.grain) : null;
   return {st: "ok", land: +L.toFixed(1), off, use: u != null && Math.abs(u - N.plan) >= 0.05 ? u : null};
 }
 /* why there is no grain check, the first thing missing only, saying where to put it right. The probe's two are said
@@ -3727,8 +3730,8 @@ function grainNeeds(N, m) {
 /* a grain temperature as the line says it: to the whole degree, as the probe and the recipe's figure are no finer */
 const gDeg = x => `${Math.round(x)}&nbsp;°F`;
 /* the grain line, under BrewStart's row (or the strike water step's), before the water moves and only when there is
-   something to say: within 2 °F of the rest, and while CraftBeerPi works the check out, nothing. More than 2 °F off,
-   in Note Amber, the grain colder or warmer than the recipe's, and ADJUST STRIKE TO across the column. Colder or warmer
+   something to say: within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works the check out, nothing.
+   Further off, in Note Amber, the grain colder or warmer than the recipe's, and ADJUST STRIKE TO across the column. Colder or warmer
    follows the way the mash would miss, so where the recipe's grain figure would say the other, where there is none, or
    where the strike isn't the recipe's (adjusted, the rest, or another figure from Brew Steps), the line compares the
    grain with what the strike allows for instead. Quiet (Soft Steel), why there is no grain check */

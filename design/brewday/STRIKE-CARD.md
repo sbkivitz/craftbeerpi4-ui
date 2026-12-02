@@ -21,8 +21,8 @@ the simplified flow from a sketch: "strike changes look good", "Yes, draw and bu
 **BrewStart's row**, unchanged: "134.6 °F · ready by 7:00 AM Sat · 15 gal". After ADJUST STRIKE TO: "137.4 °F
 adjusted · ready by 7:00 AM Sat · 15 gal".
 
-**Under BrewStart's row, the grain line**, before the water moves and only when there is something to say. Within
-2 °F of the rest, and while CraftBeerPi works its check out, nothing shows.
+**Under BrewStart's row, the grain line**, before the water moves and only when there is something to say. While the
+mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works its check out, nothing shows.
 - In Note Amber: "GRAIN 40 °F, colder than the recipe's 65 °F." (or "warmer than"), with ADJUST STRIKE TO 137.4 °F
   across the column under it. Where the strike isn't the recipe's (adjusted, the rest, or another figure from Brew
   Steps), "… than the strike allows for." Grain temperatures are said to the whole degree.
@@ -51,10 +51,11 @@ is set and where the liquid level warnings are said.
 ## Decisions
 
 1. **The recipe sets the figures; Brew Steps changes them.** Nothing about the strike water is typed on Brew Day.
-2. **One action, ADJUST STRIKE TO**, only where the grain at the boil kettle's probe would put the mash more than 2 °F
-   off the rest, and only before the water moves. Its figure is the recipe's own strike sum with the probe's grain in
+2. **One action, ADJUST STRIKE TO**, only where the grain at the boil kettle's probe would put the mash more than
+   0.5 °F over the rest or more than 2 °F under it, and only before the water moves. Over is held tighter: "the most
+   important thing is to not have the mash temperature overshoot target sacchrification/rest steps". Its figure is the recipe's own strike sum with the probe's grain in
    place of the recipe's.
-3. **Nothing when all is well.** No line within 2 °F; no tags, no back-to buttons, no warnings, no sparge figure.
+3. **Nothing when all is well.** No line within those limits; no tags, no back-to buttons, no warnings, no sparge figure.
 4. **Level warnings where the water is set**: Brew Steps, while CraftBeerPi's WATER_LEVEL_WARNINGS is Yes. MIN stays in
    the drawing.
 5. **"Recipe", not "BeerSmith",** in everything he reads.
@@ -80,7 +81,9 @@ is set and where the liquid level warnings are said.
 `#card-move`, `#card-moved`, `#card-stall`, `#card-asked`. The card's editor moments (`#card-low`, `#card-water`,
 `#card-yours`, `#card-yours-edit`, `#card-strike`, `#card-mine`, `#card-mine-edit`, `#card-hlt`) are gone. Their
 figures are Test Recipe v5's: the recipe's strike 134.6 °F for 8.26 gal and 20 lb, the 126 °F rest, MashIn's pre-heat
-132.5 °F.
+132.5 °F. `#card-cold` is a cold garage (the boil kettle's probe 41.0 °F, 40 °F grain: 2.4 °F under); `#card-warm` a
+warm one (73.0 °F, 72 °F grain: 0.67 °F over, ADJUST STRIKE TO 133.8 °F). In the mockup's heat balance 70 °F grain lands
+0.48 °F over, so 71 °F is the first that shows.
 
 ## What each part needs
 

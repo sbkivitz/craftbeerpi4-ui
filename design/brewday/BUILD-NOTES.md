@@ -7984,8 +7984,10 @@ place on the card (2 Dec), which aren't to be built where they aren't yet.
 2. **The grain line under BrewStart's row** (`grainLineHTML`; under the strike water step's row where there is no
    BrewStart, MashIn's where there is neither), in the same list item as the row, after it. Only before the water
    moves (`swPhase` "plan" or "heat"), and only when there is something to say:
-   - within 2 °F of the rest, and while CraftBeerPi works its check out: nothing;
-   - more than 2 °F off, in Note Amber, `.cchk.off`: "GRAIN 40 °F, colder than the recipe's 65 °F." (or "warmer
+   - while the mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works its check out:
+     nothing. Over is held tighter, as an overshoot of a rest can't be taken back: "the most important thing is to not
+     have the mash temperature overshoot target sacchrification/rest steps" (`BSS_OVER` 0.5, `BSS_OFF` 2, `grainCheck`);
+   - further off, in Note Amber, `.cchk.off`: "GRAIN 40 °F, colder than the recipe's 65 °F." (or "warmer
      than"; "… than the strike allows for." where the strike isn't the recipe's, as the grain line's point 1 said);
      grain temperatures to the whole degree (`gDeg`). Under it, across the column, **ADJUST STRIKE TO 137.4 °F**
      (`.cuse`, Selection Blue, 48 px), "ADJUSTING…" while it is sent, labelled "Adjust the strike to 137.4 °F for 40 °F
@@ -8025,6 +8027,10 @@ place on the card (2 Dec), which aren't to be built where they aren't yet.
    known yet: give it with ALL SETTINGS before you START." No "22 gal is more than the HLT holds" there: the liquid
    level warnings, while WATER_LEVEL_WARNINGS is Yes, are said where the HLT water is set, on Brew Steps.
 8. **"Recipe", not "BeerSmith",** in everything Brew Day says about the strike.
+
+`#card-warm` is a warm garage now: the boil kettle's probe 73.0 °F, 72 °F grain, 0.67 °F over, "GRAIN 72 °F, warmer
+than the recipe's 65 °F." and ADJUST STRIKE TO 133.8 °F (it was a hot one at 96.0 °F). In the mockup's heat balance 70 °F
+grain lands 0.48 °F over and shows nothing; the core's sum may put it just over.
 
 **For the identity test:** the `#card-…` moments, without `#card-low`, `#card-water`, `#card-yours`, `#card-yours-edit`,
 `#card-strike`, `#card-mine`, `#card-mine-edit` and `#card-hlt`, which are gone. Compare the words and layout, not
