@@ -531,13 +531,16 @@ function figRowHTML(ed, k, F) {
     <div class="ct"><div class="figbox">${box}${ratio}</div>${figLineHTML(ed, k, F)}${figStHTML(ed, k, F)}</div></div>`;
 }
 /* the figures on their plate, under BrewStart's water or a MashIn's grain: mash water, grain weight, and with BrewStart's
-   HLT water the sparge water left: what the sparge can use, as the HLT keeps its least water over its element and coil.
-   Where that leaves none, the mash water's line says how little the HLT keeps */
+   HLT water the sparge water left: what the sparge can use, as the HLT keeps its least water over its element and coil,
+   counted as Brew Day's strike water card counts it. With none left it says so in the note colour, never giving a figure
+   under 0, and the mash water's line says how little the HLT keeps */
 const figsHTML = ed => { const F = figsOf(ed); return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${figLeftHTML(ed, F)}`; };
 function figLeftHTML(ed, F) {
   const h = figHlt(ed), w = F.water.now, l = hltLeast(), x = h == null || w == null ? null : Math.round((h - w - l.value) * 100) / 100;
-  const left = x == null || x < 0 ? "" : `Sparge water left: ${volText(x, F.vu)}: the HLT water less the mash water and the ${volText(l.value, F.vu)} the HLT keeps.`;
-  return `<p class="foot figleft" id="fig-left">${esc(left)}</p>`;
+  const keeps = `the ${volText(l.value, F.vu)} the HLT keeps`;
+  const left = x == null ? "" : x < 0 ? `<span class="amb">${esc(`No sparge water left: the mash water and ${keeps} are more than the HLT water.`)}</span>`
+    : esc(`Sparge water left: ${volText(x, F.vu)}: the HLT water less the mash water and ${keeps}.`);
+  return `<p class="foot figleft" id="fig-left">${left}</p>`;
 }
 /* on a MashIn that isn't the figures' plate: where they are, and what they are now */
 function figsElsewhereHTML(ed, host, s) {

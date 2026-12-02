@@ -63,8 +63,10 @@ html.bare .mock{display:none}
 .clock .cd{order:-1;display:inline-block;padding:4px 7px 3px;border:1px solid #3c7fcc;border-radius:4px;background:#0d2b48;font:600 15px/1 var(--cond);letter-spacing:.08em;color:#9bcbff;white-space:nowrap}
 .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* on a monitor or laptop only the alarm or prompt gives way to a long message in the title bar (it wraps): ALL OFF keeps
-   its shape and the clock its digits. Narrower, both still give way, so the prompt doesn't grow taller still */
-@media (min-width:1180px){.alloff,.clock{flex:none}}
+   its shape and the clock its digits. Narrower, ALL OFF still gives way, so the prompt doesn't grow taller still, and
+   the clock is never narrower than its time, so the time stays in the window (brew-day.css's rules) */
+@media (min-width:1180px){.alloff{flex:none}}
+.clock{flex:0 100000 auto;min-width:min-content}
 
 /* alarms and the last event (layout B moves the alarm into the top bar) */
 .status{display:grid;grid-template-columns:minmax(280px,34%) minmax(0,1fr);gap:var(--gap);padding:10px var(--pad) 0}
@@ -337,7 +339,7 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 .figbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .figbox .numf input:disabled{color:var(--text-3)}
 .figl{margin:0;max-width:62ch;font:500 15px/1.35 var(--sans);color:var(--text-2)}
-.figl .amb{color:var(--note)}
+.figl .amb,.figleft .amb{color:var(--note)}
 .figl:empty,.part .foot:empty{display:none}
 .st .from{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
 
