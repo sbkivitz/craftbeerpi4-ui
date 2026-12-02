@@ -593,50 +593,21 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .swvol .swvq{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font:500 14px/1.35 var(--sans);color:var(--text-2)}
 .swvol .swvq input{width:96px;min-height:44px;font-size:22px}
 .swsp{margin:0}
-/* the strike water card (?strike=bs, STRIKE-CARD.md): one shape in every moment. Three figures, each a button: its name,
-   the figure large, and where it comes from under it; a tap opens its editor under them, in a Selection Blue frame
-   joined to it. A warning is one short line in Note Amber. GRAIN is one line, with ADJUST STRIKE TO under it */
-.swcard{container-type:inline-size;gap:8px;padding:10px}
-.cfigs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.cfigs[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cfig{display:grid;align-content:start;justify-items:start;gap:4px;min-width:0;min-height:72px;padding:8px 9px 7px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel);color:var(--text);text-align:left;cursor:pointer;touch-action:manipulation}
-.cfig:not([aria-disabled=true]):hover{background:#253545}
-.cfig[aria-expanded=true]{border-color:var(--select);box-shadow:inset 0 0 0 1px var(--select);background:var(--face)}
-.cfig[aria-disabled=true]{cursor:default;background:var(--panel-2)}
-.cfig[aria-disabled=true] .cv{color:var(--text-2)}
-.cfig .ck{max-width:100%;overflow:hidden;font:600 13px/1 var(--cond);letter-spacing:.07em;color:var(--text-2);white-space:nowrap;text-overflow:ellipsis}
-.cfig .cv{max-width:100%;overflow:hidden;font:600 25px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:nowrap}
-.cfig .cv .u{margin-left:3px;font-size:15px;color:var(--text-2)}
-.cfig .cs{max-width:100%;overflow:hidden;font:600 13px/1.1 var(--cond);letter-spacing:.06em;color:var(--text-3);white-space:nowrap;text-overflow:ellipsis}
-.cfig .cs.amb{color:#ffd9a0}
-.swcard .cwarn,.swcard .cnote{margin:0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
-.swcard .cnote{color:var(--text-2)}
-/* GRAIN: a plain line, never tapped, with GRAIN small at its start; quiet (Soft Steel) where the strike suits the grain
-   or it can't check yet, Note Amber where the mash would be more than 2 °F off; a second sentence kept whole; then,
-   more than 2 °F off and before the water moves, ADJUST STRIKE TO across the card's width */
-.cchkr{display:grid;gap:6px;padding:2px 2px 0}
+/* the strike water with the recipe's strike (?strike=bs, STRIKE-CARD.md): no card. A line under a step's row, only when
+   there is something to say: under BrewStart's, GRAIN small at its start, then the grain colder or warmer than the
+   recipe's in Note Amber with ADJUST STRIKE TO across the column under it, or why there is no grain check in Soft Steel;
+   under MashIn's, a pre-heat stuck short, with ADD THE MALT NOW. The row and its line are one list item */
+.sline{display:grid;gap:6px;padding:8px 2px 2px}
 .cchk{margin:0;min-width:0;font:500 16px/1.35 var(--sans);color:var(--text);text-wrap:pretty}
 .cchk .ck{margin-right:4px;font:600 13px/1 var(--cond);letter-spacing:.07em;color:var(--text-2)}
 .cchk .cw b{font-weight:600;color:var(--text)}
 .cchk.quiet .cw{color:var(--text-2)}
 .cchk.off .cw,.cchk.off .cw b{color:#ffd9a0}
-.cchk .cs2{display:inline-block}
-.sw .cchkr .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
-.sw .cchkr .cuse:not([aria-disabled=true]):hover{background:#3477c8}
-.sw .cchkr .cuse[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge);color:var(--text-3)}
-/* on one screen the column has a fixed height: the card keeps its own, and the step list keeps at least its current row */
-@media (min-width:1180px){.recipe .swcard{flex:none}.recipe:has(.swcard) .steps{min-height:68px}}
-/* a card under about 320 px (the recipe column at 1180 px, a 360 px phone): the buttons' words a little tighter, so a
-   tag such as "sparge 6.7 gal" stays whole */
-@container (max-width:320px){.cfig{padding:8px 6px 7px}.cfig .ck{letter-spacing:.03em}.cfig .cs{font-size:12px;letter-spacing:.01em}.cfig .cv{font-size:23px}}
-.cxed{padding:8px;border:2px solid var(--select);border-radius:var(--r);background:var(--panel)}
-.cfig{position:relative}
-.cfig .cxx{position:absolute;top:7px;right:9px;font:600 20px/1 var(--sans);color:var(--text)}
-.cxed .swvo{min-height:0}
-.cxed .ok{grid-column:1/-1}
-.cxed.hasback .ok{grid-column:1/4}
-.cxed .cback{grid-column:4/6;line-height:1}
-.cxed .cback small{margin-top:3px}
+.sline .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
+.sline .cuse small{color:#dce9f7}
+.sline .cuse:not([aria-disabled=true]):hover{background:#3477c8}
+.sline .cuse[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge);color:var(--text-3)}
+.sline .cuse[aria-disabled=true] small{color:var(--text-3)}
 /* the MashIn row as the way to the mash water's box, as BrewStart's row is (mwRowHTML), and the box itself in
    BrewStart's box's look (mwHTML) */
 .step.mwrow:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#253545}

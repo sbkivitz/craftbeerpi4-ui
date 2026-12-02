@@ -964,36 +964,25 @@ const SCENES = {
      CLOSE still in GIVE THEM's halves */
   "sw-give-open": () => Object.assign(SCENES["sw-missing-steps"](), {base: "sw-missing-steps", open: {swOpen: "give"}}),
   "sw-gave": () => Object.assign(SCENES["sw-typed"](), {base: "sw-typed", open: {swOpen: "give"}}),
-  /* the strike water card (STRIKE-CARD.md), the strike water moments with BeerSmith's figures as the plan: BrewStart's
-     temperature is BeerSmith's strike, 134.6 °F for Test Recipe v5 (sw.plan), and the card stands in the box's place.
-     #card-plan the night before; #card-low with 10 gal of HLT water, under its minimum once the 8.26 gal of mash water
-     has gone; #card-water its MASH WATER opened, 7.00 typed; #card-yours 7.00 set, BeerSmith's strike then for other
-     figures; #card-yours-edit MASH WATER opened again, BEERSMITH'S beside SET; #card-strike STRIKE opened, 136.0 typed;
-     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold a cold garage, the boil
-     kettle's probe reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the recipe's and
-     offers ADJUST STRIKE TO; #card-used ADJUST STRIKE TO pressed; #card-hlt HLT WATER opened, 10.0 typed; #card-novol by hand, no HLT water given; #card-nobs a recipe without
-     BeerSmith's figures; #card-working the check being worked out; #card-heat BrewStart heating; #card-move the water
-     hot and held; #card-moved the water in the mash tun, MashIn's pre-heat; #card-stall the pre-heat stalled;
-     #card-asked the malt asked for, the strike done */
+  /* the strike water with the recipe's strike (STRIKE-CARD.md), the moments with the recipe's figures as the plan:
+     BrewStart's temperature is the recipe's strike, 134.6 °F for Test Recipe v5 (sw.plan). There is no card: the figures
+     are on BrewStart's and MashIn's rows, and the grain check says something under BrewStart's row only when it has
+     something to say. #card-plan the night before, nothing to say; #card-cold a cold garage, the boil kettle's probe
+     reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the recipe's and offers ADJUST STRIKE
+     TO; #card-used ADJUST STRIKE TO pressed; #card-novol no HLT water given; #card-nobs a recipe without its strike
+     figures; #card-working the check being worked out, nothing to say; #card-heat BrewStart heating; #card-move the
+     water hot and held; #card-moved the water in the mash tun, MashIn's pre-heat; #card-stall the pre-heat stuck short,
+     ADD THE MALT NOW; #card-asked the malt asked for, the Mash Tun reading coil water */
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
-  "card-low": () => { const s = SCENES["card-plan"](); s.sw.vol = 10; return s; },
-  "card-water": () => Object.assign(SCENES["card-low"](), {base: "card-plan", open: {sx: {k: "water", val: 7}}}),
-  "card-yours": () => { const s = SCENES["card-low"](); s.sw.rec = {water: 7}; s.events.unshift(["21:12:20", "Mash water set to 7.00 gal, was 8.26 gal", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
-  "card-yours-edit": () => Object.assign(SCENES["card-yours"](), {open: {sx: {k: "water", val: 7}}}),
-  "card-strike": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "strike", val: 136}}}),
-  "card-mine": () => { const s = SCENES["card-plan"](); s.sw.plan = 136; s.bss = {from: "you"}; s.events.unshift(["21:12:20", "Strike set to 136.0 °F, was 134.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
-  "card-mine-edit": () => Object.assign(SCENES["card-mine"](), {open: {sx: {k: "strike", val: 136}}}),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
-  "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), g = swIn().grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${g.toFixed(1)} °F grain, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
+  "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), g = swIn().grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${Math.round(g)} °F grain, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
   /* #card-warm: a hot garage, the boil kettle's probe reading 96.0 °F, so the mash would land over the rest */
   "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 96.0; return Object.assign(s, {base: "card-plan"}); },
-  "card-hlt": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "hlt", val: 10}}}),
   "card-novol": () => { const s = SCENES["card-plan"](); s.sw.vol = null; return Object.assign(s, {base: "card-plan"}); },
-  /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: STRIKE "not given", and GRAIN saying
-     it needs it. #card-bs: BrewStart's box opened from its row with the card: no grain question, and its water and
-     temperature changed on the card too. #card-noprobe: the boil kettle's probe giving no reading, so GRAIN has no grain
-     or room and says it needs the probe. #card-noweight: no BeerSmith figures and no grain weight on MashIn, the mash
-     water given here: GRAIN sends him to Brew Steps for the grain weight */
+  /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: GRAIN says it needs it. #card-bs:
+     BrewStart's box opened from its row: no grain question, and its water line saying where the temperature comes from.
+     #card-noprobe: the boil kettle's probe giving no reading, so there's no grain check, and GRAIN says so.
+     #card-noweight: no strike figures and no grain weight on MashIn: GRAIN sends him to Brew Steps for the grain weight */
   "card-nostrike": () => { const s = SCENES["card-plan"](); s.sw.plan = null; return Object.assign(s, {base: "card-plan"}); },
   "card-bs": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {bsAt: {}}}),
   "card-noprobe": () => { const s = SCENES["card-plan"](); s.v.bk.pv = null; s.pb.none.bk = 300; return Object.assign(s, {base: "card-plan", pbLast: {bk: 61.4}, gap: {bk: 300}}); },
@@ -3560,7 +3549,7 @@ function drawSw() {
    the head stays at the top of the screen while the details pass under it. Once the water is in the mash tun and the
    pump has stopped for the dough-in, the head says when the Mash Tun's reading isn't the mash. While CraftBeerPi works
    USE out, the head says so, with how long it has been at it, and greys USE */
-/* the strike water box, and under it CraftBeerPi's warning hlt_low once (swLowHTML); the card says its own */
+/* the strike water box, and under it CraftBeerPi's warning hlt_low once (swLowHTML); none with the recipe's strike */
 function swHTML() {
   const box = swBoxHTML();
   return box && !bssOn() ? `${box}${swLowHTML(swNumbers())}` : box;
@@ -3568,8 +3557,9 @@ function swHTML() {
 function swBoxHTML() {
   const phase = swPhase();
   if (!phase || st.pbOpen || st.cmpOpen || st.confirmNext || st.confirmReset || st.confirmUnload || st.bsOpen || st.mwOpen) return "";
-  /* the strike water card (?strike=bs): BeerSmith's figures as the plan, and CraftBeerPi's forecast as a check */
-  if (bssOn()) return cardHTML(phase);
+  /* with the recipe's strike (?strike=bs) there is no box: its figures are on the step rows, and the grain check is a
+     line under BrewStart's row (grainLineHTML) */
+  if (bssOn()) return "";
   const N = swNumbers(), pend = st.pend.sw, why = st.link === "lost" ? PAUSED : pend || st.pend["r:unload"] || st.pend.bs ? WAIT : "", has = N.ok || !!N.wait, open = !!st.swOpen && has;
   /* sw-wk while CraftBeerPi works USE out: its own class, so the height the box keeps closed (pbFit) is let go as the
      forecast comes, and the box is then as tall as on a fresh load */
@@ -3646,16 +3636,16 @@ function swBoxHTML() {
 }
 /* the box's head: the window, then what goes under it */
 const head0 = (N, under) => `<div class="swhead">${swWin(N)}${under}</div>`;
-/* ---------- the strike water card (STRIKE-CARD.md; ?strike=bs, or a moment's strikeBs) ----------
-   BeerSmith's figures are the plan: the mash water, and the strike temperature BrewStart heats the HLT to. MashIn then
-   heats the moved water to a little less before it asks for the malt (its pre-heat): BeerSmith's figure already pays
-   for warming the tun's steel, which the HERMS warms again. The card has one shape in every moment: three figures, each
-   a button with where it comes from under it (MASH WATER, STRIKE, HLT WATER). A tap opens that figure's editor under
-   them, the other two staying in view. A warning is one short line under them, never a refusal. Then GRAIN, one line:
-   the grain at the boil kettle's probe against the grain the recipe's strike was worked out for, and ADJUST STRIKE TO
-   only where CraftBeerPi's forecast expects the mash more than 2 °F off the rest. The mockup's figures:
-   the recipe's BeerSmith numbers (sw.from) in BeerSmith's own heat balance, with the share of the tun's steel
-   BeerSmith counted worked out from its figure */
+/* ---------- the strike water with the recipe's strike (STRIKE-CARD.md; ?strike=bs, or a moment's strikeBs) ----------
+   The recipe's figures are the plan: the mash water, and the strike temperature BrewStart heats the HLT to. MashIn then
+   heats the moved water to a little less before it asks for the malt (its pre-heat): the recipe's strike already pays
+   for warming the tun's steel, which the HERMS warms again. Nothing is typed on Brew Day: the figures are on the step
+   rows ("134.6 °F · ready by 7:00 AM Sat · 15 gal", "132.5 °F, then malt · 8.26 gal") and are changed on Brew Steps.
+   Under BrewStart's row, before the water moves and only when there is something to say, one line (grainLineHTML):
+   the grain at the boil kettle's probe colder or warmer than the recipe's, with ADJUST STRIKE TO where CraftBeerPi's
+   check expects the mash more than 2 °F off the rest; or why there is no grain check. The mockup's figures: the
+   recipe's numbers (sw.from) in its own heat balance, with the share of the tun's steel it counted worked out from its
+   figure */
 const STRIKE = (v => v === "bs" ? "bs" : "")(new URLSearchParams(location.search).get("strike"));
 const bssOn = () => !!st && !!st.sw && (STRIKE === "bs" || st.strikeBs === true);
 const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 2;
@@ -3682,286 +3672,142 @@ function bssK(N = swIn()) {
   };
   return {bs, R, tmi, pre: s => known ? tmi(s) : R, land, use, top: R == null ? null : Math.min(R + SW_MAX_RISE, SW_CEIL)};
 }
-/* where the strike in use comes from: BeerSmith's where it is BeerSmith's to 0.1; the rest on a recipe without
-   BeerSmith's figures; else ADJUSTED where ADJUST STRIKE TO wrote it, or the brewer's own */
+/* where the strike in use comes from: the recipe's where it is the recipe's to 0.1 (bs); the rest on a recipe without
+   its strike figures; else adjusted where ADJUST STRIKE TO wrote it (check), or another figure given on Brew Steps */
 function bssFrom(S, K) {
   if (S == null) return "you";
   if (K.bs != null && Math.abs(S - K.bs) < 0.05) return "bs";
   if (K.bs == null && K.R != null && Math.abs(S - K.R) < 0.05) return "rest";
   return (st.bss && st.bss.from) || "you";
 }
-const BSS_TAG = {bs: "BEERSMITH", you: "YOURS", check: "ADJUSTED", rest: "REST"};
-const BSS_DONE = "The malt has been asked for: the strike is done.";
-/* the malt asked for: MashIn waits for the brewer */
-const bssAsked = () => swPhase() === "moved" && st.recipe.wait === WFY;
 /* MashIn's pre-heat where it differs from the rest: the dough-in MashIn's figure on its row ("132.5 °F, then malt") */
 function bssPreheat(i) {
   if (!bssOn() || i !== swSteps().mi) return null;
   const N = swIn(), K = bssK(N), t = N.plan == null ? null : K.pre(N.plan);
   return t == null || K.R == null || t < K.R + 0.05 ? null : t;
 }
-/* a pre-heat stalled short of its figure (CraftBeerPi: within 1 °F under it, not climbing, for 10 min): said on MashIn's
-   row, in Note Amber, with what to do. It switches nothing. Lowering the strike lowers the pre-heat; NEXT would skip
-   MashIn's pump stop at the malt ask, so it isn't offered */
+/* a pre-heat stalled short of its figure (CraftBeerPi: within 1 °F under it, not climbing, for 10 min, preheat_stall):
+   {short, min}, or null */
 function bssStall(i) {
   const x = st.bss && st.bss.stall, t = bssPreheat(i);
-  return x && t != null ? `${x.short.toFixed(1)} °F short for ${x.min} min: lower the strike.` : "";
+  return x && t != null ? x : null;
 }
-/* the card's figures: the button's name, the unit, the places shown, the range CraftBeerPi takes (the strike's is the
-   rest to 27 °F over it, at most 179.6 °F) and the editor's label, keyword first with its unit */
-const CX = {
-  water: {k: "MASH WATER", name: "Mash water", unit: "gal", places: 2, range: [0.5, 100], label: "MASH WATER, gal (strike only)"},
-  strike: {k: "STRIKE", name: "Strike", unit: "°F", places: 1, label: "STRIKE, °F"},
-  hlt: {k: "HLT WATER", name: "HLT water", unit: "gal", places: 1, range: [0.5, 100], label: "HLT WATER, gal (strike + sparge)"}
-};
-const cxFmt = (k, v) => `${v.toFixed(CX[k].places)} ${CX[k].unit}`;
-/* a figure as it is now (v), its tag (where it comes from, or for the HLT the sparge water it leaves), the tag said in
-   words, and the way back where there is one (back, its button's words): BeerSmith's figure for the mash water and the
-   strike once changed */
-function cxNow(k, N, K) {
-  const F = st.sw.from, rec = st.sw.rec || {}, beer = !!(F && F.grainLb && F.forGrain);
-  if (k === "water") {
-    const typed = rec.water != null;
-    return {v: N.gal, tag: N.gal == null ? "not given" : typed ? "YOURS" : "BEERSMITH", say: typed ? "yours" : "BeerSmith's",
-      back: typed && beer ? swGal(F) : null, backSays: "BEERSMITH'S"};
-  }
-  if (k === "strike") {
-    const from = bssFrom(N.plan, K), stale = from === "bs" && (rec.water != null || rec.grain != null);
-    return {v: N.plan, tag: N.plan == null ? "not given" : BSS_TAG[from], say: from === "rest" ? "the rest" : from === "check" ? "adjusted for the grain" : from === "bs" ? "BeerSmith's" : "yours", amb: stale,
-      back: K.bs != null && N.plan != null && Math.abs(N.plan - K.bs) >= 0.05 ? K.bs : null, backSays: "BEERSMITH'S"};
-  }
-  if (k === "hlt") {
-    /* the water left in the HLT once the mash water has gone (CraftBeerPi's inputs.left, which the liquid level draws), and
-       the sparge water, that less the water the HLT must keep (inputs.sparge; under 0 there is none) */
-    const left = N.vol != null && N.gal != null ? N.vol - N.gal : null, sparge = left == null ? null : left - swLeast().value;
-    return {v: N.vol, tag: N.vol == null ? "not given" : sparge == null ? (swSteps().bi >= 0 ? "BREWSTART" : "YOURS") : sparge < -1e-9 ? "no sparge" : `sparge ${Math.max(0, sparge).toFixed(1)} gal`,
-      say: sparge == null ? "" : sparge < -1e-9 ? "no sparge water left" : `sparge water left ${Math.max(0, sparge).toFixed(1)} gal`, amb: sparge != null && sparge < -1e-9};
-  }
-  return null;
-}
-/* why a figure can't be changed now: no connection, CraftBeerPi still answering, or for the strike, the malt asked for */
-function cxWhy(k) {
+/* why the grain line's and the stall line's buttons can't be pressed now: no connection, or CraftBeerPi still answering */
+function strikeWhy() {
   if (st.link === "lost") return PAUSED;
-  if (st.pend.sx || st.pend.sw || st.pend["r:unload"] || st.pend.bs) return WAIT;
-  return k === "strike" && bssAsked() ? BSS_DONE : "";
+  return st.pend.strk || st.pend.sw || st.pend["r:unload"] || st.pend.bs ? WAIT : "";
 }
-/* the figure's button: its name, the figure in large, and its tag under it, which is Note Amber where it needs a look
-   (BeerSmith's strike worked out for other figures, the HLT left under its minimum) */
-function cxTile(k, N, K) {
-  const D = CX[k], x = cxNow(k, N, K), open = !!st.sx && st.sx.k === k, why = cxWhy(k), fig = x.v == null ? "– –" : x.v.toFixed(D.places);
-  const label = open ? `${D.name}: close, changing nothing` : `${D.name}: ${x.v == null ? "not given" : `${cxFmt(k, x.v)}${x.say ? `, ${x.say}` : ""}`}. ${x.v == null ? "Give it" : "Change it"}`;
-  /* open, it is its editor's title, with ✕ in its corner: a second tap closes the editor */
-  return `<button type="button" class="cfig" data-cmd="sx:open:${k}" data-k="${k}" aria-expanded="${open}"${open ? ' aria-controls="sx-ed"' : ""} aria-label="${esc(label)}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}>`
-    + `<span class="ck"${open ? ' id="sx-l"' : ""}>${D.k}</span><span class="cv"><b>${fig}</b><span class="u">${D.unit}</span></span><span class="cs${x.amb ? " amb" : ""}">${x.tag}</span>${open ? '<span class="cxx" aria-hidden="true">✕</span>' : ""}</button>`;
-}
-/* the HLT's water against the mash water, as CraftBeerPi warns (hlt_low, and less than the mash water), and against its
-   capacity where the Hardware page gives one: each one short line, blocking nothing */
-function cxHltWarn(vol, gal) {
-  if (vol == null) return [];
-  const out = [], cap = vesselOf("hlt").capacity, least = swLeast().value;
-  if (cap > 0 && vol > cap + 0.005) out.push(`More than the HLT holds (${+cap.toFixed(1)} gal).`);
-  if (gal != null) {
-    if (vol < gal - 1e-9) out.push(hltShortText(vol, gal, "gal"));
-    else if (vol - gal < least - 1e-9) out.push(hltLowText(vol - gal, least, "gal"));
-  }
-  return out;
-}
-/* the card's warnings, under the figures: the HLT's water, and BeerSmith's strike in use while the mash water or the
-   grain weight is no longer BeerSmith's, as it was worked out for those */
-function cardWarns(N, K) {
-  const F = st.sw.from, rec = st.sw.rec || {}, out = cxHltWarn(N.vol, N.gal);
-  if (bssFrom(N.plan, K) === "bs" && F && (rec.water != null || rec.grain != null)) {
-    const fig = [rec.water != null ? `${swGal(F).toFixed(2)} gal` : "", rec.grain != null ? `${F.grainLb.toFixed(1)} lb of grain` : ""].filter(Boolean).join(" and ");
-    out.push(`BeerSmith's ${K.bs.toFixed(1)} °F is for ${fig}.`);
-  }
-  return out;
-}
-/* the dough-in: with the pump stopped, a Mash Tun reading more than 3 °F over where the mash lands is the water left in
-   the HLT's coil, where its probe sits */
-function cardCoil(N, K) {
-  const mt = st.v.mt, L = K.land(N.plan, N.grain);
-  return swPhase() === "moved" && N.probe === "coil" && !st.a.wortPump.on && mt.pv != null && L != null && mt.pv > L + 3
-    ? `${Math.round(mt.pv)} °F is coil water, not the mash.` : "";
-}
-/* CraftBeerPi's check: where it expects the mash to land with the strike in use and the grain as it is today, against
-   the rest. It needs the figures the forecast is worked out from (swIn's misses); it is worked out once they are there,
-   and again as they change (sw.has, sw.work), as USE was. Where it lands more than 2 °F off the rest, before the water
-   moves, it offers the strike that lands it there (use) */
-function cardCheck(N, K) {
+/* CraftBeerPi's check: where it expects the mash to land with the strike in use and the grain at the boil kettle's
+   probe today, against the rest. It needs the strike, and the figures its heat balance is worked out from (swIn's
+   misses); it is worked out once they are there, and again as they change (sw.has, sw.work). Where it lands more than
+   2 °F off the rest, before the water moves, it offers the strike that lands it there (use): the recipe's own strike
+   sum with the probe's grain in place of the recipe's */
+function grainCheck(N, K) {
+  if (N.plan == null) return {st: "miss", m: "strike"};
   if (N.miss) return {st: "miss", m: N.miss};
   if (st.sw.failed && !st.sw.work && swSameIn(swNow(), st.sw.failed.for)) return {st: "failed"};
   if (!st.sw.has) return {st: "wait"};
   if (st.sw.work) return {st: "work"};
-  /* no strike to check: said as what it needs, before the recipe's figures */
-  if (N.plan == null) return {st: "miss", m: "strike"};
   const L = K.land(N.plan, N.grain);
   if (L == null) return {st: "miss", m: "recipe"};
   const off = Math.abs(L - K.R) > BSS_OFF, u = off && swPhase() !== "moved" ? K.use(N.grain) : null;
   return {st: "ok", land: +L.toFixed(1), off, use: u != null && Math.abs(u - N.plan) >= 0.05 ? u : null};
 }
-/* what the check still needs, as one sentence, saying where to put it right where that isn't on the card (the card's
-   own three figures say "not given" on their buttons) */
-function cardNeeds(N, m) {
-  if (m === "strike") return "Needs the strike.";
-  if (m === "vol") return N.vol == null ? "Needs the HLT water." : "Needs more HLT water.";
-  if (m === "probe") return "Needs the boil kettle's probe.";
-  if (m === "room") return `Needs the boil kettle's probe: it reads ${f1(N.roomProbe)}&nbsp;°F.`;
-  if (m === "sample_time") return "Set the mash tun's control interval to 2 or 5 s, on the Hardware page.";
-  if (m === "recipe") return N.rest == null ? `${esc(N.mashName)} needs a temperature: set it in Brew Steps.` : N.gal == null ? "Needs the mash water." : "Needs the grain weight: give it on Brew Steps.";
-  return "Can't check yet.";
+/* why there is no grain check, the first thing missing only, saying where to put it right. The probe's two are said
+   quietly as no check, as nothing is missing from the recipe */
+function grainNeeds(N, m) {
+  if (m === "strike") return "Needs the strike: set it on Brew Steps.";
+  if (m === "probe") return "No reading from the boil kettle's probe, so no grain check.";
+  if (m === "room") return `The boil kettle's probe reads ${f1(N.roomProbe)}&nbsp;°F, not a garage's temperature, so no grain check.`;
+  if (m === "vol") return N.vol == null ? "Needs the HLT water: set it on Brew Steps." : "Needs more HLT water: set it on Brew Steps.";
+  if (m === "sample_time") return "Needs the mash tun's control interval at 2 or 5 s: set it on the Hardware page.";
+  if (m === "recipe") return N.rest == null ? `Needs ${esc(N.mashName)}'s temperature: set it on Brew Steps.` : N.gal == null ? "Needs the mash water: set it on Brew Steps." : "Needs the grain weight: set it on Brew Steps.";
+  return "No grain check yet.";
 }
-/* GRAIN: CraftBeerPi's check said as the grain against the recipe's, one line, never tapped. Within 2 °F of the rest it
-   is quiet: the grain at the boil kettle's probe less its offset, and the grain temperature BeerSmith worked the recipe's
-   strike out for, or once ADJUST STRIKE TO has been pressed, that the strike is adjusted for it. More than 2 °F off, in
-   Note Amber, colder or warmer than the recipe's, and before the water moves one button, ADJUST STRIKE TO, the strike
-   for this grain. Where the mash lands is never said. Colder or warmer follows the way the mash would miss, so where
-   the recipe's grain figure would say the other, where there is none, or where the strike isn't BeerSmith's, the line
-   compares the grain with what the strike allows for instead. What it needs, where it can't check, is the line */
-function cardGrainRow(N, K, C) {
-  const F = st.sw.from, rg = F && F.bsGrain != null ? F.bsGrain : null, g = N.grain;
-  const at = g == null ? "" : `<b>${f1(g)}&nbsp;°F</b> at the boil kettle's probe.`;
-  /* a second sentence is kept whole: where it doesn't fit beside the first, it starts the next line */
-  const then = s => ` <span class="cs2">${s}</span>`;
-  let says, cls = " quiet";
-  if (C.st === "ok") {
-    const from = bssFrom(N.plan, K), cold = C.land < K.R, adj = from === "check" && st.bss && st.bss.grain != null ? st.bss.grain : null;
-    if (C.off) {
-      const recipe = from === "bs" && rg != null && (cold ? g < rg : g > rg);
-      says = `<b>${f1(g)}&nbsp;°F</b>, ${cold ? "colder" : "warmer"} than ${recipe ? `the recipe's ${f1(rg)}&nbsp;°F` : "the strike allows for"}.`;
-      cls = " off";
+/* a grain temperature as the line says it: to the whole degree, as the probe and the recipe's figure are no finer */
+const gDeg = x => `${Math.round(x)}&nbsp;°F`;
+/* the grain line, under BrewStart's row (or the strike water step's), before the water moves and only when there is
+   something to say: within 2 °F of the rest, and while CraftBeerPi works the check out, nothing. More than 2 °F off,
+   in Note Amber, the grain colder or warmer than the recipe's, and ADJUST STRIKE TO across the column. Colder or warmer
+   follows the way the mash would miss, so where the recipe's grain figure would say the other, where there is none, or
+   where the strike isn't the recipe's (adjusted, the rest, or another figure from Brew Steps), the line compares the
+   grain with what the strike allows for instead. Quiet (Soft Steel), why there is no grain check */
+function grainLineHTML() {
+  const ph = swPhase();
+  if (!bssOn() || !ph || ph === "moved") return "";
+  const N = swIn(), K = bssK(N), C = grainCheck(N, K);
+  let says = "", cls = " quiet", use = "";
+  if (C.st === "ok" && C.off) {
+    const F = st.sw.from, rg = F && F.bsGrain != null ? F.bsGrain : null, g = N.grain, cold = C.land < K.R;
+    const recipe = bssFrom(N.plan, K) === "bs" && rg != null && (cold ? g < rg : g > rg);
+    says = `<b>${gDeg(g)}</b>, ${cold ? "colder" : "warmer"} than ${recipe ? `the recipe's ${gDeg(rg)}` : "the strike allows for"}.`;
+    cls = " off";
+    if (C.use != null) {
+      /* lowering it while the HLT already holds hotter water: the HLT can't cool it */
+      const H = st.v.hlt, cool = ph === "heat" && H.pv != null && C.use < H.pv - 0.5 ? `The water is already at ${f1(H.pv)} °F, and the HLT can't cool it.` : "";
+      use = b("cmdbtn cuse", st.pend.strk === "adjust" ? "ADJUSTING…" : `ADJUST STRIKE TO ${C.use.toFixed(1)}&nbsp;°F`, "",
+        {cmd: "strk:adjust", why: strikeWhy() || cool, label: `Adjust the strike to ${C.use.toFixed(1)} °F for ${Math.round(g)} °F grain`});
     }
-    else if (adj != null) says = at + then(Math.abs(adj - g) < 0.05 ? "Strike adjusted for it." : `Strike adjusted for ${f1(adj)}&nbsp;°F grain.`);
-    else says = at + (rg != null ? then(`The recipe assumed ${f1(rg)}&nbsp;°F.`) : "");
   }
-  else if (C.st === "wait" || C.st === "work") says = g == null ? "Working out the strike for it." : at + then("Working out the strike for it.");
-  else if (C.st === "failed") says = "No forecast for these figures: LOG says why.";
-  else says = cardNeeds(N, C.m);
-  const use = C.st === "ok" && C.use != null ? b("cmdbtn cuse", `ADJUST STRIKE TO ${C.use.toFixed(1)}&nbsp;°F`, "", {cmd: "sx:use", why: cxWhy("strike"), label: `Adjust the strike to ${C.use.toFixed(1)} °F for ${f1(g)} °F grain`}) : "";
-  return `<div class="cchkr"><p class="cchk${cls}"><span class="ck">GRAIN</span> <span class="cw">${says}</span></p>${use}</div>`;
+  else if (C.st === "miss") says = grainNeeds(N, C.m);
+  else if (C.st === "failed") says = "No grain check for these figures: LOG says why.";
+  if (!says) return "";
+  return `<div class="sline" id="grain-line"><p class="cchk${cls}"><span class="ck">GRAIN</span> <span class="cw">${says}</span></p>${use}</div>`;
 }
-/* a figure typed that CraftBeerPi won't take: blank, or outside its range */
-function cxBad(k, v, K) {
-  const [lo, hi] = k === "strike" ? [K.R, K.top] : CX[k].range;
-  if (v == null) return `Type the ${CX[k].name.toLowerCase()}.`;
-  return lo != null && (v < lo - 1e-9 || v > hi + 1e-9) ? `${+lo.toFixed(1)}–${+hi.toFixed(1)} ${CX[k].unit} only.` : "";
+/* the row the grain line goes under: the strike water step's (BrewStart's), else MashIn's */
+const grainLineAt = () => { const {si, mi} = swSteps(); return si >= 0 ? si : mi; };
+/* the strike step's figure was written by ADJUST STRIKE TO: its row says "adjusted" after it */
+function strikeAdjusted(i) {
+  if (!bssOn() || i !== swSteps().si) return false;
+  const N = swIn();
+  return N.plan != null && bssFrom(N.plan, bssK(N)) === "check";
 }
-/* what the figure being typed does, in one line under it: the sparge water and the ratio it leaves; the mash water and
-   sparge water beside the HLT's; MashIn's pre-heat for the strike; where the mash lands for the grain's figures */
-function cxSays(k, v, N, K) {
-  if (v == null) return "";
-  /* where the HLT's warning says what is left there, the line doesn't say it too; the sparge water is what is left less
-     the water the HLT must keep (inputs.sparge) */
-  const least = swLeast().value, low = (vol, gal) => vol != null && gal != null && vol - gal < least - 1e-9;
-  if (k === "water") {
-    const q = swRatioOf(N.R, v);
-    const parts = [N.vol != null && !low(N.vol, v) ? `sparge left ${(N.vol - v - least).toFixed(2)} gal` : "", q != null ? ratioText(q, "F") : ""].filter(Boolean);
-    return parts.length ? parts.join(" · ").replace(/^./, c => c.toUpperCase()) : "";
-  }
-  if (k === "hlt") return N.gal == null || low(v, N.gal) ? "" : `Mash ${N.gal.toFixed(2)} gal · sparge left ${(v - N.gal - least).toFixed(2)} gal`;
-  if (k === "strike") { const t = K.pre(v); return t == null ? "" : t > K.R + 0.05 ? `MashIn heats to ${t.toFixed(1)} °F before the malt.` : `MashIn heats to the ${+K.R.toFixed(1)} °F rest.`; }
-  return "";
+/* ADJUST STRIKE TO: the strike set to the check's figure, written as the strike water step's temperature and the HLT's
+   target while it heats (swSet), LOG saying so with the grain it was for. Focus goes to BrewStart's row, as the button
+   goes */
+function strikeAdjust() {
+  const N = swIn(), K = bssK(N), C = grainCheck(N, K);
+  if (C.st !== "ok" || C.use == null || strikeWhy()) return;
+  const v = C.use, was = N.plan, g = N.grain;
+  send("strk", "adjust", `Strike adjusted to ${v.toFixed(1)} °F for ${Math.round(g)} °F grain${was != null ? `, was ${was.toFixed(1)} °F` : ""}`, () => {
+    st.bss = Object.assign({}, st.bss, {from: "check", grain: g});
+    swSet(v);
+    setTimeout(() => { const r = $(`#recipe .step.bs`); if (r) r.focus({preventScroll: true}); }, 0);
+  });
 }
-/* and what it would do that needs a look, in Note Amber: the HLT's warnings, or a mash water ratio no usual mash has */
-function cxWarn(k, v, N) {
-  if (v == null) return "";
-  if (k === "hlt") return cxHltWarn(v, N.gal).join(" ");
-  if (k === "water") {
-    const w = cxHltWarn(N.vol, v);
-    if (w.length) return w.join(" ");
-    const q = swRatioOf(N.R, v);
-    if (ratioUnusual(q, "F")) return `${ratioText(q, "F")} is ${mwR2(q) > RATIO_RANGE["qt/lb"][1] ? "high" : "low"} (most mashes: ${RATIO_RANGE["qt/lb"].join("–")}).`;
-  }
-  return "";
+/* the stall line, under MashIn's row: the pre-heat stuck short (CraftBeerPi's preheat_stall), in Note Amber, and ADD
+   THE MALT NOW, which ends the pre-heat where the water is: the water is over the rest, so MashIn stops the pump and
+   asks for the malt at once, as it would have at its figure. NEXT STEP would end MashIn without that question or the
+   pump stop, so it isn't offered */
+function stallLineHTML(i) {
+  const x = bssStall(i), t = bssPreheat(i), pv = st.v.mt.pv;
+  if (!x) return "";
+  const btn = b("cmdbtn cuse", st.pend.strk === "malt" ? "SENDING…" : "ADD THE MALT NOW", pv != null ? `at ${f1(pv)}&nbsp;°F` : "",
+    {cmd: "strk:malt", why: strikeWhy(), label: `Add the malt now${pv != null ? `, at ${f1(pv)} °F` : ""}: MashIn stops the pump and asks for it`});
+  return `<div class="sline"><p class="cchk off"><span class="cw">Stuck ${x.short.toFixed(1)}&nbsp;°F short of ${f1(t)}&nbsp;°F for ${x.min}&nbsp;min.</span></p>${btn}</div>`;
 }
-/* a figure's editor, under its button, which is its title and closes it (✕): −1 −.1, the figure, +.1 +1; one line of
-   what it does and one of what needs a look; SET, and where there is one the way back (BEERSMITH'S, THE PROBE) beside
-   it. Escape and a tap anywhere outside the card close it too. The box's label is the figure's name and unit, for a
-   screen reader as on the button */
-function cxEdHTML(N, K) {
-  const e = st.sx, k = e.k, D = CX[k], q = D.places, v = e.val, x = v == null ? "" : v.toFixed(q), pend = st.pend.sx, why = cxWhy(k);
-  const dis = w => w ? ` aria-disabled="true" data-why="${esc(w)}"` : "";
-  const one = D.unit === "°F" ? "degree" : D.unit === "lb" ? "pound" : "gallon";
-  const key = (d, l) => `<button type="button" data-cmd="sx:step:${d}" aria-label="${l}">${d < 0 ? "−" : "+"}${Math.abs(d) === 1 ? "1" : ".1"}</button>`;
-  const now = cxNow(k, N, K), bad = cxBad(k, v, K);
-  const back = now.back != null ? `<button type="button" class="cback" data-cmd="sx:back"${dis(why)}>${pend === "back" ? "SETTING…" : now.backSays}<small>${cxFmt(k, now.back)}</small></button>` : "";
-  return `<div class="editor swvol cxed${back ? " hasback" : ""}" id="sx-ed" role="group" aria-labelledby="sx-l">`
-    + `${key(-1, `1 ${one} less`)}${key(-0.1, `0.1 ${one} less`)}<input id="sxin" inputmode="decimal" autocomplete="off" value="${x}" aria-label="${esc(D.label)}" aria-describedby="sx-o sx-w">${key(0.1, `0.1 ${one} more`)}${key(1, `1 ${one} more`)}`
-    + `<button type="button" class="ok" data-cmd="sx:set"${dis(why || bad)}>${pend === "set" ? "SETTING…" : `SET <span id="sxok">${x || "– –"}</span> ${D.unit}`}</button>${back}`
-    /* the lines that change as a figure is typed come after SET, so nothing under the hand moves as they do */
-    + `<p class="swvo" id="sx-o">${cxSays(k, v, N, K)}</p><p class="vover" id="sx-w" aria-live="polite">${bad && v != null ? bad : cxWarn(k, v, N)}</p></div>`;
+/* ADD THE MALT NOW: MashIn's pre-heat ended where the water is, LOG saying so; then, as at its figure, the pump stopped
+   for the dough-in and the question for the malt */
+function stallMalt() {
+  const {S, mi} = swSteps(), s = S[mi], mt = st.v.mt, x = bssStall(mi);
+  if (!x || strikeWhy()) return;
+  send("strk", "malt", `${s.n}: pre-heat ended at ${f1(mt.pv)} °F, ${x.short.toFixed(1)} °F short`, () => {
+    st.bss = Object.assign({}, st.bss, {stall: null});
+    mt.sv = mt.own = s.temp;
+    st.recipe.wait = WFY; setActor("wortPump", false); wortAskGone("no longer needed"); hermsHeat();
+    soon(() => { st.banner = {tone: "prompt", title: s.n, text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: Target temperature reached. Please add malt.`, "waiting for you", "wait"); });
+  });
 }
-/* the card */
-function cardHTML(phase) {
-  const N = swIn(), K = bssK(N), C = cardCheck(N, K), top = !!st.sx;
-  /* while one of the three is being changed, its editor says what needs a look, and the card's lines and GRAIN step
-     aside until it closes, so the step list keeps its room on one screen */
-  const below = top ? "" : cardWarns(N, K).map(w => `<p class="cwarn">${w}</p>`).join("") + (c => c ? `<p class="cnote">${c}</p>` : "")(cardCoil(N, K))
-    + cardGrainRow(N, K, C);
-  return `<section class="sw swcard sw-${phase}" id="sw-card" aria-label="Strike water">`
-    + `<div class="cfigs" role="group" aria-label="Strike water">${["water", "strike", "hlt"].map(k => cxTile(k, N, K)).join("")}</div>`
-    + (top ? cxEdHTML(N, K) : "") + below + `</section>`;
+/* the dough-in, on MashIn's row: with the pump stopped, a Mash Tun reading more than 3 °F over where the mash lands is
+   the water left in the HLT's coil, where its probe sits */
+function coilNote(i) {
+  if (!bssOn() || i !== swSteps().mi || swPhase() !== "moved") return "";
+  const N = swIn(), K = bssK(N), mt = st.v.mt, L = K.land(N.plan, N.grain);
+  return N.probe === "coil" && !st.a.wortPump.on && mt.pv != null && L != null && mt.pv > L + 3 ? `The Mash Tun's ${Math.round(mt.pv)}&nbsp;°F is coil water, not the mash.` : "";
 }
-/* opening a figure's editor (a second tap on its button closes it). The editor starts from the figure as it is */
-function cxOpen(k) {
-  if (st.sx && st.sx.k === k) return cxClose();
-  if (cxWhy(k)) return;
-  const N = swIn(), K = bssK(N), now = cxNow(k, N, K);
-  st.sx = {k, val: now.v};
-  renderAll();
-  setTimeout(() => { const i = $("#sxin"); if (i) { i.focus(); i.select(); $("#sx-ed").scrollIntoView({block: "nearest"}); } }, 0);
-}
-/* closed, changing nothing: focus back on the figure's button */
-function cxClose() {
-  const k = st.sx && st.sx.k;
-  st.sx = null;
-  renderAll();
-  if (k) setTimeout(() => { const t = $(`#sw-card [data-k="${k}"]`); if (t) t.focus({preventScroll: true}); }, 0);
-}
-/* a tap anywhere outside the card, or Escape: the editor closes */
-function cardDismiss() {
-  if (st.sx) cxClose();
-}
-function cxCmd(x, y) {
-  const N = swIn(), K = bssK(N);
-  if (x === "open") return cxOpen(y);
-  if (x === "x") return cxClose();
-  if (x === "use") { const C = cardCheck(N, K); if (C.st === "ok" && C.use != null) cxSend("strike", C.use, "check"); return; }
-  const e = st.sx;
-  if (!e || st.pend.sx) return;
-  if (x === "step") {
-    const q = CX[e.k].places, from = e.val ?? cxNow(e.k, N, K).v ?? (e.k === "hlt" ? N.gal : e.k === "strike" ? K.R : null) ?? (CX[e.k].unit === "°F" ? 68 : 0);
-    e.val = Math.max(0, Math.round((from + parseFloat(y)) * 10 ** q) / 10 ** q);
-    return renderAll();
-  }
-  if (x === "set") { if (!cxBad(e.k, e.val, K)) cxSend(e.k, e.val, "you"); return; }
-  if (x === "back") { const now = cxNow(e.k, N, K); if (now.back != null) cxSend(e.k, now.back, "back"); }
-}
-/* SET, a way back, or USE: the figure sent, LOG saying what it was, and the editor closed. A figure as it is closes the
-   editor at once. What each writes is what its box wrote before: the recipe's mash water and grain weight (BeerSmith's
-   kept beside them, which BEERSMITH'S puts back); the strike water step's temperature, and the HLT's target while it
-   heats (swSet), and once the water has moved MashIn's pre-heat instead; BrewStart's water volume or grain
-   temperature, or by hand the figures CraftBeerPi keeps for the brew day; the room for this brew. The check is worked
-   out again for figures it works from */
-function cxSend(k, v, how) {
-  const N = swIn(), K = bssK(N), now = cxNow(k, N, K), was = now.v, moved = swPhase() === "moved", D = CX[k];
-  if (was != null && v != null && Math.abs(v - was) < 0.5 / 10 ** D.places) return cxClose();
-  const {S, bi} = swSteps(), wasSays = was == null ? "" : `, was ${cxFmt(k, was)}`, dir = how === "back" ? "back" : "set";
-  const recSet = (f, val) => () => { st.sw.rec = Object.assign({}, st.sw.rec, {[f]: val}); if (val == null) delete st.sw.rec[f]; st.sx = null; swRework("recipe"); };
-  if (k === "water") return send("sx", dir, how === "back" ? `Mash water back to BeerSmith's ${cxFmt(k, v)}` : `Mash water set to ${cxFmt(k, v)}${wasSays}`, recSet("water", how === "back" ? null : v));
-  if (k === "strike") {
-    const pre = K.pre(v), says = how === "back" ? `Strike back to BeerSmith's ${cxFmt(k, v)}`
-      : how === "check" ? `Strike adjusted to ${cxFmt(k, v)} for ${f1(N.grain)} °F grain${wasSays}` : `Strike set to ${cxFmt(k, v)}${wasSays}`;
-    return send("sx", dir, `${says}${moved ? ` · MashIn heats to ${pre.toFixed(1)} °F` : ""}`, () => {
-      /* the grain it was adjusted for is kept, so the row can say so once the probe has moved on */
-      st.bss = Object.assign({}, st.bss, {from: how === "back" ? "bs" : how, grain: how === "check" ? N.grain : null}); st.sx = null;
-      swSet(v);
-      if (moved && !bssAsked() && st.v.mt.mode === "auto") st.v.mt.sv = st.v.mt.own = pre;
-    });
-  }
-  if (k === "hlt") {
-    const camp = bi >= 0 && S[bi].campden ? ` · Campden ${swCampden(v)}` : "";
-    return send("sx", dir, `HLT water set to ${cxFmt(k, v)}${wasSays}${camp}`, () => { if (bi >= 0) S[bi].vol = v; else st.sw.vol = v; st.sx = null; swRework("vol"); });
-  }
+function strikeCmd(x) {
+  if (x === "adjust") return strikeAdjust();
+  if (x === "malt") return stallMalt();
 }
 /* USE waiting for the grain (swHTML) leads to the answer: while BrewStart's row is the way to its box, that box, with
    focus on IN THE GARAGE and back on USE as it closes; once BrewStart heats or has finished, the strike water box's own
@@ -4205,12 +4051,12 @@ const bsRowAsks = s => !(s.start || s.ready) ? "time" : !bssOn() && !bsGrainSaid
 /* BrewStart's row as a button (stepHTML): the row as it was, with the day in its details before its heating, and under
    its state a small hint for what it asks: "set a time", "where's the grain?", or "change". Holding the water it keeps
    its question as its note line (nt). Its label says the same in words */
-function bsRowHTML(s, i, state, p, right, nt) {
+function bsRowHTML(s, i, state, p, right, nt, under = "") {
   const tm = s.start || s.ready, grain = !bssOn() && !bsGrainSaid(s), d = s.date ? dayIdx(s.date) : null, why = bsRowWhy(), asks = bsRowAsks(s), heat = state === "cur" && bsRuns() ? st.recipe.bsHeat : null;
   const hint = asks === "time" ? '<small class="bsh amb">set a time</small>' : asks === "grain" ? "<small class=\"bsh amb\">where's the grain?</small>" : '<small class="bsh">change</small>';
-  const said = `BrewStart: ${tm ? `${s.start ? "start at" : "ready by"} ${todS(tm)}${d != null ? ` ${dLong(d)}` : ""}` : "no time set"}${s.temp != null ? `, ${stepTemp(s)} °F` : ""}${s.vol != null ? `, ${+s.vol.toFixed(2)} gallon${s.vol === 1 ? "" : "s"}` : ""}${heat === "heating" ? ", heating the water" : heat === "holding" ? ", holding the water, waiting for you" : ""}. ${tm ? "Change it" : "Set a time"}${grain ? ". Where the grain spent the night isn't given yet" : ""}`;
+  const said = `BrewStart: ${tm ? `${s.start ? "start at" : "ready by"} ${todS(tm)}${d != null ? ` ${dLong(d)}` : ""}` : "no time set"}${s.temp != null ? `, ${stepTemp(s)} °F${strikeAdjusted(i) ? ", adjusted for the grain" : ""}` : ""}${s.vol != null ? `, ${+s.vol.toFixed(2)} gallon${s.vol === 1 ? "" : "s"}` : ""}${heat === "heating" ? ", heating the water" : heat === "holding" ? ", holding the water, waiting for you" : ""}. ${tm ? "Change it" : "Set a time"}${grain ? ". Where the grain spent the night isn't given yet" : ""}`;
   const note = nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : "";
-  return `<li class="stepb"><button type="button" class="step bs"${state === "cur" ? ' aria-current="step"' : ""} data-cmd="bs:open" aria-label="${esc(said)}" aria-expanded="${!!st.bsOpen}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}><span class="n">${i + 1}</span><span class="t">${s.n}</span><span class="p">${p}</span>${note}<span class="s">${right}${hint}</span></button></li>`;
+  return `<li class="stepb"><button type="button" class="step bs"${state === "cur" ? ' aria-current="step"' : ""} data-cmd="bs:open" aria-label="${esc(said)}" aria-expanded="${!!st.bsOpen}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}><span class="n">${i + 1}</span><span class="t">${s.n}</span><span class="p">${p}</span>${note}<span class="s">${right}${hint}</span></button>${under}</li>`;
 }
 /* BrewStart's row and MashIn's mash water row have a small hint with their state ("change", "where's the grain?", "give
    it"). The state sits beside the name alone, so how the two sit decides how tall the first line is. Each row takes
@@ -4297,11 +4143,13 @@ function swWaterAt() {
 function bsWater(B) {
   const {S, bi} = swSteps(), s = B.neu ? null : S[bi], W = s ? s.watts : SW_WATTS, T = s ? s.temp : bsNewTemp(), sw = swWaterAt();
   const el = `The ${KNAME[s ? s.k : "hlt"]}'s ${W ? `${W} W ` : ""}element heats`, to = T == null ? "" : ` to ${T.toFixed(1)} °F`;
-  /* with the card: where the temperature comes from, as the card's STRIKE tags it, and the card changing both */
-  const from = bssOn() && T != null ? (st.sw.from && st.sw.from.bs != null && Math.abs(T - st.sw.from.bs) < 0.05 ? ", BeerSmith's strike" : "") : "";
-  if (!s) return `<p class="bswat">${el} ${+SW_NEED.toFixed(2)} gal${to}${from}, worked out from the recipe.</p>${hltOverHTML(SW_NEED)}`;
-  if (s.vol == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: give it with ALL SETTINGS${sw ? `, or ${bssOn() ? "HLT WATER on the strike water card" : sw},` : ""} before you START.</p>`;
-  if (bssOn()) return `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}${from}. ALL SETTINGS changes them, and so does the strike water card.</p>${hltOverHTML(s.vol)}`;
+  /* with the recipe's strike: where the temperature comes from, the recipe's strike or adjusted for the grain. Its
+     water and temperature are changed with ALL SETTINGS, on Brew Steps, where the liquid level warnings are said */
+  const rs = bssOn(), adj = rs && s && strikeAdjusted(swSteps().bi) && st.bss && st.bss.grain != null;
+  const from = rs && T != null ? (adj ? `, adjusted for ${Math.round(st.bss.grain)} °F grain` : st.sw.from && st.sw.from.bs != null && Math.abs(T - st.sw.from.bs) < 0.05 ? ", the recipe's strike" : "") : "";
+  if (!s) return `<p class="bswat">${el} ${+SW_NEED.toFixed(2)} gal${to}${from}, worked out from the recipe.</p>${rs ? "" : hltOverHTML(SW_NEED)}`;
+  if (s.vol == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: give it with ALL SETTINGS${sw && !rs ? `, or ${sw},` : ""} before you START.</p>`;
+  if (rs) return `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}${from}.</p>`;
   return `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}. ALL SETTINGS changes them.${sw ? ` ${sw[0].toUpperCase()}${sw.slice(1)} changes the water too.` : ""}</p>${hltOverHTML(s.vol)}`;
 }
 /* the vessels' own figures, from the Hardware page (CraftBeerPi's kettle fields capacity, empty_weight, material and
@@ -4683,12 +4531,14 @@ function bsAdd(B, hm, date, g) {
 const mwIdx = () => swSteps().mi;
 const mwShows = i => !!(st.recipe && st.sw && i >= 0 && i === mwIdx());
 const mwMaltIn = () => { const r = st.recipe; return !r || !!r.held || r.cur > mwIdx(); };
-const mwOpens = i => mwShows(i) && !mwMaltIn();
+const mwOpens = i => mwShows(i) && !mwMaltIn() && !bssOn();
 /* the row's words for it: the figure and its ratio, never split from their units */
 function mwSays() {
   const R = swIn().R, w = R.strike_vol ?? null;
-  /* the strike water card asks for it in one place, the card: the row only says there is none */
-  if (w == null) return bssOn() ? "mash water –" : '<span class="amb">mash water not given</span>';
+  /* with the recipe's strike, the figure alone ("8.26 gal"), and nothing where there is none: the grain line says it is
+     needed */
+  if (bssOn()) return w == null ? "" : volText(w, "gal");
+  if (w == null) return '<span class="amb">mash water not given</span>';
   const q = swRatio(R);
   return `mash water ${volText(w, "gal")}${q != null ? `&nbsp;· ${ratioText(q, "F")}` : ""}`;
 }
@@ -4704,7 +4554,7 @@ function mwRowHTML(s, i, state, p, right, nt, bar) {
   const R = swIn().R, missing = (R.strike_vol ?? null) == null, why = mwWhy();
   const hint = missing && !bssOn() ? '<small class="bsh amb">give it</small>' : `<small class="bsh">${missing ? "give it" : "change"}</small>`;
   const said = `${s.n}${s.temp != null ? `, ${bssPreheat(i) != null ? `${bssPreheat(i).toFixed(1)} °F, then malt` : `${stepTemp(s)} °F`}` : ""}: mash water ${missing ? "not given" : swMashText(R).replace(/\u00a0/g, " ")}. ${missing ? "Give it" : "Change it"}, with the grain weight and the HLT water`;
-  const note = nt ? `<span class="p pn${nt === bssStall(i) ? " amb" : ""}${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${esc(nt)}</span>` : "";
+  const note = nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${esc(nt)}</span>` : "";
   return `<li class="stepb"><button type="button" class="step mwrow"${state === "cur" ? ' aria-current="step"' : ""} data-cmd="mw:open" aria-label="${esc(said)}" aria-expanded="${!!st.mwOpen}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}><span class="n">${i + 1}</span><span class="t">${esc(s.n)}</span><span class="p">${p}</span>${note}<span class="s">${right}${hint}</span>${bar}</button></li>`;
 }
 /* the box: MASH WATER, GRAIN WEIGHT and HLT WATER, each in plain words with its figure, where it comes from and CHANGE
@@ -4738,8 +4588,6 @@ function mwCmd(x) {
   if (x === "open") {
     if (st.mwOpen) return mwClose();
     if (!mwOpens(mwIdx())) return;
-    /* the strike water card: the row opens the card's own mash water, the card brought into view */
-    if (bssOn()) { if (!(st.sx && st.sx.k === "water")) cxOpen("water"); return setTimeout(() => $("#sw-card")?.scrollIntoView({block: "nearest"}), 0); }
     Object.assign(st, {mwOpen: true, bsOpen: false, bs: null, swOpen: false, swVol: null, swGrain: null, swRec: null, pbOpen: false, cmpOpen: false,
       rbOpen: false, confirmNext: false, confirmReset: false, confirmUnload: false, confirmLoad: null});
     renderAll();
@@ -4769,19 +4617,24 @@ function stepHTML(s, i) {
      start with one */
   const held = state === "cur" && s.type === "BrewStart" && r.wait === WFY && bsStrike();
   const when = live ? (tm ? `${s.start ? "start at" : "ready by"} ${todS(tm)}${s.date ? `&nbsp;${dShort(dayIdx(s.date))}` : ""}` : '<span class="amb">no time set</span>') : held ? "" : s.ready ? `ready&nbsp;by ${todS(s.ready)}` : s.start ? `start&nbsp;at ${todS(s.start)}` : "";
-  const pre = bssPreheat(i);
-  const p = [s.temp != null ? (pre != null ? `${pre.toFixed(1)}&nbsp;°F, then&nbsp;malt` : `${stepTemp(s)}&nbsp;°F`) : "", s.min ? `${s.min}&nbsp;min` : "", when, s.vol != null ? `${+s.vol.toFixed(2)}&nbsp;gal` : "", mwShows(i) ? mwSays() : ""].filter(Boolean).join("&nbsp;· ");
+  const pre = bssPreheat(i), under = i === grainLineAt() ? grainLineHTML() : stallLineHTML(i);
+  const p = [s.temp != null ? (pre != null ? `${pre.toFixed(1)}&nbsp;°F, then&nbsp;malt` : `${stepTemp(s)}&nbsp;°F${strikeAdjusted(i) ? " adjusted" : ""}`) : "", s.min ? `${s.min}&nbsp;min` : "", when, s.vol != null ? `${+s.vol.toFixed(2)}&nbsp;gal` : "", mwShows(i) ? mwSays() : ""].filter(Boolean).join("&nbsp;· ");
   const right = state === "done" ? "✓ DONE" : state === "cur" ? (r.state === "running" ? (r.wait ? waitHTML(r.wait) : s.min ? `<span id="r-left">${mmss(r.left)}</span> LEFT` : runWord(s)) : r.state === "ready" ? (r.wait ? waitHTML(r.wait) : "READY") : "STOPPED") : '<i class="todo" aria-hidden="true"></i><span class="sr">to come</span>';
-  if (bsOpens(i)) return bsRowHTML(s, i, state, p, right, state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "");
+  if (bsOpens(i)) return bsRowHTML(s, i, state, p, right, state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "", under);
   const pct = s.min ? Math.round(100 * (1 - r.left / (s.min * 60))) : 0;
   const bar = state === "cur" && s.min ? `<span class="bar"><i id="r-bar" style="width:${pct}%"></i></span>` : "";
   const adds = s.adds ? `<span class="adds">${s.adds.map((a, j) => addHTML(a, j, state)).join("")}</span>` : "";
   /* BrewStart holding the strike water has its question as its note line, as the strike water step's note shows it. A
-     MashIn with a pre-heat says "then malt" in its figure, so its "Add the malt when…" line goes; a pre-heat that has
-     stalled short of its figure says so there instead (bssStall) */
-  const nt = pre != null ? bssStall(i) : s.note || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "");
+     MashIn with a pre-heat says "then malt" in its figure, so its "Add the malt when…" line goes; while the malt is
+     asked for, its note says when the Mash Tun's reading is coil water (coilNote), which the title bar's question
+     doesn't, so it stays beside it */
+  const coil = pre != null ? coilNote(i) : "";
+  const nt = pre != null ? coil : s.note || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsHoldWords(s.temp, KNAME.mt) : "");
   if (mwOpens(i)) return mwRowHTML(s, i, state, p, right, nt, bar);
-  return `<li class="step${state === "done" ? " done" : ""}"${state === "cur" ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="t">${s.n}</span>${p ? `<span class="p">${p}</span>` : ""}${nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : ""}<span class="s">${right}</span>${bar}${adds}</li>`;
+  /* a row with a line under it (the grain line, the stall line) is the row and the line in one list item */
+  const cur = state === "cur" ? ' aria-current="step"' : "", cls = `step${state === "done" ? " done" : ""}`;
+  const inner = `<span class="n">${i + 1}</span><span class="t">${s.n}</span>${p ? `<span class="p">${p}</span>` : ""}${nt ? `<span class="p pn${!coil && state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : ""}<span class="s">${right}</span>${bar}${adds}`;
+  return under ? `<li class="stepb"><div class="${cls}"${cur}>${inner}</div>${under}</li>` : `<li class="${cls}"${cur}>${inner}</li>`;
 }
 function addHTML(a, j, state) {
   const s = state === "done" ? "done" : state === "cur" ? (st.recipe.adds[j] || "") : "";
@@ -7712,7 +7565,7 @@ function run(cmd) {
        closes, even once the forecast takes the figures' place */
     case "sw": if (x === "use") return swUse(); if (x === "back") return swBack(); if (x === "where") return swWhere(); st.swOpen = x === "more" ? (st.swOpen ? false : swGiveOpen() ? "give" : true) : x === "open"; if (!st.swOpen) { st.swVol = null; st.swGrain = null; st.swRec = null; } return renderAll();
     case "swv": return swVol(x, y);
-    case "sx": return cxCmd(x, y);
+    case "strk": return strikeCmd(x);
     case "swg": return swGrain(x, y);
     case "swr": return swRec(x, y);
     case "mw": return mwCmd(x);
@@ -7785,13 +7638,6 @@ document.addEventListener("keydown", e => {
     if (box && document.activeElement !== box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
     return;
   }
-  /* Enter in a card figure's box is SET; a figure it won't take says why on its line under the box */
-  if (e.target.id === "sxin" && e.key === "Enter" && st.sx) {
-    e.preventDefault();
-    const bad = cxBad(st.sx.k, st.sx.val, bssK()), w = $("#sx-w");
-    if (bad) { if (w) w.textContent = bad; } else cxCmd("set");
-    return;
-  }
   if (e.target.id === "swvin" && e.key === "Enter") { e.preventDefault(); swVol("set"); return; }
   if (e.target.id === "swgin" && e.key === "Enter") { e.preventDefault(); swGrain("set"); return; }
   if (e.target.id === "swrin" && e.key === "Enter") { e.preventDefault(); swRec("set"); return; }
@@ -7845,7 +7691,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && st.confirmLoad != null) { st.confirmLoad = null; renderAll(); return; }
   /* the proposal's boxes (?col=new): the recipe book, and the timers opened from their folded line */
   if (e.key === "Escape" && (st.rbOpen || st.tfOpen)) { st.rbOpen = false; st.tfOpen = false; renderAll(); return; }
-  if (e.key === "Escape" && bssOn() && (st.sx || st.swOpen)) { cardDismiss(); return; }
   if (e.key === "Escape" && (st.edit || st.logOpen || st.confirmNext || st.confirmReset || st.confirmUnload || st.pbOpen || st.cmpOpen || st.swOpen)) { st.edit = null; st.logOpen = false; st.confirmNext = false; st.confirmReset = false; st.confirmUnload = false; st.pbOpen = false; st.cmpOpen = false; st.swOpen = false; renderAll(); }
   else if (e.key === "Escape" && st.ph && st.ph.open) phClose();
 });
@@ -7903,18 +7748,6 @@ document.addEventListener("input", e => {
     if (warn) warn.textContent = swRecWarn(N, st.swRec.val);
     return;
   }
-  /* a card figure's box: kept as typed, with SET, the line of what it does and the line of what needs a look following
-     it in place, so the box keeps its caret */
-  if (e.target.id === "sxin" && st.sx) {
-    const x = parseFloat(e.target.value.replace(",", ".")), k = st.sx.k, q = CX[k].places, N = swIn(), K = bssK(N);
-    st.sx.val = Number.isFinite(x) ? Math.round(x * 10 ** q) / 10 ** q : null;
-    const v = st.sx.val, bad = cxBad(k, v, K), ok = $("#sxok"), o = $("#sx-o"), w = $("#sx-w"), set = $('#sx-ed [data-cmd="sx:set"]');
-    if (ok) ok.textContent = v == null ? "– –" : v.toFixed(q);
-    if (o) o.textContent = cxSays(k, v, N, K).replace(/&nbsp;/g, "\u00a0");
-    if (w) w.textContent = bad && v != null ? bad : cxWarn(k, v, N);
-    if (set) { const why = cxWhy(k) || bad; if (why) { set.setAttribute("aria-disabled", "true"); set.dataset.why = why; } else { set.removeAttribute("aria-disabled"); delete set.dataset.why; } }
-    return;
-  }
   if (e.target.id === "swvin" && st.swVol) {
     const x = parseFloat(e.target.value), ok = $("#swvok");
     st.swVol.val = Number.isFinite(x) ? Math.round(x * 10) / 10 : null;
@@ -7960,9 +7793,6 @@ document.addEventListener("click", e => {
     return;
   }
   const el = e.target.closest("[data-cmd]");
-  /* the strike water card: a tap anywhere outside it closes its editor, or its check, before anything tapped does what
-     it does; MashIn's row, which opens the card's mash water, is the card's own */
-  if (bssOn() && (st.sx || st.swOpen) && !e.target.closest("#sw-card") && !(el && /^(sx|mw):/.test(el.dataset.cmd))) cardDismiss();
   if (!el) {
     if (st.logOpen && !e.target.closest(".log")) { st.logOpen = false; renderAll(); }
     if (st.spdOpen && !e.target.closest("#spd-box")) spdClose();
@@ -8111,7 +7941,7 @@ function load(name) {
   /* a moment can open an editor (open) and borrow another moment's graph history (base) */
   const open = st.open, base = st.base || key;
   delete st.open; delete st.base;
-  Object.assign(st, {scene: key, pend: {}, notes: {}, edit: null, confirmNext: false, confirmReset: false, confirmUnload: false, confirmLoad: null, logOpen: false, pbOpen: false, cmpOpen: false, swOpen: false, swVol: null, swGrain: null, swRec: null, sx: null, bsOpen: false, bs: null, mwOpen: false, spdOpen: false, spdPend: null, svAsk: false, svPend: {}, svIn: {}}, open);
+  Object.assign(st, {scene: key, pend: {}, notes: {}, edit: null, confirmNext: false, confirmReset: false, confirmUnload: false, confirmLoad: null, logOpen: false, pbOpen: false, cmpOpen: false, swOpen: false, swVol: null, swGrain: null, swRec: null, bsOpen: false, bs: null, mwOpen: false, spdOpen: false, spdPend: null, svAsk: false, svPend: {}, svIn: {}}, open);
   /* with the levels, the kettles' Hardware page figures are the mockup's examples (LV_HW) under any the moment gives */
   if (lvMode()) st.vessels = Object.fromEntries(Object.keys(LV_HW).map(v => [v, Object.assign({}, LV_HW[v], (st.vessels || {})[v])]));
   /* BrewScribe as the moment has it, and Brew Day's copy of its answer (phLoad) */
@@ -8149,8 +7979,6 @@ function load(name) {
   if (st.bsAt) { const o = st.bsAt; delete st.bsAt; bsOpen(o); }
   /* a moment can show FORECAST's details scrolled to a part of them (swAt) */
   if (st.swAt) { const at = st.swAt; delete st.swAt; requestAnimationFrame(() => { const el = $(at); if (el) el.scrollIntoView({block: "center"}); }); }
-  /* a card figure's editor a moment opens is in view, as a tap opens it */
-  if (st.sx) requestAnimationFrame(() => $("#sx-ed")?.scrollIntoView({block: "nearest"}));
   /* a moment can open the pH box, as RECORD pH does (phAt: what it opens it with), put focus on LOG, as SAVE does once
      it is done (phLog), or on RECORD, as a SAVE that leaves the reminder up does (phRec), and have the reminder
      answered on another screen some real milliseconds on (phElse) */

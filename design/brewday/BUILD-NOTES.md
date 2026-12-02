@@ -7727,6 +7727,9 @@ post73 builds it; with it the forecast waits for more HLT water.
 
 ## The strike water card: ready to build, for the simulators first (25 Nov)
 
+Replaced on 2 Dec by "The strike water with the recipe's strike, no card" below: the card is taken out. What follows
+is the card as it was drawn and built.
+
 Built as drawn for the simulators only; the brewer tries it there before it goes to the rig. `STRIKE-CARD.md` has the
 design, its words, the review's findings and where each went, and what each part needs; the mockup has it behind
 `?strike=bs` and in the `#card-…` moments. It answers "give me the option to set the mash water too" and "I need to be
@@ -7844,6 +7847,9 @@ into a column, °F inside its box), plus the existing suites.
 
 ## The card's sparge water less the HLT's least water, and CHECK at 2 °F: ready to build (1 Dec)
 
+Replaced on 2 Dec by "The strike water with the recipe's strike, no card" below, which has no sparge figure on Brew Day.
+CraftBeerPi's `inputs.sparge` stays for the recipe editor; the 2 °F threshold stands.
+
 1. **HLT WATER's tag is the sparge water the HLT can give**: its water less the mash water and less the water it must
    keep (3.0 gal, the Hardware page's least water). v5's 15.0 gal reads "sparge 3.7 gal"; below 0 it reads "no sparge" in
    Note Amber, never a negative figure, at the same moment the tag turned amber before, with the card's line saying why
@@ -7907,6 +7913,9 @@ TO before the move and none after, BrewStart's box with no grain question), the 
 
 ## The grain line: the check's row about the grain, ready to build (2 Dec)
 
+Replaced the same day by "The strike water with the recipe's strike, no card" below: the line's words stand (with
+grain temperatures to the whole degree), but it goes under BrewStart's row, and only when it has something to say.
+
 The brewer, shown CHECK as one sentence: "simplify the strike water to say something more like - adjust strike
 temperature for colder/warmer grain than recipe". Shown this: "Yes, build it". It is the mockup's card now, in every
 `#card-…` moment and with `?strike=bs`; the review flag `?chk=grain` is gone (an address with it shows the same card).
@@ -7956,6 +7965,82 @@ Checked: `grainline_presses` 24 (every line, ADJUST by pointer and by Enter, LOG
 brewer's own strike too hot, after the move, the old flag ignored, and the row at eight sizes from 1920 × 1080 to
 360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 (with the GRAIN words, the hot
 garage and ADJUSTED), `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
+
+## The strike water with the recipe's strike, no card: ready to build (2 Dec)
+
+The brewer, on the strike figures typed on the card: "the main point is that I don't know where those manually entered
+strike temperatures came from - or what triggered me to want to change them", and on the recipe pages: "Should
+generalize to "recipe" instead of "beersmith"". Shown the whole strike flow simplified, from a sketch: "strike changes
+look good", "Yes, draw and build it". `STRIKE-CARD.md` has the design and its words; the mockup has it behind
+`?strike=bs` and in the `#card-…` moments. It replaces the card (25 Nov), its sparge tag (1 Dec) and the grain line's
+place on the card (2 Dec), which aren't to be built where they aren't yet.
+
+**What to build, against post85's card:**
+
+1. **The card goes**, entirely: its three figures and their editors (−1 −.1 +.1 +1, SET, the back-to buttons), the
+   tags, the warning lines, the sparge tag, CHECK's box, and the card's frame; with them its tap-outside, Escape, Enter
+   and typing handlers. Nothing takes its place above the step list (`swBoxHTML` gives nothing with the recipe's
+   strike).
+2. **The grain line under BrewStart's row** (`grainLineHTML`; under the strike water step's row where there is no
+   BrewStart, MashIn's where there is neither), in the same list item as the row, after it. Only before the water
+   moves (`swPhase` "plan" or "heat"), and only when there is something to say:
+   - within 2 °F of the rest, and while CraftBeerPi works its check out: nothing;
+   - more than 2 °F off, in Note Amber, `.cchk.off`: "GRAIN 40 °F, colder than the recipe's 65 °F." (or "warmer
+     than"; "… than the strike allows for." where the strike isn't the recipe's, as the grain line's point 1 said);
+     grain temperatures to the whole degree (`gDeg`). Under it, across the column, **ADJUST STRIKE TO 137.4 °F**
+     (`.cuse`, Selection Blue, 48 px), "ADJUSTING…" while it is sent, labelled "Adjust the strike to 137.4 °F for 40 °F
+     grain". Greyed while the HLT holds water hotter than the figure, its tap saying "The water is already at 134.6 °F,
+     and the HLT can't cool it.";
+   - quiet, `.cchk.quiet`, the first thing missing only (`grainNeeds`, strike first): "Needs the strike: set it on Brew
+     Steps.", "Needs the HLT water: …", "Needs more HLT water: …", "Needs the mash water: …", "Needs the grain weight:
+     …", "Needs MashIn's temperature: …", "Needs the mash tun's control interval at 2 or 5 s: set it on the Hardware
+     page.", and for the probe "No reading from the boil kettle's probe, so no grain check." or "The boil kettle's probe
+     reads 150.0 °F, not a garage's temperature, so no grain check."; a failed check "No grain check for these
+     figures: LOG says why.".
+   GRAIN, small, starts each line. The line is `.sline` (grid, 6 px gap, 8 px over it), not live: it comes and goes
+   with the figures, never with a press.
+3. **ADJUST STRIKE TO** sends what USE sent (`sx:use` before; `strk:adjust` in the mockup): the strike to the check's
+   figure. LOG: "Strike adjusted to 137.4 °F for 40 °F grain, was 134.6 °F". Then the line goes, and focus goes to
+   BrewStart's row. The figure, as the grain line's point 3 said, is the recipe's own strike sum with the probe's grain
+   (the core's: about 137.6 °F where the mockup says 137.4).
+4. **BrewStart's row** is as before: "134.6 °F · ready by 7:00 AM Sat · 15 gal". After ADJUST, "137.4 °F adjusted · …"
+   (`strikeAdjusted`), its label "…, 137.4 °F, adjusted for the grain, …".
+5. **MashIn's row** is a plain row with the recipe's strike, not a button (`mwOpens` is false): "132.5 °F, then malt ·
+   8.26 gal" (`mwSays`: the figure alone; nothing where there is none). No "mash water", no ratio, no "change"; the
+   mash water box isn't reached from Brew Day. It follows ADJUST: "135.2 °F, then malt". Two lines of its own:
+   - while the malt is asked for with the pump stopped, its note "The Mash Tun's 136 °F is coil water, not the mash."
+     (`coilNote`, the card's coil line before), shown beside the title bar's question, not stepping aside as the
+     step's own question does;
+   - a pre-heat stuck short (the strike state's `stall`), under the row like the grain line, in Note Amber: "Stuck
+     0.4 °F short of 132.5 °F for 10 min.", with **ADD THE MALT NOW** under it, small "at 132.1 °F" (`stallLineHTML`).
+     It replaces "lower the strike", which has nothing behind it now. NEXT STEP isn't offered: MashIn's NextStep ends
+     the step without asking for the malt or stopping the pump.
+6. **ADD THE MALT NOW** needs one core command: end MashIn's pre-heat where the water is (`MashInStep.set_preheat(None)`,
+   which already exists for a strike changed after the move). Its target goes to the rest; the water is over it, so
+   `_water_ready` passes on the next reading and MashIn stops the pump and asks for the malt as it would have at its
+   figure. Refused once the malt is asked for. LOG: "MashIn: pre-heat ended at 132.1 °F, 0.4 °F short", then the
+   malt question's own line.
+7. **BrewStart's box**: its water line "The HLT's 6500 W element heats 15 gal to 134.6 °F, the recipe's strike." (after
+   ADJUST "… to 137.4 °F, adjusted for 40 °F grain."), nothing after it; with no water figure, "How much water isn't
+   known yet: give it with ALL SETTINGS before you START." No "22 gal is more than the HLT holds" there: the liquid
+   level warnings, while WATER_LEVEL_WARNINGS is Yes, are said where the HLT water is set, on Brew Steps.
+8. **"Recipe", not "BeerSmith",** in everything Brew Day says about the strike.
+
+**For the identity test:** the `#card-…` moments, without `#card-low`, `#card-water`, `#card-yours`, `#card-yours-edit`,
+`#card-strike`, `#card-mine`, `#card-mine-edit` and `#card-hlt`, which are gone. Compare the words and layout, not
+ADJUST's figures.
+
+Mockup: `grainCheck`, `grainNeeds`, `gDeg`, `grainLineHTML`, `grainLineAt`, `strikeAdjusted`, `strikeAdjust`,
+`stallLineHTML`, `stallMalt`, `coilNote`, `strikeCmd`, `strikeWhy` (replacing `cardHTML`, `cxTile`, `cxEdHTML`,
+`cxNow`, `cxSays`, `cxWarn`, `cxBad`, `cxHltWarn`, `cardWarns`, `cardCoil`, `cardCheck`, `cardNeeds`, `cardGrainRow`,
+`cxOpen`, `cxClose`, `cardDismiss`, `cxCmd`, `cxSend`, `CX`, `BSS_TAG`); `stepHTML`, `bsRowHTML`, `mwSays`, `bsWater`;
+`.sline`, `.cchk`, `.cuse` in `brew-day.css` (the card's `.swcard`, `.cfig`, `.cxed` and the rest gone).
+
+Checked: `strike_presses` 79 at 1920 × 950 and 390 × 844 (every line and its colour, ADJUST by pointer and by Enter and
+greyed while the HLT can't cool, LOG, the rows after it, the probe moving on, a strike from Brew Steps, every "Needs"
+line, after the move, the stall and ADD THE MALT NOW, the coil note beside the question, BrewStart's box's words, no
+"BeerSmith" anywhere he reads, the old box unchanged, and at eight sizes from 1920 × 1080 to 360 × 740 every line whole
+in the column with its button 48 px), and every other suite.
 
 ## The mockup's wort pump asked for, as built (web UI post84, 2 Dec)
 
