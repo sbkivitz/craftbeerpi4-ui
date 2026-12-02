@@ -7957,46 +7957,29 @@ brewer's own strike too hot, after the move, the old flag ignored, and the row a
 360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 (with the GRAIN words, the hot
 garage and ADJUSTED), `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
 
-## The rate of change on each faceplate: an arrow beside PV, drawn for the brewer's review (2 Dec)
+## The mockup's wort pump asked for, as built (web UI post84, 2 Dec)
 
-Not to be built until the brewer has approved it; the mockup has it behind `?rate=new`. He asked for "a small tasteful
-representation of the derivative of the temperature over time to show the rate of change". Shown the first drawing (a
-RATE line under SV with an arrow and "2.3 °F/min"), he said: "As-is, I think the RATE addition is intrusive and adds
-clutter. A simple color or magnitude coded arrow would be better". So the RATE line, its label and its figure are gone.
+The mockup now does what the built demo does since post84 (core post94: no pump starts by itself). Nothing new to
+build:
+- the mash tun's AUTO no longer starts the wort pump. It asks, as CraftBeerPi does: titled with the running step's
+  name ("Wort pump" with none), "Start the wort pump to recirculate.", with START PUMP (`wortAsk`). A mash step that
+  starts while AUTO is already on asks too (`stepTarget`);
+- nothing heats through the coil until the pump runs (`hermsHeat`: the HLT element on at 62 % only with a target and
+  the pump running);
+- START PUMP (`b:pump`) answers it: LOG "MashIn answered: Start pump", the pump on, the HERMS heating. The pump's own
+  button stays locked by the mash tun's AUTO, as built;
+- MANUAL, ALL OFF and the dough-in's pump stop take it down, "no longer needed" (`wortAskGone`);
+- behind another prompt it waits its turn and comes up once the title bar is free (the 1 s tick).
 
-1. **Where:** one arrow beside PV's figure, under its raised °F, centred on it: from just under the °F towards the
-   number's baseline (`.face .pv .u` holds it, `position: absolute`). It is laid over the faceplate, so nothing moves:
-   every faceplate, readout, graph and button sits where it does without the flag, at every size. 0.84 of the °F's size: 31 px at
-   1920 × 1080, 22 at 1440 × 900, 14 at 1180 × 860, 18 on a 390 px phone. It never reaches the digits, OUT and MODE, or
-   the readout under PV.
-2. **Its tilt says how fast**, shape first, so colour is never the only cue:
-   - no arrow at all while steady, under 0.2 °F/min;
-   - slanted (45°), 0.2 to 1 °F/min;
-   - straight up or down, over 1 °F/min.
-   A level changes only once the rate is clearly past its threshold: steady below 0.15 and moving from 0.25; slanted
-   below 0.9 and straight from 1.1. So a rate sitting on a threshold, or probe noise, never makes it flicker. With a °C
-   brewery the thresholds are 5/9 of these.
-3. **Its colour says which way:** rising `#ffad7a`, a light tint of the heat orange (the OUT bar, HEATING); falling
-   `#86cdf2`, a light tint of the liquor blue. Both are lighter and softer than the red PV, so they don't fight it,
-   and orange against blue still tells apart for red-green colour blindness. 11.1:1 and 11.6:1 on the faceplate's
-   black.
-4. **The rate:** °F a minute, from a straight line fitted (least squares) through the readings of the last 2 minutes by
-   CraftBeerPi's clock: one noisy reading moves it little. At least 4 readings over 60 s or more; on a fast simulator,
-   where 2 minutes hold fewer, the last 4 readings within its last 10 minutes.
-5. **No arrow** while there's no reading, the connection is lost (the faceplate's stale look), or too few readings yet.
-6. **A screen reader** hears it with PV: "170.8 °F, rising fast", "158.1 °F, falling slowly".
+Checked: `wortask_presses` 15, and every suite (`bs_presses`' SKIP TO MASHIN now expects the question on top of LOG).
 
-Mockup: `RATE`, `rateOf`, `rateLvl`, `rateHTML`, `rateTick` (called with each row of readings, `graphTick`), the
-`<span class="rt">` inside PV's `.u` in `plateHTML`; `.face .rt` and `.rta` in `brew-day.css`. Moments, with
-`?rate=new`: `#ss-heat` (HLT steady: no arrow; mash tun cooling 0.5 °F/min: slanted down, blue; boil kettle heating
-2.3 °F/min: straight up, orange), `#card-heat` (the strike water heating 2.2 °F/min) and `#offline`. The mockup adds a
-row of readings every 10 real seconds, 10 clock minutes on a simulator at 60×, so there the arrow soon goes; the screen,
-taking readings as they arrive, shows it at any speed.
+## The rate of change on each faceplate (1 and 2 Dec): withdrawn, not to be built
 
-Checked: `rate_presses` 29 (the levels, tilt, colours and screen-reader words; no arrow when steady, with no rate or no
-connection; noise of ±0.3 °F never an arrow; a rate on a threshold not flickering; nothing without `?rate=new`; and at
-nine sizes from 1920 × 1080 to 360 × 740, in `#ss-heat` and `#card-heat`, the page the same as without the flag and
-the arrows clear of everything).
+The brewer asked for "a small tasteful representation of the derivative of the temperature over time to show the rate
+of change". Two drawings followed behind `?rate=new`: a RATE line under SV ("↑ 2.3 °F/min"), which he found "intrusive
+and adds clutter", then a single arrow beside PV. He then dropped the sign altogether, arrow and figure: unneeded noise
+on the screen. The mockup's rate code, its styles and its moments are gone; the faceplates are as before. Nothing to
+build.
 
 ## Open questions about the drawing
 

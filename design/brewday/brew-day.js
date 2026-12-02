@@ -2227,59 +2227,6 @@ function hermsRowHTML() {
   const why = st.link === "lost" ? PAUSED : `The mash tun's AUTO runs this vessel for the HERMS: it switches the HLT element and sets this target up to the mash tun's target plus ${HERMS_DELTA} °F. Switch the mash tun to MANUAL to take the HLT over.`;
   return `<div class="moderow"><button type="button" class="tgtbtn herms" data-cmd="noop" aria-disabled="true" data-why="${esc(why)}"><span class="lb">HERMS</span><small>run by the mash tun · switch it to MANUAL to take over</small></button></div>`;
 }
-/* ---------- the rate of change on each faceplate (?rate=new, drawn for the brewer's review) ----------
-   One arrow beside PV, under its raised °F, with no label and no figure: it sits over the faceplate's layout, so
-   nothing moves and the faceplate keeps its height. Its tilt says how fast: slanted from 0.2 to 1 °F/min, straight up
-   or down over 1 °F/min; steady (under 0.2 °F/min) there is no arrow at all. A level changes only once the rate is
-   clearly past its threshold (steady below 0.15, moving from 0.25; slanted below 0.9, straight from 1.1), so it never
-   flickers. Its colour says which way, as a second cue to the shape: a light tint of the heat orange rising, of the
-   liquor blue falling, both lighter and softer than the red PV beside them. No arrow while there's no reading, the
-   connection is lost, or too few readings yet. A screen reader hears it with PV: "rising slowly", "falling fast" */
-const RATE = (v => v === "new" ? "new" : "")(new URLSearchParams(location.search).get("rate"));
-const RATE_STEADY = [0.15, 0.25], RATE_FAST = [0.9, 1.1], RATE_ROT = {"-2": 90, "-1": 45, "0": 0, "1": -45, "2": -90};
-/* °F a minute: a straight line fitted (least squares) through the readings of the last 2 minutes by CraftBeerPi's
-   clock, so one noisy reading moves it little; at least 4 readings over 60 s or more. On a fast simulator, where 2
-   minutes hold fewer, the last 4 readings within its last 10 minutes */
-function rateOf(v) {
-  if (!st.hist || st.link === "lost" || st.v[v].pv == null) return null;
-  const all = st.hist.v[v].filter(p => p[1] != null && p[0] <= st.t);
-  let rows = all.filter(p => p[0] >= st.t - 120);
-  if (rows.length < 4) rows = all.slice(-4).filter(p => p[0] >= st.t - 600);
-  if (rows.length < 4 || rows[rows.length - 1][0] - rows[0][0] < 60) return null;
-  const n = rows.length, mt = rows.reduce((a, p) => a + p[0], 0) / n, my = rows.reduce((a, p) => a + p[1], 0) / n;
-  let sxy = 0, sxx = 0;
-  rows.forEach(p => { sxy += (p[0] - mt) * (p[1] - my); sxx += (p[0] - mt) ** 2; });
-  return sxx ? sxy / sxx * 60 : null;
-}
-/* the arrow's level: 0 steady, ±1 slanted, ±2 straight, from the level before (st.rateLv) */
-function rateLvl(v, r) {
-  st.rateLv = st.rateLv || {};
-  const a = Math.abs(r), was = Math.abs(st.rateLv[v] || 0);
-  const m = was === 0 ? (a >= RATE_FAST[1] ? 2 : a >= RATE_STEADY[1] ? 1 : 0)
-    : was === 1 ? (a < RATE_STEADY[0] ? 0 : a >= RATE_FAST[1] ? 2 : 1)
-    : (a < RATE_STEADY[0] ? 0 : a < RATE_FAST[0] ? 1 : 2);
-  return (st.rateLv[v] = m === 0 ? 0 : Math.sign(r) * m);
-}
-const rateAttr = v => { const r = rateOf(v); return ` data-l="${r == null ? "none" : rateLvl(v, r)}"`; };
-function rateHTML(v) {
-  const r = rateOf(v);
-  if (r == null) return "";
-  const lv = (st.rateLv || {})[v] ?? rateLvl(v, r);
-  if (lv === 0) return "";
-  return `<svg class="rta" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate(${RATE_ROT[lv]}deg)"><path d="M1.6 6h8.2M6.4 2.6 9.8 6 6.4 9.4"/></svg>`
-    + `<span class="sr">, ${lv > 0 ? "rising" : "falling"} ${Math.abs(lv) === 2 ? "fast" : "slowly"}</span>`;
-}
-/* the rates follow the readings: drawn again as each row of readings comes (graphTick) */
-function rateTick() {
-  if (!RATE) return;
-  ["hlt", "mt", "bk"].forEach(v => {
-    const el = document.getElementById(`rt-${v}`);
-    if (!el) return;
-    const l = rateAttr(v).match(/"(.*)"/)[1], h = rateHTML(v);
-    if (el.dataset.l !== l) el.dataset.l = l;
-    if (el.innerHTML !== h) el.innerHTML = h;
-  });
-}
 /* the faceplate's second readout: the SV, or in the boil kettle's redesigns what its AUTO works to, named */
 function svCell(v) {
   const V = st.v[v], u = s => `<span class="u">${s}</span>`;
@@ -2310,7 +2257,7 @@ function plateHTML(v) {
   return `<section class="plate" id="pl-${v}" aria-labelledby="h-${v}">
     ${v === "bk" && BK === "power" ? `<div class="phead"><h2 id="h-${v}">${VNAME[v]}</h2>${bkHoldT() == null ? keepHTML() : ""}</div>` : `<h2 id="h-${v}">${VNAME[v]}</h2>`}
     <div class="face${st.link === "lost" ? " stale" : ""}">
-      <dl class="pvsv"><dt>PV</dt><dd class="pv">${f1(V.pv)}<span class="u">°F${RATE ? `<span class="rt" id="rt-${v}"${rateAttr(v)}>${rateHTML(v)}</span>` : ""}</span></dd>
+      <dl class="pvsv"><dt>PV</dt><dd class="pv">${f1(V.pv)}<span class="u">°F</span></dd>
       <dt>${svT}</dt><dd class="sv">${svV}</dd></dl>
       ${LAYOUT === "b" ? auxHTML(v) : ""}
       ${GRAPHS ? graphHTML(v, "f") : ""}
@@ -4158,7 +4105,7 @@ function swMovedIn(s) {
   if (T == null) return;
   st.v.mt.pv = +T.toFixed(1);
   if (st.v.mt.pv < s.temp - 0.5) { r.wait = true; return; }
-  r.wait = WFY; setActor("wortPump", false);
+  r.wait = WFY; setActor("wortPump", false); wortAskGone("no longer needed"); hermsHeat();
   soon(() => { st.v.mt.pv = +(st.v.hlt.pv - 0.1).toFixed(1); st.banner = {tone: "prompt", title: s.n, text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: Target temperature reached. Please add malt.`, "waiting for you", "wait"); });
 }
 /* ---------- BrewStart's box ----------
@@ -5587,10 +5534,47 @@ function cmdAct(id) {
   send("a:" + id, want ? "on" : "off", actLabel(id, want), () => {
     setActor(id, want);
     if (st.banner && st.banner.cmd === "act:" + id) st.banner = null;
+    /* his own press of the wort pump answers CraftBeerPi's question for it, and the mash tun's HERMS heats through the
+       coil only while it runs */
+    if (id === "wortPump") { if (want) wortAskGone("answered"); if (st.v.mt.mode === "auto") hermsHeat(); }
   }, !want && ACT[id].override ? "its override switch can still run it" : "");
 }
+/* PID_HERMS on the mash tun heats through the coil only with a target and the wort pump running: the HLT's element, as
+   the mash tun's AUTO asks the HLT for heat */
+function hermsHeat() {
+  const a = st.a, on = st.v.mt.mode === "auto" && st.v.mt.sv != null && a.wortPump.on;
+  a.hltEl.on = on; a.hltEl.pct = on ? 62 : 0;
+}
+/* no pump starts by itself (CraftBeerPi 4.7.7.post94): the mash tun's AUTO wants the wort pump, as it goes on and as each
+   step on the mash tun starts, and unless it runs CraftBeerPi asks for it, titled with the running step's name ("Wort
+   pump" with none), in its words, with its button START PUMP. Nothing heats through the coil until it runs. The mockup
+   shows one prompt at a time, so behind another it waits its turn (the 1 s tick) */
+const WORT_ASK = "Start the wort pump to recirculate.";
+function wortAsk() {
+  st.wortWant = false;
+  if (st.a.wortPump.on || st.v.mt.mode !== "auto" || (st.banner && st.banner.pump)) return;
+  if (st.banner) { st.wortWant = true; return; }
+  const r = st.recipe, title = r && r.state === "running" ? RECIPE.steps[r.cur].n : "Wort pump";
+  const q = st.banner = {tone: "prompt", title, text: WORT_ASK, act: "START PUMP", cmd: "b:pump", pump: true};
+  /* its line after the command's own, as CraftBeerPi's words come; taken down in the same moment (the pump stopped for
+     the dough-in) it has none, and put aside by another question it waits its turn */
+  soon(() => {
+    if (st.banner === q) logEvent(`${title}: ${WORT_ASK}`, "waiting for you", "wait");
+    else if (!q.gone) st.wortWant = true;
+  });
+}
+/* the wort pump's question gone: answered (START PUMP, or his own press of the pump), or no longer needed (the mash
+   tun's AUTO off, or the pump stopped for the dough-in) */
+function wortAskGone(res) {
+  st.wortWant = false;
+  const q = st.banner && st.banner.pump ? st.banner : null;
+  if (!q) return;
+  q.gone = true;
+  st.banner = null;
+  questionGone(q.title, res);
+}
 /* switching a kettle's logic off also switches its actors off (PID_HERMS on_stop: heater and pump). AUTO with no target
-   (unset, 0 or below) runs but holds nothing: PID_HERMS still runs its pump, but asks the HLT for nothing, and PIDBoil
+   (unset, 0 or below) runs but holds nothing: PID_HERMS still wants its pump, but asks the HLT for nothing, and PIDBoil
    leaves the element off. The mockup doesn't invent a target for it; CraftBeerPi warns after 5 s (the 1 s tick). */
 function setMode(v, m) {
   const V = st.v[v], a = st.a;
@@ -5599,9 +5583,8 @@ function setMode(v, m) {
   if (m === "manual" && st.banner && st.banner.notgt === v) st.banner = null;
   if (m === "manual") questionGone(`No target for the ${KNAME[v]}`, "no longer needed");
   if (v === "mt") {
-    if (m === "auto" && V.sv == null) { st.v.hlt.mode = "manual"; st.v.hlt.sv = null; a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = true; }
-    else if (m === "auto") { st.v.hlt.mode = "manual"; st.v.hlt.sv = +(V.sv + HERMS_DELTA).toFixed(1); a.hltEl.on = true; a.hltEl.pct = 62; a.wortPump.on = true; }
-    else { a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = false; st.v.hlt.sv = st.v.hlt.own; }
+    if (m === "auto") { st.v.hlt.mode = "manual"; st.v.hlt.sv = V.sv == null ? null : +(V.sv + HERMS_DELTA).toFixed(1); hermsHeat(); wortAsk(); }
+    else { a.hltEl.on = false; a.hltEl.pct = 0; a.wortPump.on = false; st.v.hlt.sv = st.v.hlt.own; wortAskGone("no longer needed"); }
   } else if (v === "hlt") {
     if (m === "auto" && V.sv == null) V.sv = V.own;
     a.hltEl.on = m === "auto" && V.sv != null; a.hltEl.pct = a.hltEl.on ? (V.sv - V.pv > 2 ? 100 : 40) : 0;
@@ -5793,7 +5776,7 @@ function stepTarget(s) {
   const pw = s.k === "bk" && BK === "power", was = pw && bkHolding();
   st.v[s.k].sv = pw && s.boil ? boilFrom() : s.temp;
   if (st.v[s.k].mode !== "auto") setMode(s.k, "auto");
-  else if (s.k === "mt") st.v.hlt.sv = +(s.temp + HERMS_DELTA).toFixed(1);
+  else if (s.k === "mt") { st.v.hlt.sv = +(s.temp + HERMS_DELTA).toFixed(1); hermsHeat(); wortAsk(); }
   else if (pw) bkRetarget(was);
 }
 function stepStart(i) {
@@ -6006,6 +5989,13 @@ function cmdBanner(x) {
   /* the reminder to turn a hand-set mister off, once the boil kettle has cooled below the cut-off: answered, the drawing
      shows it closed */
   else if (x === "lidoff") send("b", "x", `${OFF_Q.title} answered: Done`, () => { questionGone(OFF_Q.title); st.banner = null; st.offWait = false; st.ssOff = true; });
+  /* START PUMP on CraftBeerPi's question for the wort pump: the pump runs, and the mash tun's HERMS heats through the
+     coil */
+  else if (x === "pump") {
+    const q = st.banner;
+    if (!q || !q.pump) return renderAll();
+    send("b", "x", `${q.title} answered: Start pump`, () => { wortAskGone("answered"); setActor("wortPump", true); if (st.v.mt.mode === "auto") hermsHeat(); });
+  }
   else if (x === "done") {
     const s = RECIPE.steps[st.recipe.cur];
     /* a question waiting behind this one (the turn-off reminder, after the boil) comes up once it is answered */
@@ -7995,7 +7985,7 @@ function tick() {
   /* BrewStart's box follows CraftBeerPi's clock: how long until its time, and whether it has passed */
   if (st.bsOpen) bsPatch(true);
   /* the graphs get a row every 10 real seconds, at any speed, as the readings reach the live screen */
-  if (GRAPHS && st.t % (10 * SC()) === 0) { graphTick(); rateTick(); }
+  if (GRAPHS && st.t % (10 * SC()) === 0) graphTick();
   if (st.link === "lost") {
     /* how long since the last reading is the screen's own wait, so it counts real seconds */
     if (st.t % SC() === 0) st.age++;
@@ -8032,6 +8022,11 @@ function tick() {
     say(`No target for the ${KNAME[v]}. ${st.banner.text}`, true);
     renderAll();
   });
+  /* the wort pump's question, its turn come once the title bar is free */
+  if (st.wortWant && !st.banner) {
+    wortAsk();
+    if (st.banner && st.banner.pump) { say(`${st.banner.title}. ${WORT_ASK}`, true); renderAll(); }
+  }
   /* the new boil kettle: CraftBeerPi's warning after 2 brewing minutes paused, once per pause. Behind another
      prompt it waits its turn, as the no-target warning does */
   const pe = st.a.bkEl;
