@@ -969,7 +969,7 @@ const SCENES = {
      #card-plan the night before; #card-low with 10 gal of HLT water, under its minimum once the 8.26 gal of mash water
      has gone; #card-water its MASH WATER opened, 7.00 typed; #card-yours 7.00 set, BeerSmith's strike then for other
      figures; #card-yours-edit MASH WATER opened again, BEERSMITH'S beside SET; #card-strike STRIKE opened, 136.0 typed;
-     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold the grain given as 45 °F, the
+     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold the grain given as 40 °F, the
      check offering USE; #card-used USE pressed; #card-check CHECK opened; #card-check-grain its GRAIN TEMP opened;
      #card-hlt HLT WATER opened, 10.0 typed; #card-novol by hand, no HLT water given; #card-nobs a recipe without
      BeerSmith's figures; #card-working the check being worked out; #card-heat BrewStart heating; #card-move the water
@@ -983,7 +983,7 @@ const SCENES = {
   "card-strike": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "strike", val: 136}}}),
   "card-mine": () => { const s = SCENES["card-plan"](); s.sw.plan = 136; s.bss = {from: "you"}; s.events.unshift(["21:12:20", "Strike set to 136.0 °F, was 134.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
   "card-mine-edit": () => Object.assign(SCENES["card-mine"](), {open: {sx: {k: "strike", val: 136}}}),
-  "card-cold": () => { const s = SCENES["card-plan"](); s.sw.grain = 45; s.events.unshift(["21:12:20", "Grain temperature set to 45.0 °F, was the probe's 60.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
+  "card-cold": () => { const s = SCENES["card-plan"](); s.sw.grain = 40; s.events.unshift(["21:12:20", "Grain temperature set to 40.0 °F, was the probe's 60.4 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
   "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), u = K.use(swIn().grain); st.events.unshift(["21:12:40", `Strike set to ${u.toFixed(1)} °F, the check's, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
   "card-check": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {swOpen: true}}),
   "card-check-grain": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {swOpen: true, sx: {k: "grain", val: 45}}}),
@@ -3660,13 +3660,13 @@ const head0 = (N, under) => `<div class="swhead">${swWin(N)}${under}</div>`;
    for warming the tun's steel, which the HERMS warms again. The card has one shape in every moment: three figures, each
    a button with where it comes from under it (MASH WATER, STRIKE, HLT WATER). A tap opens that figure's editor under
    them, the other two staying in view. A warning is one short line under them, never a refusal. Then CHECK,
-   CraftBeerPi's forecast, one row, which offers its own strike (USE) only where it expects the mash more than 1 °F off
+   CraftBeerPi's forecast, one row, which offers its own strike (USE) only where it expects the mash more than 2 °F off
    the rest; opened, the figures it works from that the card doesn't show, as the same buttons. The mockup's figures:
    the recipe's BeerSmith numbers (sw.from) in BeerSmith's own heat balance, with the share of the tun's steel
    BeerSmith counted worked out from its figure */
 const STRIKE = (v => v === "bs" ? "bs" : "")(new URLSearchParams(location.search).get("strike"));
 const bssOn = () => !!st && !!st.sw && (STRIKE === "bs" || st.strikeBs === true);
-const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 1;
+const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 2;
 /* the recipe's numbers, from N as swIn gives them: BeerSmith's strike (bs; null without BeerSmith's figures) and the
    rest (R); where the moved water is before the malt for a strike (tmi: never under the rest, at most 27 °F over it,
    never over 179.6 °F); MashIn's pre-heat for a strike (pre), which is that where the steel counted is known and the
@@ -3742,9 +3742,11 @@ function cxNow(k, N, K) {
       back: K.bs != null && N.plan != null && Math.abs(N.plan - K.bs) >= 0.05 ? K.bs : null, backSays: "BEERSMITH'S"};
   }
   if (k === "hlt") {
-    const left = N.vol != null && N.gal != null ? N.vol - N.gal : null;
-    return {v: N.vol, tag: N.vol == null ? "not given" : left == null ? (swSteps().bi >= 0 ? "BREWSTART" : "YOURS") : left < 0 ? "no sparge" : `sparge ${left.toFixed(1)} gal`,
-      say: left == null ? "" : left < 0 ? "no sparge water left" : `sparge water left ${left.toFixed(1)} gal`, amb: left != null && left < swLeast().value - 1e-9};
+    /* the water left in the HLT once the mash water has gone (CraftBeerPi's inputs.left, which the liquid level draws), and
+       the sparge water, that less the water the HLT must keep (inputs.sparge; under 0 there is none) */
+    const left = N.vol != null && N.gal != null ? N.vol - N.gal : null, sparge = left == null ? null : left - swLeast().value;
+    return {v: N.vol, tag: N.vol == null ? "not given" : sparge == null ? (swSteps().bi >= 0 ? "BREWSTART" : "YOURS") : sparge < -1e-9 ? "no sparge" : `sparge ${Math.max(0, sparge).toFixed(1)} gal`,
+      say: sparge == null ? "" : sparge < -1e-9 ? "no sparge water left" : `sparge water left ${Math.max(0, sparge).toFixed(1)} gal`, amb: sparge != null && sparge < -1e-9};
   }
   if (k === "grain") {
     const typed = N.typed != null, probe = N.roomFrom !== "you", backSays = probe ? "THE PROBE" : "THE ROOM";
@@ -3807,7 +3809,7 @@ function cardCoil(N, K) {
 }
 /* CraftBeerPi's check: where it expects the mash to land with the strike in use and the grain as it is today, against
    the rest. It needs the figures the forecast is worked out from (swIn's misses); it is worked out once they are there,
-   and again as they change (sw.has, sw.work), as USE was. Where it lands more than 1 °F off the rest, before the water
+   and again as they change (sw.has, sw.work), as USE was. Where it lands more than 2 °F off the rest, before the water
    moves, it offers the strike that lands it there (use) */
 function cardCheck(N, K) {
   if (N.miss) return {st: "miss", m: N.miss};
@@ -3879,14 +3881,15 @@ function cxBad(k, v, K) {
    sparge water beside the HLT's; MashIn's pre-heat for the strike; where the mash lands for the grain's figures */
 function cxSays(k, v, N, K) {
   if (v == null) return "";
-  /* where the HLT's warning says what is left there, the line doesn't say it too */
-  const low = (vol, gal) => vol != null && gal != null && vol - gal < swLeast().value - 1e-9;
+  /* where the HLT's warning says what is left there, the line doesn't say it too; the sparge water is what is left less
+     the water the HLT must keep (inputs.sparge) */
+  const least = swLeast().value, low = (vol, gal) => vol != null && gal != null && vol - gal < least - 1e-9;
   if (k === "water") {
     const q = swRatioOf(N.R, v);
-    const parts = [N.vol != null && !low(N.vol, v) ? `sparge left ${(N.vol - v).toFixed(2)} gal` : "", q != null ? ratioText(q, "F") : ""].filter(Boolean);
+    const parts = [N.vol != null && !low(N.vol, v) ? `sparge left ${(N.vol - v - least).toFixed(2)} gal` : "", q != null ? ratioText(q, "F") : ""].filter(Boolean);
     return parts.length ? parts.join(" · ").replace(/^./, c => c.toUpperCase()) : "";
   }
-  if (k === "hlt") return N.gal == null || low(v, N.gal) ? "" : `Mash ${N.gal.toFixed(2)} gal · sparge left ${(v - N.gal).toFixed(2)} gal`;
+  if (k === "hlt") return N.gal == null || low(v, N.gal) ? "" : `Mash ${N.gal.toFixed(2)} gal · sparge left ${(v - N.gal - least).toFixed(2)} gal`;
   if (k === "strike") { const t = K.pre(v); return t == null ? "" : t > K.R + 0.05 ? `MashIn heats to ${t.toFixed(1)} °F before the malt.` : `MashIn heats to the ${+K.R.toFixed(1)} °F rest.`; }
   if (k === "grain") { const L = K.land(N.plan, v); return L == null ? "" : `The mash lands ${L.toFixed(1)} °F.`; }
   if (k === "weight") { const L = bssK(Object.assign({}, N, {R: Object.assign({}, N.R, {grain: v})})).land(N.plan, N.grain); return L == null ? "" : `The mash lands ${L.toFixed(1)} °F.`; }

@@ -22,7 +22,8 @@ The `#card-…` moments, on a monitor and a phone.
 
 **Three figures, each a button**, in one row: MASH WATER, STRIKE and HLT WATER. Each shows its name, the figure in
 large, and under it where it comes from: BEERSMITH, YOURS, CHECK (USE wrote it) or REST (a recipe without BeerSmith's
-figures). HLT WATER shows the sparge water it leaves instead ("sparge 6.7 gal"). A tag that needs a look is Note Amber:
+figures). HLT WATER shows the sparge water it leaves instead ("sparge 3.7 gal": the HLT water less the mash water and the 3.0
+gal the HLT keeps, CraftBeerPi's `inputs.sparge`; "no sparge" below 0). A tag that needs a look is Note Amber:
 BeerSmith's strike in use after the mash water or grain weight changed, and an HLT left under its minimum.
 
 **A tap opens that figure's editor**, right under the row. The button stays lit in Selection Blue with ✕ in its corner,
@@ -41,8 +42,9 @@ and the editor is framed in the same blue, joined to it. The other two figures s
 for 8.26 gal." While a figure's editor is open, the editor says it instead.
 
 **CHECK, one row under them**: CraftBeerPi's forecast, as an optional check.
-- "CHECK / mash 125.6 °F · rest 126 °F", quiet where it agrees within 1 °F.
-- Where it doesn't, the words are Note Amber and **USE 136.8 °F** sits beside it, or under it where there's no room.
+- "CHECK / mash 125.6 °F · rest 126 °F", quiet where it agrees within 2 °F (1 °F until 1 Dec, when it spoke up
+  on a good recipe).
+- Where it doesn't, the words are Note Amber and **USE 137.4 °F** sits beside it, or under it where there's no room.
   USE sets the strike that lands the mash on the rest, tagged CHECK.
 - Where it can't check, it says what it needs in a few words ("needs the HLT water"), in the order it needs them: the
   strike first, then the HLT water and the recipe's figures. Where that's one of the three figures, its tap opens that
@@ -106,27 +108,27 @@ strike water card, before you START." ADD BREWSTART on Brew Day fills BeerSmith'
 Everything the card can say: 54 pieces, 249 words (the review counted 1,303 today, and 431 in its rewrites).
 
 - **Buttons:** MASH WATER, STRIKE, HLT WATER, GRAIN TEMP, GRAIN WEIGHT, ROOM. Tags: BEERSMITH, YOURS, CHECK, REST,
-  BREWSTART, PROBE, TYPED (the grain), MASHIN, "not given", "sparge 6.7 gal", "no sparge".
+  BREWSTART, PROBE, TYPED (the grain), MASHIN, "not given", "sparge 3.7 gal", "no sparge".
 - **BrewStart's box and row:** GRAIN TEMPERATURE, "Asked each brew. CHECK uses it.", THE PROBE "the boil kettle's,
   60.4 °F", TYPED "give a figure", −1 and +1; "35–120 °F only.", "Type the grain temperature."; the row's "grain
   temp?".
 - **CHECK:** "mash 125.6 °F · rest 126 °F", "working it out", "working it out again", "failed: see LOG", "needs the
   strike", "needs the grain temp", "needs the HLT water", "needs more HLT water", "needs the mash water", "needs the grain weight", "needs the room temperature", "grain at 150.0 °F can't be
-  right", "needs a 2 or 5 s control interval", "MashIn has no temperature". USE 136.8 °F. ▾ and CLOSE ✕.
+  right", "needs a 2 or 5 s control interval", "MashIn has no temperature". USE 137.4 °F. ▾ and CLOSE ✕.
 - **Opened CHECK:** "BeerSmith took the grain at 65.0 °F.", "MashIn has no temperature. Set it in Brew Steps.", "Set the
   mash tun's control interval to 2 or 5 s, on the Hardware page.", "No forecast for these figures. LOG says why."
 - **Warnings:** "Leaves 1.7 gal in the HLT, under its 3.0 gal minimum." (CraftBeerPi's words, `hltLowText`), "Less than
   the 8.3 gal of mash water.", "More than the HLT holds (20 gal).", "BeerSmith's 134.6 °F is for 8.26 gal." (or "for
   20.0 lb of grain", or both), "136 °F is coil water, not the mash."
 - **Editor:** SET 7.00 gal, BEERSMITH'S 8.26 gal, THE PROBE 60.4 °F, THE ROOM 66.0 °F. "Sparge left 3.00 gal · 1.25
-  qt/lb" (without the sparge part where a warning says it), "Mash 8.26 gal · sparge left 1.74 gal", "MashIn heats to
+  qt/lb" (without the sparge part where a warning says it), "Mash 8.26 gal · sparge left 3.74 gal" (the sparge water less the HLT's 3.0 gal, as the tag), "MashIn heats to
   133.9 °F before the malt.", "MashIn heats to the 126 °F rest.", "The mash lands 124.1 °F.", "3.9 qt/lb is high (most
   mashes: 0.75–3).", "0.5–100 gal only.", "Type the mash water."
 - **MashIn's row:** "132.5 °F, then malt", "0.4 °F short for 10 min: lower the strike."
 - **LOG:** "Mash water set to 7.00 gal, was 8.26 gal", "Mash water back to BeerSmith's 8.26 gal", "Strike set to 136.0
-  °F, was 134.6 °F" (after the move, "· MashIn heats to 133.9 °F"), "Strike set to 136.8 °F, the check's, was 134.6
+  °F, was 134.6 °F" (after the move, "· MashIn heats to 133.9 °F"), "Strike set to 137.4 °F, the check's, was 134.6
   °F", "Strike back to BeerSmith's 134.6 °F", "HLT water set to 10.0 gal, was 15.0 gal · Campden ¾ tablet", "Grain
-  temperature set to 45.0 °F, was the probe's 60.6 °F", "Grain temperature: the probe's again, 60.4 °F", "Grain weight
+  temperature set to 40.0 °F, was the probe's 60.4 °F", "Grain temperature: the probe's again, 60.4 °F", "Grain weight
   set to 18.0 lb, was 20.0 lb", "Room temperature set to 66.0 °F for this brew". The grain's first answer: "BrewStart:
   grain temperature from the probe", "BrewStart: grain temperature 66.0 °F, typed" (", was the probe" for a change),
   and from CHECK "Grain temperature: the boil kettle's probe, 60.4 °F", "Grain temperature set to 66.0 °F, typed".

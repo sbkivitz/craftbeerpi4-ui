@@ -7839,6 +7839,22 @@ Checked: the flow press by press and the layout of the five moments at 1920 × 1
 1024 × 768, 900 × 900, 701 × 900, 390 × 844 and 360 × 740 (64 checks: no target under 44 px, nothing cut or squeezed
 into a column, °F inside its box), plus the existing suites.
 
+## The card's sparge water less the HLT's least water, and CHECK at 2 °F: ready to build (1 Dec)
+
+1. **HLT WATER's tag is the sparge water the HLT can give**: its water less the mash water and less the water it must
+   keep (3.0 gal, the Hardware page's least water). v5's 15.0 gal reads "sparge 3.7 gal"; below 0 it reads "no sparge" in
+   Note Amber, never a negative figure, at the same moment the tag turned amber before, with the card's line saying why
+   ("Leaves 1.7 gal in the HLT, under its 3.0 gal minimum."). The editors' lines follow it: MASH WATER's "Sparge left
+   0.00 gal · 1.25 qt/lb" for 7.00 gal of 10.0, HLT WATER's "Mash 8.26 gal · sparge left 3.74 gal" for 15.0. The recipe
+   editor says the same ("Sparge water left: … the HLT water less the mash water and the 3.00 gal the HLT keeps"). Draw
+   it from CraftBeerPi's new `inputs.sparge` (`inputs.left` less the least water; negative means none). `inputs.left`
+   stays the water really left in the HLT, as the liquid level draws it. Mockup: `cxNow`'s hlt, `cxSays`.
+2. **CHECK speaks up only for a miss over 2 °F** (`BSS_OFF`, was 1), as being built: under it CHECK is quiet and offers
+   no USE. `#card-cold`'s grain is now 40 °F (mash 123.6 °F, USE 137.4 °F), so it still shows USE; `#card-yours` (1.9 °F
+   off) is quiet now.
+
+Checked: `card_presses` 79 with the new figures.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was
