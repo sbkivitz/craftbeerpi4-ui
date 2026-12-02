@@ -40,12 +40,12 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* on a monitor or laptop only the alarm or prompt gives way to a long message in the title bar (it wraps): ALL OFF keeps
    its shape and the clock its digits. Narrower, both still give way, so the prompt doesn't grow taller still. The
-   clock gives way first, down to SPEED and the time: the date's room goes before anything else does */
+   clock gives way first, down to SIMULATOR and the time: the date's room goes before anything else does */
 @media (min-width:1180px){
 :where(html.bd-page) .alloff{flex:none}
 }
 :where(html.bd-page) .clock{flex:0 100000 auto;min-width:min-content}
-/* the chooser's place: under the title bar at its right; the bar is its anchor only while it is open, so nothing else
+/* the simulator's settings' place: under the title bar at its right; the bar is its anchor only while it is open, so nothing else
    in the bar is painted differently */
 :where(html.bd-page) .topbar:has(>.spdbox:not([hidden])){position:relative}
 /* the title bar's clock: CraftBeerPi's (The One Clock Rule). CraftBeerPi's date always stands just left of the time, on
@@ -53,8 +53,8 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
    room (.cdr, held by .cdz, an unseen copy of its words) is the first thing in the bar to give way: a long reminder
    takes it before the reminder itself wraps, and the date then goes above the time, smaller, in the time's own height
    (data-over, which the page sets as the room changes), so the bar is never taller, and nothing in it narrower, for
-   the date. On a simulator SPEED, a button in the title bar's button look (ALL OFF's steel edge, at 1px), stands left
-   of them and opens the chooser below (.spdbox). Where CraftBeerPi's clock isn't the real time (data-real=no: over a
+   the date. On a simulator SIMULATOR · 60×, a button in the title bar's button look (ALL OFF's steel edge, at 1px),
+   stands left of them and opens SIMULATOR SETTINGS below (.spdbox). Where CraftBeerPi's clock isn't the real time (data-real=no: over a
    minute from this computer's, or at a speed other than 1×), the time and the date are in italics and Note Amber. On a
    phone, under the time */
 :where(html.bd-page) .clock[data-sim=spd]{display:grid;grid-template-columns:auto minmax(0,max-content) auto;align-items:center;justify-content:end}
@@ -82,16 +82,20 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
    the box is drawn); the scroller reaches the box's edges, so a focused button's ring isn't cut. Nothing in it is the
    page's scroll anchor, so what changes in it never scrolls the page */
 :where(html.bd-page) .spdbox .spdin{display:flex;flex-direction:column;gap:12px;max-height:var(--spd-max,none);overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;margin:-4px -12px -12px;padding:4px 12px 12px}
+/* each part keeps its own height where the window is short, so the part scrolls rather than squashing the speeds */
+:where(html.bd-page) .spdbox .spdin>*{flex-shrink:0}
 :where(html.bd-page) .spdbox .seg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 :where(html.bd-page) .spdbox .seg button{min-height:48px;font:700 19px/1 var(--cond);letter-spacing:.04em}
 :where(html.bd-page) .spdbox .spdsay{margin:0;color:var(--text-2)}
-/* SIMULATOR VESSELS, the chooser's second part, under a line: each vessel's name and its temperature, RESET at the
+/* VESSELS, the box's second part, under a line: each vessel's name and its temperature, RESET at the
    right, and under them a small box for a temperature with SET TEMPERATURE; every button 48px tall, on a phone too.
-   RESET ALL is at the left of CANCEL. RESET ALL's question has the recipe column's question look (.confirm) */
+   RESET ALL is at the left of CLOSE. RESET ALL's question has the recipe column's question look (.confirm) */
 :where(html.bd-page) .spdbox .spdact{display:flex;justify-content:flex-end;gap:8px}
 :where(html.bd-page) .spdbox .spdact .cmdbtn{min-height:48px;min-width:120px;padding:0 16px;font:700 17px/1 var(--cond)}
 :where(html.bd-page) .spdbox .spdact .svall{margin-right:auto}
 :where(html.bd-page) .spdbox .svh{margin:2px 0 0;padding-top:12px;border-top:1px solid var(--line);font:700 17px/1.2 var(--cond);letter-spacing:.06em}
+/* CLOCK SPEED, the first part's heading, straight under the title */
+:where(html.bd-page) .spdbox .spdh{margin:0;padding-top:0;border-top:0}
 :where(html.bd-page) .spdbox .svl{display:flex;flex-direction:column;gap:12px}
 :where(html.bd-page) .spdbox .svrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px}
 :where(html.bd-page) .spdbox .svn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;min-width:0;margin:0;font:600 17px/1.2 var(--cond);letter-spacing:.06em;text-transform:uppercase}
@@ -1116,6 +1120,14 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .clock .cdl{position:static;font-size:13px;letter-spacing:.05em}
 :where(html.bd-page) .clock .spd{min-height:44px;padding:0 10px}
 :where(html.bd-page) .clock .spd .lg{display:none}
+/* SIMULATOR on a small line of its own over the speed and the chevron, so the button is no wider than the date above
+   it and the brewery's name keeps all its room */
+:where(html.bd-page) .clock .spd:not(.spdc){padding:0 6px}
+:where(html.bd-page) .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
+:where(html.bd-page) .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
+:where(html.bd-page) .clock .spd:not(.spdc) .spdd{display:none}
+:where(html.bd-page) .clock .spd:not(.spdc) .spdn{grid-area:n}
+:where(html.bd-page) .clock .spd:not(.spdc) .chev{grid-area:c}
 :where(html.bd-page) .ssline:not(:empty){display:block}
 :where(html.bd-page) .spdbox{right:var(--pad);width:min(360px,calc(100% - 2 * var(--pad)))}
 :where(html.bd-page) #link-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

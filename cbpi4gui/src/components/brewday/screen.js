@@ -494,7 +494,7 @@ function clockTag() {
    The setting alone isn't enough: the rig's saved settings can keep it from when it ran the simulator plugin. Whether
    the plugin runs is asked once a page has loaded, as it first connects, and again when the connection comes back, as a
    plugin comes or goes with a restart (GET /plugin/list). Until it says so, and where it fails, is slow or doesn't list
-   the plugin, there is no SPEED. simv: null until it has answered. The demo's simulator is a moment's st.sim */
+   the plugin, there is no SIMULATOR button. simv: null until it has answered. The demo's simulator is a moment's st.sim */
 let simv = null, simvBusy = false;
 const SIMVESSEL = /^cbpi4[-_]simvessel$/i;
 const isSim = () => DEMO_MODE ? !!(st && st.sim) : simv === true && !!st.simCfg;
@@ -511,7 +511,7 @@ function simvAsk() {
     if (g === gen && root && st) renderAll();
   });
 }
-/* SPEED's chooser: SIM_TIME_SCALE's usual speeds, with the one the clock runs at where that is another */
+/* CLOCK SPEED in the simulator's settings: SIM_TIME_SCALE's usual speeds, with the one the clock runs at where that is another */
 const SPEEDS = [1, 10, 30, 60];
 const spdList = n => SPEEDS.includes(n) ? SPEEDS : [...SPEEDS, n].sort((x, y) => x - y);
 /* this computer's date and time now, in the core's words for a moment on its clock (clock_controller.clock_time), "Sun
@@ -528,12 +528,12 @@ const spdSay = () => `A new speed starts CraftBeerPi's clock again from this com
 const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 /* the title bar's clock. CraftBeerPi's date always stands just left of the time, on its line, on every CraftBeerPi and at
    every speed, a quiet line with no box, so nothing about it looks pressable, and said to a screen reader; on a
-   simulator SPEED, a button that opens the chooser (spdDraw), stands left of them, there at 1× too, so the speed can
-   always be changed. A clock at another speed on a CraftBeerPi that isn't a simulator has its speed on the date line.
+   simulator the SIMULATOR button, "SIMULATOR · 60×", which opens the simulator's settings (spdDraw), stands left of them,
+   there at 1× too, so the speed can always be changed. A clock at another speed on a CraftBeerPi that isn't a simulator has its speed on the date line.
    Where the clock isn't the real time (clockNow's real), the time and the date are in italics and Note Amber
    (data-real), and a screen reader hears "CraftBeerPi's clock, not the real time: …" with the date and the time. The
    date's words are drawn twice: .cdz, unseen, holds their room beside the time; .cdl is the date itself, there or
-   above the time (clockRoom). On a phone the date and SPEED go under the time. Until CraftBeerPi has said where its
+   above the time (clockRoom). On a phone the date and the button, SIMULATOR on a small line over the speed, go under the time. Until CraftBeerPi has said where its
    clock is, the time's dashes alone. Drawn again only where they change, keeping the focus in them, as the time
    changes every second */
 function clockSet() {
@@ -551,8 +551,8 @@ function clockSet() {
   const when = `${DOW_SAY[day.w]} ${day.d} ${MON_SAY[day.m]}`;
   const said = (real ? `CraftBeerPi's clock, ${when}` : `CraftBeerPi's clock, not the real time: ${when}, ${todS(hhmm(c.t))}`) + (sim ? "" : fast);
   const date = `<span class="cdr"><span class="cdz" aria-hidden="true">${words}</span><span class="cdl" aria-hidden="true">${words}</span><span class="sr">${said}</span></span>`;
-  const sp = sim ? b("spd", `${n}×<span class="lg"> SPEED</span>${CHEV}`, "", {cmd: "spd:open", expanded: !!st.spdOpen, controls: "spd-box",
-    label: `Simulator speed, ${n}×${fast}. Change it`, why: st.link === "lost" ? PAUSED : ""}).replace("<button ", '<button aria-haspopup="dialog" ') : "";
+  const sp = sim ? b("spd", `<span class="spdw">SIMULATOR</span><span class="spdn"><span class="spdd">· </span>${n}×</span>${CHEV}`, "", {cmd: "spd:open", expanded: !!st.spdOpen, controls: "spd-box",
+    label: `Simulator settings, ${n}×${fast}. Open them`, why: st.link === "lost" ? PAUSED : ""}).replace("<button ", '<button aria-haspopup="dialog" ') : "";
   const ct = clockHTML(hhmm(c.t)), cs = date + sp;
   if (el.dataset.sim !== "spd") { el.innerHTML = '<span class="ct"></span><span class="cs"></span>'; el.dataset.sim = "spd"; el._ct = el._cs = null; }
   if (el._ct !== ct) { el.querySelector(".ct").innerHTML = ct; el._ct = ct; }
@@ -586,9 +586,10 @@ function clockWatch() {
   clockRO.disconnect();
   ["#clock", "#clock .cdr", "#clock .cdz", "#clock .ct"].forEach(s => { const n = $(s); if (n) clockRO.observe(n); });
 }
-/* the chooser SPEED opens: SIMULATOR SPEED set into its top edge, the speeds in the pressed look's row, the one
-   CraftBeerPi runs at pressed, what a new one does to its clock, SIMULATOR VESSELS (svHTML), then RESET ALL and CANCEL;
-   under the title bar at its right. Patched in place, so a temperature being typed keeps its caret; the vessels'
+/* SIMULATOR SETTINGS, the box the SIMULATOR button opens: its title set into its top edge; CLOCK SPEED, the speeds in
+   the pressed look's row, the one CraftBeerPi runs at pressed, what a new one does to its clock; VESSELS (svHTML); then
+   RESET ALL and CLOSE (nothing in the box waits to be applied, so there is nothing to cancel); under the title bar at
+   its right. Each part keeps its own height, so a short window scrolls the box rather than squashing the speeds. Patched in place, so a temperature being typed keeps its caret; the vessels'
    temperatures follow the readings in place (svTemps) */
 function spdDraw() {
   const box = root && $("#spd-box");
@@ -596,10 +597,11 @@ function spdDraw() {
   const c = st.spdOpen && isSim() ? clockNow() : null;
   if (!c) { if (!box.hidden) { box.hidden = true; box.innerHTML = ""; box._h = null; } return; }
   const n = c.scale, P = st.spdPend, why = st.link === "lost" ? PAUSED : P ? WAIT : "", sv = svHTML();
-  const html = '<h3 class="spdt" id="spd-t">SIMULATOR SPEED</h3><div class="spdin">'
-    + `<div class="seg spdsel" role="group" aria-label="Speeds">${spdList(n).map(v => b("", `${v}×`, "", {cmd: `spd:set:${v}`, pressed: v === (P || n), why: v === P ? "" : why})).join("")}</div>`
+  const html = '<h3 class="spdt" id="spd-t">SIMULATOR SETTINGS</h3><div class="spdin">'
+    + '<h4 class="svh spdh" id="spd-h">CLOCK SPEED</h4>'
+    + `<div class="seg spdsel" role="group" aria-labelledby="spd-h">${spdList(n).map(v => b("", `${v}×`, "", {cmd: `spd:set:${v}`, pressed: v === (P || n), why: v === P ? "" : why})).join("")}</div>`
     + `<p class="spdsay">${P ? `Setting ${P}×: waiting for CraftBeerPi.` : esc(spdSay())}</p>`
-    + sv + (st.svAsk && sv ? "" : `<div class="spdact">${sv ? b("cmdbtn svall", "RESET ALL", "", {cmd: "spd:vall", why: st.link === "lost" ? PAUSED : svBusy() ? WAIT : ""}) : ""}${b("cmdbtn", "CANCEL", "", {cmd: "spd:x", why: P ? WAIT : ""})}</div>`) + "</div>";
+    + sv + (st.svAsk && sv ? "" : `<div class="spdact">${sv ? b("cmdbtn svall", "RESET ALL", "", {cmd: "spd:vall", why: st.link === "lost" ? PAUSED : svBusy() ? WAIT : ""}) : ""}${b("cmdbtn", "CLOSE", "", {cmd: "spd:x", why: P ? WAIT : ""})}</div>`) + "</div>";
   if (box._h !== html) {
     const a = document.activeElement, f = box.contains(a) ? a.dataset.cmd : null;
     morph(box, html); box._h = html; box.hidden = false;
@@ -619,8 +621,8 @@ function spdFit(box) {
   if (box.style.getPropertyValue("--spd-max") !== h) box.style.setProperty("--spd-max", h);
 }
 const spdFocus = sel => setTimeout(() => { if (root && st) $(sel)?.focus({preventScroll: true}); }, 0);
-/* SPEED opens and closes the chooser, LOG's list closing (one at a time), focus on the speed pressed; CANCEL, Escape
-   and a press outside close it, focus back on SPEED. A speed pressed is saved as SIM_TIME_SCALE (spdSetLive), its button
+/* the SIMULATOR button opens and closes the box, LOG's list closing (one at a time), focus on the speed pressed; CLOSE,
+   Escape and a press outside close it, focus back on the button. A speed pressed is saved as SIM_TIME_SCALE (spdSetLive), its button
    pressed while it goes; once CraftBeerPi has set its clock back to this computer's time at that speed, the box closes
    (clockReset). The speed it runs at already changes nothing, and closes the box */
 function spdCmd(x, y) {
@@ -659,13 +661,13 @@ function spdClose() {
   st.spdOpen = false; st.svAsk = false; renderAll();
   spdFocus('#clock [data-cmd="spd:open"]');
 }
-/* the speed set: the box closes, and focus goes back to SPEED where it was in the box */
+/* the speed set: the box closes, and focus goes back to the SIMULATOR button where it was in the box */
 function spdDone() {
   const was = st.spdOpen;
   st.spdOpen = false; st.svAsk = false; renderAll();
   if (was) spdFocus('#clock [data-cmd="spd:open"]');
 }
-/* SIMULATOR VESSELS, the chooser's second part: Brew Day's vessels whose probe is a simulated vessel (cbpi4-simvessel's
+/* VESSELS, the simulator settings' second part: Brew Day's vessels whose probe is a simulated vessel (cbpi4-simvessel's
    SimVessel sensors), named as their kettles are in CraftBeerPi. Each has the temperature Brew Day reads for it, RESET,
    and a small box for a temperature in the brewery's unit with SET TEMPERATURE; RESET ALL is beside CANCEL. RESET sends
    the vessel's "Reset to room" (cbpi4-simvessel 0.0.18): room temperature (its Ambient), the probe with it at once,
@@ -721,7 +723,7 @@ function svHTML() {
   }).join("");
   const ask = st.svAsk ? `<div class="confirm svask" role="group" aria-labelledby="sv-q"><p id="sv-q" tabindex="-1">Put every simulated vessel back at room temperature: ${V.map(x => `${esc(x.name)} ${svT(x.room)}`).join(", ")}, water refilled? A running recipe keeps running.</p>`
     + `<div>${b("yes", "RESET THE VESSELS", "", {cmd: "spd:vall-yes", why: lost ? PAUSED : busy})}${b("", "CANCEL", "", {cmd: "spd:vall-no", why: busy})}</div></div>` : "";
-  return `<h3 class="svh" id="sv-h">SIMULATOR VESSELS</h3><div class="svl" role="group" aria-labelledby="sv-h">${rows}</div>${ask}`;
+  return `<h4 class="svh" id="sv-h">VESSELS</h4><div class="svl" role="group" aria-labelledby="sv-h">${rows}</div>${ask}`;
 }
 /* each vessel's temperature as Brew Day reads it, in place, as the readings come */
 function svTemps() {
@@ -7434,8 +7436,8 @@ const handlers = {
     /* the pH box: Escape closes it while focus is in it or on its reminder; from elsewhere, once nothing else open is left
        to close first (below) */
     if (e.key === "Escape" && st.ph && st.ph.open && e.target.closest && e.target.closest("#ph-box, #banner")) { phClose(); return; }
-    /* the speed chooser: Escape closes RESET ALL's question while it is open, focus back on RESET ALL; else the chooser,
-       while focus is in it or on SPEED, before anything else open */
+    /* the simulator's settings: Escape closes RESET ALL's question while it is open, focus back on RESET ALL; else the
+       box, while focus is in it or on the SIMULATOR button, before anything else open */
     if (e.key === "Escape" && st.spdOpen && st.svAsk && e.target.closest && e.target.closest("#spd-box")) { svCmd("vall-no"); return; }
     if (e.key === "Escape" && st.spdOpen && e.target.closest && e.target.closest("#spd-box, #clock")) { spdClose(); return; }
     /* a timer's editor: with the timers in the column on one screen, a box open in the column has them make way, the editor
