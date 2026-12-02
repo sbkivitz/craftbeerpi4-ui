@@ -175,6 +175,11 @@ html.bare .mock{display:none}
 .face .pv{color:var(--pv);text-shadow:0 0 18px rgb(255 75 62/.38);font-size:clamp(56px,calc(22 * var(--pu)),110px);line-height:1}
 .face .sv{color:var(--sv);text-shadow:0 0 14px rgb(61 220 111/.32);font-size:clamp(30px,calc(10 * var(--pu)),50px);line-height:1.05}
 .face .u{font-size:.4em;margin-left:.12em;vertical-align:1em}
+/* RATE (?rate=new): the third readout, in Soft Steel without a glow, smaller than SV; its arrow tilted for how fast;
+   steady and "– –" in Text 3 */
+.face .rt{font:600 clamp(14px,calc(4.6 * var(--pu)),20px)/1.2 var(--cond);letter-spacing:.03em;color:var(--text-2);white-space:nowrap}
+.face .rt .rta{display:inline-block;width:1.1em;height:1.1em;margin-right:.3em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.face .rt:is([data-l="0"],[data-l=none]),.face.stale .rt{color:var(--text-3)}
 .aux{display:grid;align-self:stretch;align-content:center;margin:0;padding-left:clamp(10px,calc(3.5 * var(--pu)),16px);border-left:1px solid #2a3846}
 .aux dt{font:600 clamp(12px,calc(3.6 * var(--pu)),15px)/1 var(--cond);letter-spacing:.1em;color:var(--text-3)}
 /* OUT and MODE always keep the room "100 %" takes (2.55em, the widest they hold; HERMS is 2.49em), so the line beside

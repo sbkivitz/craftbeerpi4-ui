@@ -7901,6 +7901,44 @@ TO before the move and none after, BrewStart's box with no grain question), the 
 1180 × 860, 390 × 844 and 360 × 740 (nothing cut or squeezed, no target under 44 px, the step list never under 78 px),
 `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
 
+## The rate of change on each faceplate: drawn for the brewer's review (1 Dec)
+
+The brewer: "Add a small tasteful representation of the derivative of the temperature over time to show the rate of
+change". Not to be built until he has approved it; the mockup has it behind `?rate=new`.
+
+1. **Where:** a third readout under PV and SV, in their label column's style: **RATE**, then an arrow and how fast the
+   reading moves, "↑ 2.3 °F/min". Soft Steel, 600, clamp(14 px, 4.6 pu, 20 px), no glow: smaller and quieter than SV.
+   Beside the reading it describes, so it is read with it at a glance. (Tucked under the °F beside PV, there is only 18
+   to 43 px: it ran into OUT and MODE at every size.)
+2. **The arrow's tilt says how fast**, so a glance is enough; the figure says exactly:
+   - level, with the word **steady** in Text 3, under 0.2 °F/min;
+   - slanted (↗ ↘), 0.2 to 1 °F/min;
+   - straight (↑ ↓), over 1 °F/min.
+   A level changes only once the rate is clearly past its threshold: steady below 0.15 and moving from 0.25; slanted
+   below 0.9 and straight from 1.1. So a rate sitting on a threshold, or probe noise, never makes it flicker. With a °C
+   brewery the thresholds are 5/9 of these and the figure is °C/min.
+3. **The figure:** °F a minute, from a straight line fitted (least squares) through the readings of the last 2 minutes
+   by CraftBeerPi's clock: one noisy reading moves it little. At least 4 readings over 60 s or more; on a fast
+   simulator, where 2 minutes hold fewer, the last 4 readings within its last 10 minutes. One decimal, a whole number
+   from 10. No sign: the arrow gives the direction, and a screen reader hears "rising 2.3 °F/min" or "falling".
+4. **Colour stays neutral.** Rising or falling is neither good nor bad by itself; the line under the window already
+   says how the reading stands against its target ("2.4 °F below target · about 4 min").
+5. **No rate:** "– –" in Text 3 while there's no reading, the connection is lost (the faceplate's stale look), or too few
+   readings yet.
+6. **Room:** the faceplate is 24 px taller at 1920 × 1080 and 18 at 1440 × 900, none at 1180 × 860; the drawing under
+   the faceplates gives it up (289 to 265 px at 1920 × 1080). Every one-screen size stays one screen, the graphs keep
+   their height, nothing is cut and nothing reaches OUT and MODE, from 1920 × 1080 down to 360 × 740.
+
+Mockup: `RATE`, `rateOf`, `rateLvl`, `rateHTML`, `rateTick` (called with each row of readings, `graphTick`), the
+`<dt>RATE</dt><dd class="rt">` in `plateHTML`; `.face .rt` and `.rta` in `brew-day.css`. Moments, with `?rate=new`:
+`#ss-heat` (HLT steady, mash tun cooling 0.5 °F/min, boil kettle heating 2.3 °F/min), `#card-heat` (the strike water
+heating 2.2 °F/min) and `#offline`. The mockup adds a row of readings every 10 real seconds, 10 clock minutes on a
+simulator at 60×, so there it soon shows "– –"; the screen, taking readings as they arrive, shows the rate at any
+speed.
+
+Checked: `rate_presses` 18 (the three levels and their words, noise of ±0.3 °F held steady, a rate on a threshold not
+flickering, no connection, the row away without `?rate=new`, and the layout at nine sizes).
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

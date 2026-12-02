@@ -2225,6 +2225,57 @@ function hermsRowHTML() {
   const why = st.link === "lost" ? PAUSED : `The mash tun's AUTO runs this vessel for the HERMS: it switches the HLT element and sets this target up to the mash tun's target plus ${HERMS_DELTA} °F. Switch the mash tun to MANUAL to take the HLT over.`;
   return `<div class="moderow"><button type="button" class="tgtbtn herms" data-cmd="noop" aria-disabled="true" data-why="${esc(why)}"><span class="lb">HERMS</span><small>run by the mash tun · switch it to MANUAL to take over</small></button></div>`;
 }
+/* ---------- the rate of change on each faceplate (?rate=new, drawn for the brewer's review) ----------
+   A third readout under PV and SV, in their label style: RATE, an arrow, and how fast the reading moves, "0.8 °F/min".
+   The arrow's tilt says how fast at a glance: level while steady (under 0.2 °F/min, the word "steady", in Text 3),
+   slanted from 0.2 to 1 °F/min, straight up or down over 1 °F/min. A level changes only once the rate is clearly past
+   its threshold (steady below 0.15, moving from 0.25; slanted below 0.9, straight from 1.1), so it never flickers.
+   Neutral Soft Steel: rising or falling is neither good nor bad, and the line under the window says how it stands
+   against the target. "– –" while there's no reading, the connection is lost, or too few readings yet */
+const RATE = (v => v === "new" ? "new" : "")(new URLSearchParams(location.search).get("rate"));
+const RATE_STEADY = [0.15, 0.25], RATE_FAST = [0.9, 1.1], RATE_ROT = {"-2": 90, "-1": 45, "0": 0, "1": -45, "2": -90};
+/* °F a minute: a straight line fitted (least squares) through the readings of the last 2 minutes by CraftBeerPi's
+   clock, so one noisy reading moves it little; at least 4 readings over 60 s or more. On a fast simulator, where 2
+   minutes hold fewer, the last 4 readings within its last 10 minutes */
+function rateOf(v) {
+  if (!st.hist || st.link === "lost" || st.v[v].pv == null) return null;
+  const all = st.hist.v[v].filter(p => p[1] != null && p[0] <= st.t);
+  let rows = all.filter(p => p[0] >= st.t - 120);
+  if (rows.length < 4) rows = all.slice(-4).filter(p => p[0] >= st.t - 600);
+  if (rows.length < 4 || rows[rows.length - 1][0] - rows[0][0] < 60) return null;
+  const n = rows.length, mt = rows.reduce((a, p) => a + p[0], 0) / n, my = rows.reduce((a, p) => a + p[1], 0) / n;
+  let sxy = 0, sxx = 0;
+  rows.forEach(p => { sxy += (p[0] - mt) * (p[1] - my); sxx += (p[0] - mt) ** 2; });
+  return sxx ? sxy / sxx * 60 : null;
+}
+/* the arrow's level: 0 steady, ±1 slanted, ±2 straight, from the level before (st.rateLv) */
+function rateLvl(v, r) {
+  st.rateLv = st.rateLv || {};
+  const a = Math.abs(r), was = Math.abs(st.rateLv[v] || 0);
+  const m = was === 0 ? (a >= RATE_FAST[1] ? 2 : a >= RATE_STEADY[1] ? 1 : 0)
+    : was === 1 ? (a < RATE_STEADY[0] ? 0 : a >= RATE_FAST[1] ? 2 : 1)
+    : (a < RATE_STEADY[0] ? 0 : a < RATE_FAST[0] ? 1 : 2);
+  return (st.rateLv[v] = m === 0 ? 0 : Math.sign(r) * m);
+}
+const rateAttr = v => { const r = rateOf(v); return ` data-l="${r == null ? "none" : rateLvl(v, r)}"`; };
+function rateHTML(v) {
+  const r = rateOf(v);
+  if (r == null) return '<span aria-hidden="true">– –</span><span class="sr">no rate yet</span>';
+  const lv = (st.rateLv || {})[v] ?? rateLvl(v, r), a = Math.abs(r), fig = a >= 9.95 ? a.toFixed(0) : a.toFixed(1);
+  const arrow = `<svg class="rta" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate(${RATE_ROT[lv]}deg)"><path d="M1.5 6h8M6.5 2.8 9.7 6 6.5 9.2"/></svg>`;
+  return lv === 0 ? `${arrow}steady` : `${arrow}<span class="sr">${lv > 0 ? "rising" : "falling"} </span>${fig}&nbsp;°F/min`;
+}
+/* the rates follow the readings: drawn again as each row of readings comes (graphTick) */
+function rateTick() {
+  if (!RATE) return;
+  ["hlt", "mt", "bk"].forEach(v => {
+    const el = document.getElementById(`rt-${v}`);
+    if (!el) return;
+    const l = rateAttr(v).match(/"(.*)"/)[1], h = rateHTML(v);
+    if (el.dataset.l !== l) el.dataset.l = l;
+    if (el.innerHTML !== h) el.innerHTML = h;
+  });
+}
 /* the faceplate's second readout: the SV, or in the boil kettle's redesigns what its AUTO works to, named */
 function svCell(v) {
   const V = st.v[v], u = s => `<span class="u">${s}</span>`;
@@ -2256,7 +2307,7 @@ function plateHTML(v) {
     ${v === "bk" && BK === "power" ? `<div class="phead"><h2 id="h-${v}">${VNAME[v]}</h2>${bkHoldT() == null ? keepHTML() : ""}</div>` : `<h2 id="h-${v}">${VNAME[v]}</h2>`}
     <div class="face${st.link === "lost" ? " stale" : ""}">
       <dl class="pvsv"><dt>PV</dt><dd class="pv">${f1(V.pv)}<span class="u">°F</span></dd>
-      <dt>${svT}</dt><dd class="sv">${svV}</dd></dl>
+      <dt>${svT}</dt><dd class="sv">${svV}</dd>${RATE ? `<dt>RATE</dt><dd class="rt" id="rt-${v}"${rateAttr(v)}>${rateHTML(v)}</dd>` : ""}</dl>
       ${LAYOUT === "b" ? auxHTML(v) : ""}
       ${GRAPHS ? graphHTML(v, "f") : ""}
     </div>
@@ -7932,7 +7983,7 @@ function tick() {
   /* BrewStart's box follows CraftBeerPi's clock: how long until its time, and whether it has passed */
   if (st.bsOpen) bsPatch(true);
   /* the graphs get a row every 10 real seconds, at any speed, as the readings reach the live screen */
-  if (GRAPHS && st.t % (10 * SC()) === 0) graphTick();
+  if (GRAPHS && st.t % (10 * SC()) === 0) { graphTick(); rateTick(); }
   if (st.link === "lost") {
     /* how long since the last reading is the screen's own wait, so it counts real seconds */
     if (st.t % SC() === 0) st.age++;
