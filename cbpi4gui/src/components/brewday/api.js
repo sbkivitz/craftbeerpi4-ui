@@ -108,27 +108,14 @@ export const api = {
   // The temperature graphs' history: each log from `since` on (brewing clock seconds), about `points` readings each.
   // Reading a day of logs can take longer than a command.
   logWindow: (names, since, points) => call("POST", "/log/window", { names, since, points }, 20000),
-  // The strike water helper (its contract, version 1): USE and BACK TO, the HLT's water and the grain's temperature
-  // (null: back to the boil kettle's probe). Each carries the recipe's step ids, as START does: CraftBeerPi changes
-  // nothing for another recipe (409 recipe_changed). Each answers with what it applied and its whole state. The grain's
-  // place (core post59): where the grain spent the night, "garage" with null; a figure is indoors. An older CraftBeerPi
-  // ignores it.
-  strikeUse: (temp, plan, steps) => post("/step2/strike", { do: "use", temp, plan, steps }),
-  strikeBack: (temp, steps) => post("/step2/strike", { do: "back", temp, steps }),
-  // The strike water card's STRIKE: the brewer's own figure (set), or BeerSmith's again (beersmith). Before the water
-  // moves they write what USE writes; after it, MashIn's pre-heat alone; once the malt is asked for, 409 asked.
-  strikeSet: (temp, steps) => post("/step2/strike", { do: "set", temp, steps }),
-  strikeBeerSmith: (steps) => post("/step2/strike", { do: "beersmith", steps }),
-  strikeWater: (vol, steps) => post("/step2/strike/water", { vol, steps }),
-  strikeGrain: (grain, steps, place) => post("/step2/strike/grain", place ? { grain, place, steps } : { grain, steps }),
-  // The recipe's figures given on Brew Day where BeerSmith's are missing ({grain} in the state's mass_unit, {strike_vol}
-  // in its vol_unit), kept with the loaded recipe; and the room's temperature for this brew while the boil kettle's
-  // probe can't stand for it (null takes it back).
-  strikeRecipe: (figures, steps) => post("/step2/strike/recipe", { ...figures, steps }),
-  strikeRoom: (room, steps) => post("/step2/strike/room", { room, steps }),
-  // A suggestion for the recipe's grain weight and mash water from BeerSmith's data, where the recipe has none:
-  // {grain, strike_vol}, each {value, from, says} or null. A CraftBeerPi without it answers 404 or 405.
-  strikeSuggest: () => get("/step2/strike/suggest"),
+  // The strike water helper (its contract, version 1). ADJUST STRIKE TO: the strike for the grain at the boil kettle's
+  // probe (core 4.7.7.post98: the figure the grain line showed and the grain it was for, refused as adjust_changed where
+  // the figures have moved since). ADD THE MALT NOW: a pre-heat stuck short ended where the water is (core
+  // 4.7.7.post100; 409 asked once the malt is asked for, not_preheating while MashIn isn't heating to one). Each carries
+  // the recipe's step ids, as START does: CraftBeerPi changes nothing for another recipe (409 recipe_changed). Each
+  // answers with what it applied and its whole state.
+  strikeAdjust: (temp, grain, steps) => post("/step2/strike", { do: "adjust", temp, grain, steps }),
+  strikeMalt: (steps) => post("/step2/strike/malt", { steps }),
   // Its whole state, as the websocket's topic "strike" sends it: asked for where a refusal brings none (recipe_changed).
   strikeState: () => get("/step2/strike"),
   // A step's settings, all of them ({name, type, props}): refused with 409 while the step runs, {error} CraftBeerPi's

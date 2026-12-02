@@ -17,8 +17,6 @@ export const SW_LEVER_S = 60;
 /* BrewStart's Campden dose for v gal of water, in tablets (campden_tablets): one tablet per 20 gal, rounded up to a
    quarter and never under one */
 export const campdenTablets = v => Math.max(1, Math.ceil(v / 20 * 4 - 1e-9)) / 4;
-/* a grain temperature the forecast can use: a number a room can have. BrewStart's, saved on Brew Steps, can be anything */
-const swGrainOk = t => typeof t === "number" && Number.isFinite(t) && t >= ROOM_LO && t <= ROOM_HI;
 /* the mash tun's SampleTime as PID_HERMS runs it: from 1 to 60 s as it is set, otherwise its own 5 s. The forecast
    replays its decisions in whole seconds, so it can use any but a fraction from 1 to 60 s */
 const swRuns = s => typeof s === "number" && Number.isFinite(s) && s >= 1 && s <= 60 ? s : 5;
@@ -124,13 +122,12 @@ export function swModel(g, v, probe) {
 export const SW_MORNING = SW_MODEL.morning;
 
 /* ---------- the state, as CraftBeerPi's GET /step2/strike sends it ---------- */
-/* d, the moment's numbers as the mockup keeps them (its st.sw): the recipe's numbers (from), the HLT's water and the
-   grain's temperature given by hand (vol, grain; with BrewStart they are its step's, as is where the grain spent the
-   night, where), where the mash probe sits (probe),
-   the mash tun's control interval (interval: the rig's 2 s unless the moment sets one), the strike water before the
-   first USE (was), the numbers the last answer was worked out from (has), and CraftBeerPi working one out (work: since,
-   why). Given on Brew Day: the recipe's grain weight and mash water where it has no figures (rec: grain, water), and
-   the room's temperature for the brew day (room), which stands for the room while the boil kettle's probe can't */
+/* d, the moment's numbers as the mockup keeps them (its st.sw): the recipe's numbers (from), the HLT's water given by
+   hand (vol; with BrewStart its step's), where the mash probe sits (probe), the mash tun's control interval (interval:
+   the rig's 2 s unless the moment sets one), the strike water before the first USE (was), the numbers the last answer
+   was worked out from (has), and CraftBeerPi working one out (work: since, why). The recipe's grain weight and mash
+   water where it has no figures (rec: grain, water), as Brew Steps gives them. The room and the grain are the boil
+   kettle's probe less its offset, always */
 const swGal = F => +(F.forGrain + (F.dead || 0)).toFixed(2);
 /* the numbers CraftBeerPi works USE out from now, as its answer keeps them; none while one is missing */
 export function swNow(st, M) {
@@ -146,11 +143,8 @@ function strikeInputs(st, M) {
   if (mi < 0) return null;
   const rest = S[mi].temp, planned = si >= 0 ? S[si].temp : st.v.hlt.sv;
   const probeRoom = st.v.bk.pv == null ? null : +(st.v.bk.pv - ((st.poff || {}).bk || 0)).toFixed(1);
-  const usable = probeRoom != null && probeRoom >= ROOM_LO && probeRoom <= ROOM_HI, given = !usable && d.room != null;
-  const room = given ? d.room : probeRoom, roomFrom = given ? "you" : "probe";
-  const grainT = bi >= 0 ? S[bi].grain ?? null : d.grain ?? null, vol = bi >= 0 ? S[bi].vol ?? null : d.vol ?? null;
-  /* a grain temperature that isn't a number is sent as none (typed null), with miss "grain" */
-  const typed = grainT == null || !Number.isFinite(grainT) ? null : grainT;
+  const usable = probeRoom != null && probeRoom >= ROOM_LO && probeRoom <= ROOM_HI;
+  const room = probeRoom, vol = bi >= 0 ? S[bi].vol ?? null : d.vol ?? null;
   /* the recipe's grain weight and strike water: given here (rec), which stand for BeerSmith's where it has them, else
      BeerSmith's (from), else for the grain a mash step's own */
   const rec = d.rec || {}, beer = !!(F && F.grainLb && F.forGrain), stepKg = S.map(x => x.kg).find(k => k > 0);
@@ -158,8 +152,7 @@ function strikeInputs(st, M) {
   const strikeVol = rec.water ?? (beer ? swGal(F) : null), gal = grainLb != null && strikeVol != null ? strikeVol : null;
   const interval = d.interval === undefined ? 2 : d.interval;
   const misses = [(gal == null || rest == null) && "recipe", !swIntervalOk(interval) && "sample_time",
-    roomFrom === "probe" && probeRoom == null && "probe", roomFrom === "probe" && probeRoom != null && !usable && "room",
-    grainT != null && !swGrainOk(grainT) && "grain", (vol == null || (gal != null && vol < gal)) && "vol"].filter(Boolean);
+    probeRoom == null && "probe", probeRoom != null && !usable && "room", (vol == null || (gal != null && vol < gal)) && "vol"].filter(Boolean);
   const miss = misses[0] || null;
   /* BrewStart's Campden dose for its water, while its Campden reminder is on */
   const campden = bi >= 0 && S[bi].campden && vol != null && vol > 0 ? campdenTablets(vol) : null;
@@ -167,9 +160,8 @@ function strikeInputs(st, M) {
   const least = leastWater((st.vessels || {}).hlt, "F", "gal");
   const inputs = {rest, planned: planned ?? null, vol, vol_from: bi >= 0 ? "brewstart" : "brewday", left: vol != null && gal != null ? +(vol - gal).toFixed(2) : null,
     least: least.value, least_from: least.from,
-    campden, room, room_why: room == null ? "stale" : null, room_from: roomFrom, room_given: d.room ?? null, room_probe: probeRoom,
-    typed, grain: typed ?? room, grain_from: typed != null ? "you" : "probe",
-    grain_place: bi >= 0 && (S[bi].where === "garage" || S[bi].where === "indoors") ? S[bi].where : null, probe: d.probe || "coil"};
+    campden, room, room_why: room == null ? "stale" : null, room_from: "probe", room_probe: probeRoom,
+    grain: room, grain_from: "probe", probe: d.probe || "coil"};
   return {S, bi, si, mi, F, gal, miss, misses, inputs, sample: swRuns(interval), beer, grainLb, strikeVol, rec, stepKg};
 }
 /* the recipe's place: "plan" before the strike water is heated, "heat" while the strike water step runs, "moved" once the
@@ -215,23 +207,34 @@ export function cardK(st, M) {
   };
   return {bs, R, top, known, W, Cs, Tt, G, tmi, pre: x => known ? tmi(x) : R, land, use, plan: inputs.planned, grain: inputs.grain};
 }
-/* the state's strike and check from them. The strike's from: BeerSmith's where it is BeerSmith's to 0.1, the rest on a
-   recipe without BeerSmith's figures, else as the moment last set it (st.bss.from: the check's USE, or the brewer's) */
+/* the state's strike, check and grain_check from them. The strike's from: the recipe's where it is the recipe's to 0.1
+   ("beersmith"), the rest on a recipe without its strike, else as the moment last set it (st.bss.from: "adjusted" by
+   ADJUST STRIKE TO, kept with the grain it was for, st.bss.grain, or the brewer's). The check on the grain, as the
+   mockup works it out: where the mash lands with the strike in use and the grain at the boil kettle's probe, more than
+   0.5 °F over the rest or 2 °F under it noted, with the strike for this grain before the water moves */
 function cardState(st, M, s, phase) {
   const K = cardK(st, M), d = st.swd, rec = d.rec || {}, B = st.bss || {};
-  if (!K) return {strike: null, check: null};
+  if (!K) return {strike: null, check: null, grain_check: null};
   const S0 = K.plan, from = S0 == null ? "yours" : K.bs != null && Math.abs(S0 - K.bs) < 0.05 ? "beersmith"
-    : K.bs == null && K.R != null && Math.abs(S0 - K.R) < 0.05 ? "rest" : B.from === "check" ? "check" : "yours";
+    : K.bs == null && K.R != null && Math.abs(S0 - K.R) < 0.05 ? "rest" : B.from === "adjusted" ? "adjusted" : B.from === "check" ? "check" : "yours";
   const strike = {value: S0, from, beersmith: K.bs, stale: from === "beersmith" && (rec.water != null || rec.grain != null),
     mashin: S0 == null || !K.known ? null : K.tmi(S0), asked: phase === "moved" && st.recipe && st.recipe.wait === "WAITING FOR YOU",
     stall: B.stall || null, range: K.R == null ? null : [K.R, K.top],
     balance: {water: K.W, steel: K.known ? K.Cs : null, tun: K.Tt, grain: K.G, rest: K.R, top: K.top}};
-  let check = null;
-  if (!s.miss && d.has && !d.work) {
-    const L = K.land(S0, K.grain), note = L != null && Math.abs(L - K.R) > 2;
-    check = {landing: L, note, within: 2, use: note && phase !== "moved" ? K.use(K.grain) : null};
+  let check = null, grainCheck = null;
+  if (!s.miss && d.has && !d.work && S0 != null) {
+    const L = K.land(S0, K.grain);
+    if (L != null) {
+      const off = L - K.R > 0.5 || K.R - L > 2, u = off && phase !== "moved" ? K.use(K.grain) : null;
+      const F = s.F, rg = F && F.bsGrain != null ? F.bsGrain : null, g = K.grain, cold = L < K.R;
+      check = {landing: +L.toFixed(1), note: Math.abs(L - K.R) > 2, within: 2, use: null};
+      grainCheck = {by: "grain", misses: [], grain: g, recipe_grain: rg, way: Math.abs(L - K.R) < 0.05 ? null : cold ? "under" : "over",
+        against: from === "beersmith" && rg != null && (cold ? g < rg : g > rg) ? "recipe" : "strike", landing: +L.toFixed(1),
+        miss: +(L - K.R).toFixed(1), note: off, within: {under: 2, over: 0.5}, adjust: u != null && Math.abs(u - S0) >= 0.05 ? u : null,
+        adjusted_for: from === "adjusted" && B.grain != null ? B.grain : null};
+    }
   }
-  return {strike, check};
+  return {strike, check, grain_check: grainCheck};
 }
 export function strikeState(st, M) {
   const s = strikeInputs(st, M);
@@ -292,6 +295,7 @@ export function strikeState(st, M) {
     inputs, rig: {through_coil: true, still_probe: 0.0}, sample_time: sample, guesses, vessels, miss, misses: miss === "far" ? ["far"] : s.misses,
     warnings: inputs.left != null && inputs.left < inputs.least - 1e-9 ? ["hlt_low"] : [],
     was: d.was ?? null,
+    jug: d.jug > 0 ? {value: d.jug, unit: "gal"} : null,
     working: d.work ? {since: d.work.since, why: d.work.why === "load" ? "recipe" : d.work.why} : null, failed, answer,
     ...cardState(st, M, s, phase)
   };

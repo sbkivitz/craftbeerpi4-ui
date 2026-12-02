@@ -46,10 +46,11 @@
 //   reader for every screen, where the mockup has its own timeOfDay, boxText and readTime.
 import { GROUPS, KINDS, TYPES, START } from "./catalog";
 import { call, why as callWhy } from "../brewday/api";
-import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, typedWords, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText } from "../brewday/live";
+import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText } from "../brewday/live";
 import { settingsClockFormat, formatTimeOfDay, formatDayTime, parseTypedTime, halfOfDay, NBSP, TWELVE_HOUR } from "../util/timefmt";
 import { clearKeyboard } from "../util/keyboard";
-import { MASH_WATER, waterRatio, waterForRatio, ratioUnit, ratioWarning, mashWaterText, leastWater, hltLow, hltLowText, hltUnder, hltUnderText, spargeText, hltFill, leastFrom, volText, ratioText } from "../util/mashwater";
+import { MASH_WATER, waterRatio, ratioWarning, leastWater, hltFill, leastFrom, volText, ratioText } from "../util/mashwater";
+import { doughIn } from "../util/strike";
 // As text, exactly as written (config-overrides.js): recipes.css for the shadow root; recipes-frame.css, the mockup's
 // .app rules (one screen tall from 620 px, scrolling below 1180 px, room for the phone's save bar), for the document,
 // where they apply only while <html> has data-page=recipes or brewsteps
@@ -59,11 +60,11 @@ import { brewNow, brewScale } from "../brewday/screen";
 
 /* the page's own rules, for a state the mockup doesn't draw: + BrewStart, and BrewStart among + STEP's kinds, greyed
    while CraftBeerPi's clock, Brew Day's steps or the Recipe Book's steps are still coming (bsWhy), as a greyed command
-   is; a recipe without BeerSmith's mash figures (NOFIG), on its book row and in its column, quieter than what the row
+   is; a recipe without mash figures (nofigSays), on its book row and in its column, quieter than what the row
    says of it; the question before importing a BeerXML recipe of a name the book has, whose answers each say what they
    do; on Brew Steps, the recipe's author over its notes; BrewStart's plate opened from Brew Day (ALL SETTINGS),
-   whose BACK TO BREW DAY is as tall as SAVE's answers; and the recipe's mash water and grain weight on their plate, the
-   ratio's box beside the mash water's, where they come from in the quieter type of "was" */
+   whose BACK TO BREW DAY is as tall as SAVE's answers; the line under the strike and the rest (what MashIn heats to),
+   and the sparge water left, with none left in the note colour; a suggestion for a figure, in the quieter type of "was" */
 const OWN_CSS = `
 .bsadd[aria-disabled=true],.kind[aria-disabled=true]{color:var(--text-3);cursor:not-allowed}
 .bsadd[aria-disabled=true]:hover,.kind[aria-disabled=true]:hover{background:none}
@@ -79,10 +80,10 @@ const OWN_CSS = `
 .confirm .acts.ways button small{font:500 15px/1.25 var(--sans);letter-spacing:0;text-transform:none;color:var(--text-2)}
 .pnote.day{border-color:var(--select)}
 .pnote.day .cmd{min-height:54px}
-.figbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.figbox .numf input:disabled{color:var(--text-3)}
 .figl{margin:0;max-width:62ch;font:500 15px/1.35 var(--sans);color:var(--text-2)}
-.st .from,.st .sugg{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
+.figleft .amb{color:var(--note)}
+.figl:empty,.part .foot:empty{display:none}
+.st .sugg{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
 `;
 
 const CAT = {GROUPS, KINDS, TYPES, START};
@@ -174,14 +175,17 @@ function atWords(ep) {
 }
 /* a step as Brew Day's recipe column lists it (live.js stepModel): its name, its temperature and minutes, a note, the
    boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much there
-   is, with the weekday where its day is a date ("ready by 7:00 AM Sat", "start at 5:30 AM Sat") */
-function stepView(s) {
+   is, with the weekday where its day is a date ("ready by 7:00 AM Sat", "start at 5:30 AM Sat"); the dough-in MashIn
+   its pre-heat (pre), where it has one over its rest, as Brew Day's row says it */
+function stepView(s, pre) {
   const p = s.props || {}, m = stepModel({...s, props: p}, D.roles, U()), v = {n: s.name || kindName(s.type)};
   if (s.type === "BrewStart") {
     const on = norm(p.Mode) === "Date" && ymd(p.StartDate) ? WEEK[new Date(`${ymd(p.StartDate)}T12:00:00`).getDay()] : "", at = m.ready || m.start;
     v.p = [m.temp != null ? `${fmt(m.temp)} ${U()}` : "", at ? `${m.ready ? "ready by" : "start at"} ${tod(at)}${on ? NBSP + on : ""}` : "", m.vol ? `${fmt(m.vol)} ${m.volU}` : ""].filter(Boolean).join(" · ");
   } else v.p = [m.temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${fmt(m.temp)} ${U()}` : "", m.min ? `${fmt(m.min)} min` : ""].filter(Boolean).join(" · ");
   if (m.note) v.note = m.note;
+  // the malt is asked for at the pre-heat, so "160.6 °F, then malt" takes the place of "Add the malt when…"
+  if (s.type === "MashInStep" && pre != null) { v.p = [`${pre.toFixed(1)} ${U()}, then malt`, m.min ? `${fmt(m.min)} min` : ""].filter(Boolean).join(" · "); delete v.note; }
   if (m.adds) v.adds = m.adds;
   return v;
 }
@@ -196,13 +200,10 @@ const boilMin = steps => { const b = steps.find(s => s.type === "BoilStep"); ret
 // Brew Day's one-line summary of a recipe, for the narrow book
 const bookLine = steps => dayBookLine({steps}, U());
 const fromLine = r => r.desc || (r.imported_from ? `Imported from ${r.imported_from}` : "");
-/* a book recipe without BeerSmith's mash figures (basic data mash_numbers), which Brew Day's strike water box and a new
-   BrewStart's water need, and what gives it them: an import of its BeerSmith file, UPDATE. Figures typed in Brew Day's
-   strike water box and kept with the recipe aren't BeerSmith's, so a recipe with only those still has the note, which
-   says which were typed (typed: their names) */
-const NOFIG = "No BeerSmith mash figures: import its BeerSmith file again to add them.";
-const nofigSays = r => !r.typed || !r.typed.length ? NOFIG
-  : `No BeerSmith mash figures: its ${typedWords(r.typed)} ${r.typed.length > 1 ? "were" : "was"} typed on Brew Day. Import its BeerSmith file again to add them.`;
+/* a book recipe without mash figures (basic data mash_numbers), which a new BrewStart's water needs, and what adds
+   them: only a BeerSmith file's import keeps them, so one imported from BeerXML gets them by importing its file again
+   (UPDATE); figures typed for it aren't the file's, so a recipe with only those still has the note */
+const nofigSays = r => r.imported_from === "BeerXML" ? "No mash figures: import the recipe's BeerSmith file again to add them." : "No mash figures: they come only from a BeerSmith file.";
 const noFig = r => !!r && !r.bad && !r.figures;
 
 /* ---------- state ---------- */
@@ -536,7 +537,8 @@ function recipeNumbers() {
 }
 /* a new BrewStart: Ready by, with the HLT, its element and the Campden choice of the newest BrewStart, the water this
    recipe needs and the least the HLT keeps over its element and coil (hltFill), else the water of the newest past
-   brew that recorded it (labelled with that brew), else none, saying so, and the water temperature of its mash in.
+   brew that recorded it (labelled with that brew), else none, saying so, and as its strike temperature the recipe's
+   strike, else the temperature of its mash in.
    The time is left for the brewer: it is the one thing only he knows,
    and SAVE waits for it. The day is Tomorrow from noon by CraftBeerPi's clock (the night before), Today before; every
    way of adding one waits for that clock (bsWhy) */
@@ -546,7 +548,7 @@ function brewStartProps(ed) {
   const past = !w && st.past && st.past !== "wait" ? st.past : null;
   const kettle = q.Heat_Kettle || hltOf(L), least = w ? leastWater((D.kettleData || []).find(x => x && x.id === kettle) || null, D.unit, w.unit) : null;
   const props = {Timing: "Ready by", Mode: now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
-    Heat_Kettle: kettle, Ready_Temp: mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? "",
+    Heat_Kettle: kettle, Ready_Temp: recipeStrike(numbers) ?? (mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? ""),
     Volume: w ? hltFill(w, least) : past ? Math.round(past.vol * 10) / 10 : "", Volume_Unit: w ? w.unit : past ? past.unit : unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
     Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
   const got = [props.Heat_Kettle && nameOf(D.kettles, props.Heat_Kettle) && `the ${nameOf(D.kettles, props.Heat_Kettle)}`, num(props.Heater_Watts) != null && `its ${fmt(num(props.Heater_Watts))} W element`,
@@ -557,22 +559,19 @@ function brewStartProps(ed) {
   const typedGrain = typedFigures(numbers).includes("grain");
   const parts = w ? [`${v1(w.before)} ${w.unit} before the boil`, `${v1(w.kept)} ${w.unit} the grain keeps (Grain absorption in Settings, ${w.rate})`,
     w.lost ? `${v1(w.lost)} ${w.unit} lost under the mash` : ""].filter(Boolean) : [];
-  const water = w ? ` The water, ${v1(props.Volume)} ${w.unit}, is what this recipe needs, worked out from the recipe file${typedGrain ? " and its grain weight typed on Brew Day" : ""}: ${parts.join(", ")}, and ${v1(least.value)} ${w.unit} the HLT keeps over its element and coil (${leastFrom(least, w.unit)}).`
+  const water = w ? ` The water, ${v1(props.Volume)} ${w.unit}, is what this recipe needs, worked out from the recipe file${typedGrain ? " and its grain weight typed for it" : ""}: ${parts.join(", ")}, and ${v1(least.value)} ${w.unit} the HLT keeps over its element and coil (${leastFrom(least, w.unit)}).`
     : past ? ` The water, ${v1(past.vol)} ${past.unit}, is what the HLT heated for ${brewWords(past)}, the last brew that recorded it: ${lacks}.`
-    : ` No water filled in: ${lacks}, and ${st.past === "wait" ? "CraftBeerPi's past brews haven't come yet" : "no past brew recorded the HLT's water"}. Give it under The water, or in Brew Day's strike water box.`;
-  const temp = mi && num(mi.props.Temp) != null ? ` The water temperature is ${nameIn(mi)}'s, ${fmt(num(mi.props.Temp))} ${U()}; on Brew Day the strike water box can change it.` : "";
-  return {props, fill: `${from}${water}${temp}`};
+    : ` No water filled in: ${lacks}, and ${st.past === "wait" ? "CraftBeerPi's past brews haven't come yet" : "no past brew recorded the HLT's water"}. Give it under HLT water.`;
+  return {props, fill: `${from}${water}`};
 }
 /* ---------- the recipe's mash figures: its grain weight and mash water ----------
-   The recipe's grain weight and its mash water (the strike water that goes to the mash tun), as Brew Day's strike
-   water box shows them: the recipe's mash_numbers, BeerSmith's from its import, or given on Brew Day or here. One
-   figure, shown and changed on one plate: BrewStart's, beside its HLT water, with the sparge water left; with no
-   BrewStart, the MashIn that heats the strike water on the HLT, else the mash tun's MashIn. A MashIn's own Grain_Kg and
-   Mash_Water are the recipe's there, not a second copy: CraftBeerPi's MashIn reads the recipe's where it has them. A
-   change is kept in the editor's copy (doc.figs: grain, water, each a number or "back" for BeerSmith's own) until SAVE:
-   on Brew Steps CraftBeerPi takes it at once through the strike water box's own command (POST /step2/strike/recipe,
-   "edit": true), so the box has it at once; in the Recipe Book it goes into the recipe's file with the rest. Changing
-   BeerSmith's own figure is allowed here: it says it was changed, with BeerSmith's beside it and BEERSMITH'S to go back */
+   The recipe's grain weight and its mash water (the strike water that goes to the mash tun), ordinary settings: the
+   recipe's mash_numbers, from its BeerSmith file's import, or given on Brew Day or here. One figure, shown and changed
+   on one plate: BrewStart's, beside its HLT water, with the sparge water left; with no BrewStart, the MashIn that heats
+   the strike water on the HLT, else the mash tun's MashIn. A MashIn's own Grain_Kg and Mash_Water are the recipe's
+   there, not a second copy: CraftBeerPi's MashIn reads the recipe's where it has them. A change is kept in the editor's
+   copy (doc.figs: grain, water, each a number) until SAVE: on Brew Steps CraftBeerPi takes it at once through its own
+   command (POST /step2/strike/recipe, "edit": true); in the Recipe Book it goes into the recipe's file with the rest */
 const FIG = {
   grain: {field: "grain_kg", name: "grain", key: "grain", places: 1, label: "Grain weight", one: "grain weight", prop: "Grain_Kg",
     help: "All the grain in the mash, as the recipe's grain bill has it."},
@@ -582,8 +581,8 @@ const FIG = {
 const FIG_KEYS = ["water", "grain"];
 const KG_PER_LB = 0.45359237, L_PER_GAL = 3.785411784;
 const ALL_LACKS = ["grain", "water", "tun", "infuse_temp", "grain_temp", "tun_temp"];
-/* CraftBeerPi takes a change of BeerSmith's figures through the strike water box's command, and its MashIn reads the
-   recipe's, from 4.7.7.post78 */
+/* CraftBeerPi takes a change of the recipe's figures through its own command, and its MashIn reads the recipe's, from
+   4.7.7.post78 */
 const FIGS_POST = 78;
 const figsTaken = () => st.page !== "steps" || coreFrom(FIGS_POST) === true;
 const massUnit = () => (D.unit === "F" ? "lb" : "kg");
@@ -609,8 +608,8 @@ function figHost(ed) {
   return mi.find(s => role(s.props.Kettle) === "hlt") || mi.find(s => role(s.props.Kettle) === "mt") || mi[0] || null;
 }
 /* each figure as the editor shows it, in the brewery's units: now (with any change not saved), as saved (was), where it
-   comes from (beersmith, typed: given on Brew Day or here where BeerSmith gave none, changed: from BeerSmith's, step: a
-   MashIn's own, where the recipe has none), BeerSmith's own (bs), and the change not saved (edit) */
+   comes from, which SAVE keeps (beersmith: the file's, typed: given on Brew Day or here where the file gave none,
+   changed: from the file's, step: a MashIn's own, where the recipe has none), and the change not saved (edit) */
 function figsOf(ed) {
   const mn = figNumbers(ed) || {}, mu = massUnit(), vu = figVolUnit(ed), typed = typedFigures(mn), kept = mn.beersmith && typeof mn.beersmith === "object" ? mn.beersmith : {};
   const out = {mu, vu, numbers: mn};
@@ -622,18 +621,16 @@ function figsOf(ed) {
       const own = live(ed).find(s => s.type === "MashInStep" && num(s.props[f.prop]) > 0);
       if (own) { stepOwn = own; was = roundTo(toShown(k, num(own.props[f.prop]), mu, vu), f.places); from = "step"; }
     }
-    const bs = from === "beersmith" ? was : from === "changed" ? roundTo(toShown(k, keptSi, mu, vu), f.places) : null;
     const e = (ed.doc.figs || {})[k];
-    const now = e === "back" ? bs : e != null ? e : was;
-    out[k] = {now, was, from, bs, edit: e, stepOwn};
+    out[k] = {now: e != null ? e : was, was, from, edit: e, stepOwn};
   }
   // the dead space BeerSmith adds to the mash water (its infuse_l less for_grain_l): the ratio counts the water for the grain
   const fg = num(mn.for_grain_l), bsW = num(kept.infuse_l) > 0 ? num(kept.infuse_l) : out.water.from === "beersmith" ? num(mn.infuse_l) : null;
   out.dead = fg != null && bsW != null ? Math.max(0, toShown("water", bsW - fg, mu, vu)) : 0;
   return out;
 }
-/* the HLT's water and the least it keeps over its element and coil, where BrewStart gives the HLT's water: what mash
-   water is warned against, as Brew Day's strike water box warns */
+/* the HLT's water and the least it keeps over its element and coil, where BrewStart gives the HLT's water: what the
+   sparge water left is worked out from */
 function figHlt(ed, F) {
   const bs = live(ed).find(s => s.type === "BrewStart"), vol = bs ? num(bs.props.Volume) : null;
   if (vol == null) return null;
@@ -641,26 +638,16 @@ function figHlt(ed, F) {
   const k = (D.kettleData || []).find(x => x && x.id === kid) || null;
   return {vol, least: leastWater(k, D.unit, F.vu), step: bs};
 }
-/* the mash water, as saved or changed, leaving the HLT less than covers its element and coil, or more than the HLT's
-   water: CraftBeerPi's warning hlt_low or hlt_under in the strike water box's words, blocking nothing; none while its
-   liquid level warnings are off (WATER_LEVEL_WARNINGS No) */
-function figLow(ed) {
-  if (String(C("WATER_LEVEL_WARNINGS") ?? "Yes") === "No") return "";
-  const F = figsOf(ed), w = F.water.now, h = figHlt(ed, F);
-  if (h && w != null && hltUnder(h.vol, w)) return hltUnderText(h.vol, w, F.vu);
-  return h && w != null && hltLow(h.vol, w, h.least) ? hltLowText(h.vol - w, h.least.value, F.vu) : "";
-}
 const figChanges = ed => Object.keys((ed && ed.doc.figs) || {}).length;
 /* a figure typed or tapped: kept as a change unless it is the figure as saved */
 function setFig(ed, k, v) {
   const F = figsOf(ed), f = F[k];
   ed.doc.figs = ed.doc.figs || {};
   if (v == null) delete ed.doc.figs[k];
-  else if (v === "back") { if (f.from === "changed") ed.doc.figs[k] = "back"; else delete ed.doc.figs[k]; }
   else if (f.was != null && roundTo(v, FIG[k].places) === f.was) delete ed.doc.figs[k];
   else ed.doc.figs[k] = roundTo(v, FIG[k].places);
 }
-/* the suggestion for a figure the recipe has none of, from BeerSmith's data (GET /step2/strike/suggest): asked once per
+/* the suggestion for a figure the recipe has none of, from the recipe's data (GET /step2/strike/suggest): asked once per
    recipe opened; "wait" while CraftBeerPi answers, then its answer, or null */
 async function askSuggest(ed) {
   const key = st.page === "steps" ? `loaded:${(D.basic || {}).book_file || ""}:${(D.basic || {}).loaded_at || ""}:${(D.basic || {}).name || ""}` : `book:${ed.file}`;
@@ -681,58 +668,50 @@ function suggestionOf(ed, k, F) {
   const v = u === mine ? num(s.value) : toShown(k, si, F.mu, F.vu);
   return {value: roundTo(v, FIG[k].places), says: String(s.says || ""), from: s.from};
 }
-/* a figure's row: its box, its unit; for the mash water the ratio's box beside it and the line with both; what it was
-   and UNDO, or BeerSmith's own and BEERSMITH'S; a suggestion where the recipe has none; what holds SAVE */
+/* a figure's row, as an ordinary setting's: its box and unit; what it was and UNDO, for a change not saved; a suggestion
+   where the recipe has none, in CraftBeerPi's words, with USE; and what needs a look, in the note colour, holding
+   nothing: under the mash water, a ratio to the grain few mashes take */
 function figRowHTML(ed, k, F) {
   const f = FIG[k], x = F[k], id = `fig-${k}`, unit = k === "grain" ? F.mu : F.vu, dis = st.link === "lost" ? " disabled" : "";
   const typing = (st.figTxt || {})[k], shown = typing != null ? typing : x.now == null ? "" : String(x.now);
   const sug = x.now == null && x.edit == null ? suggestionOf(ed, k, F) : null;
-  const box = `<span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(shown)}" data-fig="${k}"${sug ? ` placeholder="${esc(sug.value)}"` : ""} aria-describedby="${id}-h"${dis}><span>${esc(unit)}</span></span>`;
-  let ratio = "", line = "";
-  const grain = F.grain.now;
-  if (k === "water") {
-    const r = x.now != null && grain != null ? waterRatio(Math.max(0, x.now - F.dead), F.vu, grain, F.mu, D.unit) : null;
-    const rt = (st.figTxt || {}).ratio, rs = rt != null ? rt : r == null ? "" : String(+r.toFixed(2));
-    ratio = `<span class="numf"><input id="fig-ratio" inputmode="decimal" autocomplete="off" value="${esc(rs)}" data-fig="ratio" aria-label="Mash water as a ratio, ${esc(ratioUnit(D.unit))} of grain"${grain == null ? ` disabled title="Give the grain weight first"` : dis}><span>${esc(ratioUnit(D.unit))}</span></span>`;
-    if (x.now != null) line = mashWaterText({water: x.now, forGrain: Math.max(0, x.now - F.dead), vu: F.vu, grain, mu: F.mu, C: D.unit});
-    const warn = r != null ? ratioWarning(r, D.unit) : "";
-    if (warn) line += `${line ? ". " : ""}${warn}`;
-    const low = figLow(ed);
-    if (low) line = line ? `${line}${/[.?!]$/.test(line) ? "" : "."} ${low}` : low;
-  }
-  const changed = x.edit != null;
-  const beer = x.bs != null && x.edit !== "back" && (x.from === "changed" || changed);
   const wasShown = x.was == null ? "blank" : `${x.was} ${unit}`;
-  const st1 = changed ? `<span class="was">was ${esc(wasShown)}</span><button type="button" class="lnk" data-figundo="${k}" aria-label="Undo the ${f.one}, back to ${esc(wasShown)}">UNDO</button>` : "";
-  const st2 = beer ? `<span class="was">BeerSmith's: ${esc(`${x.bs} ${unit}`)}</span><button type="button" class="lnk" data-figback="${k}" aria-label="The ${f.one} back to BeerSmith's ${esc(`${x.bs} ${unit}`)}">BEERSMITH'S</button>` : "";
-  const fromSays = x.edit === "back" ? `BeerSmith's own, at SAVE.` : changed ? (x.from === "beersmith" || x.from === "changed" ? "Changed from BeerSmith's: kept as yours, not BeerSmith's." : "")
-    : x.from === "beersmith" ? "BeerSmith's." : x.from === "changed" ? "Changed from BeerSmith's." : x.from === "typed" ? "Given for this recipe, not BeerSmith's."
-    : x.from === "step" ? `${esc(nameIn(x.stepOwn))}'s own: a change here makes it the recipe's.` : "";
+  const undo = x.edit != null ? `<span class="was">was ${esc(wasShown)}</span><button type="button" class="lnk" data-figundo="${k}" aria-label="Undo the ${f.one}, back to ${esc(wasShown)}">UNDO</button>` : "";
   const sugSays = sug ? `<span class="sugg">${esc(`${sug.value} ${unit}`)} suggested, ${esc(sug.says)}.</span><button type="button" class="lnk" data-figuse="${k}" data-v="${esc(sug.value)}" aria-label="Use the ${f.one} suggested, ${esc(`${sug.value} ${unit}`)}">USE ${esc(`${sug.value} ${unit.toUpperCase()}`)}</button>` : "";
-  return `<div class="row figrow${changed ? " chg" : ""}" id="r-fig-${k}" data-fig="${k}"><div class="lb"><label class="nm" for="${id}" id="n-fig-${k}">${f.label}</label><p class="wh" id="${id}-h">${esc(f.help)} The recipe's, as Brew Day's strike water box has it.</p><p class="ky">the recipe's · ${f.field}</p></div>
-    <div class="ct"><div class="figbox">${box}${ratio}</div>${line ? `<p class="figl" id="${id}-l">${esc(line)}</p>` : ""}<p class="st" id="st-fig-${k}">${fromSays ? `<span class="from">${fromSays}</span>` : ""}${st1}${st2}${sugSays}</p><p class="why" id="need-fig-${k}" role="status"></p></div></div>`;
+  const r = k === "water" && x.now != null && F.grain.now != null ? waterRatio(Math.max(0, x.now - F.dead), F.vu, F.grain.now, F.mu, D.unit) : null;
+  const warn = r != null ? ratioWarning(r, D.unit) : "";
+  return `<div class="row figrow${x.edit != null ? " chg" : ""}" id="r-fig-${k}" data-fig="${k}"><div class="lb"><label class="nm" for="${id}" id="n-fig-${k}">${f.label}</label><p class="wh" id="${id}-h">${esc(f.help)}</p><p class="ky">${f.field}</p></div>
+    <div class="ct"><span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(shown)}" data-fig="${k}"${sug ? ` placeholder="${esc(sug.value)}"` : ""} aria-describedby="${id}-h"${dis}><span>${esc(unit)}</span></span><p class="st" id="st-fig-${k}">${undo}${sugSays}</p><p class="why" id="need-fig-${k}" role="status">${esc(warn)}</p></div></div>`;
 }
 /* the figures on their plate, under its water (BrewStart) or for the grain (MashIn): mash water, grain weight, and with
-   BrewStart's HLT water the sparge water left, less the least water the HLT keeps (not said where the HLT's warning
-   says what is left there) */
-function figsHTML(ed, s) {
+   BrewStart's HLT water the sparge water left */
+function figsHTML(ed) {
   if (!figsTaken()) return "";
   const F = figsOf(ed);
   if ((F.water.now == null || F.grain.now == null) && st.link !== "lost") askSuggest(ed);
-  const h = figHlt(ed, F), left = h && F.water.now != null && !hltLow(h.vol, F.water.now, h.least) ? spargeText(h.vol - h.least.value, F.water.now, F.vu) : "";
-  return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${left ? `<p class="foot figleft" id="fig-left">${esc(left)}: the HLT water less the mash water and the ${esc(volText(h.least.value, F.vu))} the HLT keeps.</p>` : ""}`;
+  return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${figLeftHTML(ed, F)}`;
 }
-/* SAVE on Brew Steps: the figures changed, for the strike water box's command, with BeerSmith's allowed (edit) */
+/* the sparge water left: what the sparge can use, the HLT water less the mash water and the least the HLT keeps over its
+   element and coil. With none left it says so in the note colour, never giving a figure under 0, and says nothing
+   while CraftBeerPi's liquid level warnings are off (WATER_LEVEL_WARNINGS No) */
+function figLeftHTML(ed, F) {
+  const h = figHlt(ed, F), w = F.water.now, x = h == null || w == null ? null : Math.round((h.vol - w - h.least.value) * 100) / 100;
+  const keeps = h ? `the ${volText(h.least.value, F.vu)} the HLT keeps` : "";
+  const quiet = String(C("WATER_LEVEL_WARNINGS") ?? "Yes") === "No";
+  const left = x == null ? "" : x < 0 ? (quiet ? "" : `<span class="amb">${esc(`No sparge water left: the mash water and ${keeps} are more than the HLT water.`)}</span>`)
+    : esc(`Sparge water left: ${volText(x, F.vu)}: the HLT water less the mash water and ${keeps}.`);
+  return `<p class="foot figleft" id="fig-left">${left}</p>`;
+}
+/* SAVE on Brew Steps: the figures changed, for CraftBeerPi's command, with the file's allowed (edit) */
 function figBody(ed) {
-  const body = {edit: true}, back = [];
-  for (const [k, v] of Object.entries(ed.doc.figs || {})) { if (v === "back") back.push(FIG[k].key); else body[FIG[k].key] = v; }
-  if (back.length) body.back = back;
+  const body = {edit: true};
+  for (const [k, v] of Object.entries(ed.doc.figs || {})) body[FIG[k].key] = v;
   return body;
 }
 /* SAVE in the Recipe Book: the recipe's mash figures with the changes, kept as CraftBeerPi keeps those changed on Brew
-   Steps: a figure changed from BeerSmith's is named in typed, BeerSmith's own kept in beersmith for the way back; back
-   to BeerSmith's (or changed to it) is BeerSmith's again; one the recipe's BeerSmith file gives, taken as suggested, is
-   BeerSmith's */
+   Steps: a figure changed from the file's is named in typed, and the file's own kept in beersmith, as the pre-heat is
+   worked out from it (util/strike.js); changed back to the file's own, it is the file's again; one the recipe's file
+   gives, taken as suggested, is the file's */
 function figNumbersSaved(ed) {
   const F = figsOf(ed), mn = clone(Object.keys(F.numbers).length ? F.numbers : {lacks: ALL_LACKS.slice()});
   const kept = {...(mn.beersmith && typeof mn.beersmith === "object" ? mn.beersmith : {})};
@@ -741,7 +720,7 @@ function figNumbersSaved(ed) {
   for (const [k, v] of Object.entries(ed.doc.figs || {})) {
     const f = FIG[k], x = F[k], own = x.from === "beersmith" ? num(mn[f.field]) : num(kept[f.field]);
     const lacksNot = () => { mn.lacks = (Array.isArray(mn.lacks) ? mn.lacks : []).filter(n => n !== f.name); };
-    if (v === "back" || (own != null && roundTo(toShown(k, own, F.mu, F.vu), f.places) === v)) {
+    if (own != null && roundTo(toShown(k, own, F.mu, F.vu), f.places) === v) {
       if (own != null) mn[f.field] = own;
       delete kept[f.field]; typed = typed.filter(t => t !== f.name);
       continue;
@@ -756,20 +735,73 @@ function figNumbersSaved(ed) {
   mn.typed = [...new Set(typed)].sort();
   return mn;
 }
-/* a refusal of the figures, in the strike water box's words */
+/* a refusal of the figures */
 function figWords(d, status) {
   const what = d.what === "grain" ? "The grain weight" : "The mash water", vu = figVolUnit(E()), unit = d.what === "grain" ? massUnit() : vu;
   if (status === 400 && d.error === "out_of_range") return `${what} wasn't saved: it has to be between ${num(d.low)} and ${num(d.high)} ${unit}.`;
-  if (d.error === "beersmith") return `${what} wasn't saved: this CraftBeerPi keeps BeerSmith's own and can't change it here.`;
-  if (d.error === "no_beersmith") return `${what} wasn't saved: the recipe has no BeerSmith figure to go back to.`;
   return "";
 }
-/* on a MashIn that isn't the figures' plate: where they are, and what they are now */
+/* on a MashIn that isn't the figures' plate: where they are set, and what they are now */
 function figsElsewhereHTML(ed, host) {
   if (!figsTaken() || !host) return "";
-  const F = figsOf(ed), w = F.water.now, g = F.grain.now, i = live(ed).indexOf(host);
-  const what = [g != null && `${g} ${F.mu} of grain`, w != null && `${w} ${F.vu} of mash water`].filter(Boolean);
-  return `<p class="foot figelse">The grain weight and the mash water are the recipe's${what.length ? `, ${andList(what)}` : ""}: they are set under ${esc(nameIn(host))}, step ${i + 1}.</p>`;
+  const F = figsOf(ed), i = live(ed).indexOf(host), part = (name, x, u) => `${name}${x.now != null ? ` (${x.now}${NB}${u})` : ""}`;
+  return `<p class="foot figelse">${esc(`${part("The grain weight", F.grain, F.mu)} and ${part("the mash water", F.water, F.vu)} are set under ${nameIn(host)}, step ${i + 1}.`)}</p>`;
+}
+/* ---------- the strike, and what MashIn heats to before the malt ----------
+   The strike in a recipe's steps L, as CraftBeerPi's strike water helper finds it (StrikeController._look): the
+   dough-in MashIn (mi), the first step on the mash tun where that is a MashIn, whose Temp is the rest; the strike water
+   step (si) before it, a MashIn on the HLT, else a BrewStart that heats the HLT, and its setting (prop: Temp or
+   Ready_Temp); the recipe file's strike (bs); the strike now (S); and the pre-heat for a strike (pre), for the mash
+   water in force (waterL, litres; else the recipe's), as CraftBeerPi works it out (util/strike.js), null where a figure
+   it needs is missing */
+const toUnit = c => (D.unit === "F" ? c * 1.8 + 32 : c);
+const recipeStrike = mn => mn && num(mn.infuse_temp_c) != null ? roundTo(toUnit(num(mn.infuse_temp_c)), 1) : null;
+function strikeIn(L, mn, waterL) {
+  const m = mn || {}, at = L.findIndex(s => norm((s.props || {}).Kettle) === norm(C("MASH_TUN"))), mi = at >= 0 && L[at].type === "MashInStep" ? L[at] : null;
+  const before = mi ? L.slice(0, at) : [], hlt = hltOf(L);
+  let si = before.find(s => s.type === "MashInStep" && norm(s.props.Kettle) === hlt) || null, prop = si ? "Temp" : null;
+  if (!si) { const b = before.find(s => s.type === "BrewStart"); if (b && norm(b.props.Heat_Kettle) === hlt) { si = b; prop = "Ready_Temp"; } }
+  const rest = mi ? num(mi.props.Temp) : null;
+  return {mi, si, prop, rest, bs: recipeStrike(m), S: si ? num(si.props[prop]) : null, pre: v => mi && rest != null && v != null ? doughIn(v, m, D.unit, rest, waterL) : null};
+}
+/* the same for the recipe being changed, with its mash water as typed */
+const strikeOf = ed => { const F = figsOf(ed); return {...strikeIn(live(ed), F.numbers, F.water.now != null ? toSi("water", F.water.now, F.mu, F.vu) : null), F}; };
+/* the dough-in MashIn's pre-heat where it is over the rest: {mi, t}, or null */
+function preheatIn(K) {
+  const t = K.S != null ? K.pre(K.S) : null;
+  return t != null && t > K.rest + 0.05 ? {mi: K.mi, t} : null;
+}
+/* what the strike does, under its box, as it's typed: the dough-in MashIn's pre-heat, or that it heats to the rest.
+   Nothing while it is blank, nor where it can't be worked out here: a strike other than the rest on a recipe without
+   its file's mash figures, which Brew Day works out from the Hardware page's mash tun */
+function strikeLineHTML(ed, s, label) {
+  const K = strikeOf(ed), v = num(s.props[label]), id = `sl-${esc(s._k)}`;
+  if (K.si !== s || !K.mi || v == null) return `<p class="figl" id="${id}"></p>`;
+  const t = K.pre(v), nm = nameIn(K.mi), atRest = K.rest != null && Math.abs(v - K.rest) < 0.05;
+  const does = t != null && t > K.rest + 0.05 ? `${nm} heats to ${t.toFixed(1)}${NB}${U()} before the malt.` : t != null || atRest ? `${nm} heats to the ${fmt(K.rest)}${NB}${U()} rest.` : "";
+  return `<p class="figl" id="${id}">${esc(does)}</p>`;
+}
+/* the dough-in MashIn's pre-heat, under its rest, where it is over it */
+function preLineHTML(ed, s) {
+  const K = strikeOf(ed), p = K.mi === s ? preheatIn(K) : null;
+  return `<p class="figl" id="pre-${esc(s._k)}">${p ? `Heats to ${p.t.toFixed(1)}${NB}${U()} before the malt.` : ""}</p>`;
+}
+/* the note under a MashIn's grain probe, where its grain weight and mash water are the recipe's: with a pre-heat, the
+   pre-heat comes first and the probe isn't used */
+function grainNote(ed, s, K) {
+  if (s === K.mi && K.S != null && K.pre(K.S) != null) return "While it has a pre-heat, the grain temperature probe isn't used.";
+  return `With no grain temperature probe, it heats to the ${s === K.mi ? "rest" : "strike"} temperature only.`;
+}
+/* BrewStart's HLT water more than the HLT holds, where the Hardware page gives its capacity (kept in the brewery's own
+   unit): under it, in the note colour, holding nothing, in Brew Day's words; nothing while CraftBeerPi's liquid level
+   warnings are off */
+function warnOf(s, label) {
+  if (s.type !== "BrewStart" || label !== "Volume" || String(C("WATER_LEVEL_WARNINGS") ?? "Yes") === "No") return "";
+  const kid = norm(s.props.Heat_Kettle) || Object.keys(D.roles).find(id => D.roles[id] === "hlt");
+  const k = (D.kettleData || []).find(x => x && x.id === kid), cap = k ? num(k.capacity) : null;
+  const v = num(s.props.Volume), u = norm(s.props.Volume_Unit), vu = u === "L" || u === "gal" ? u : volUnit(), kept = D.unit === "F" ? "gal" : "L";
+  const c = cap == null || !(cap > 0) ? null : kept === vu ? cap : vu === "L" ? cap * L_PER_GAL : cap / L_PER_GAL;
+  return v != null && c != null && v > c + 0.005 ? `${+v.toFixed(2)} ${vu} is more than the HLT holds: ${+c.toFixed(2)} ${vu}, on the Hardware page.` : "";
 }
 const ymd = t => /^\d{4}-\d{2}-\d{2}$/.test(norm(t)) ? norm(t) : "";
 const dayAfter = iso => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + 1); return isoOf(d); };
@@ -825,6 +857,7 @@ function needOf(s, label) {
   const p = s.props || {}, ready = readyBy(p);
   if (label === "StartTime" && !hm(p.StartTime)) return !norm(s._tt ?? p.StartTime) ? "Needed: without a time, BrewStart can't start." : s._typing ? ""
     : twelve() ? "That isn't a time: type it as 7, 7:30 or 730, and tap AM or PM." : "That isn't a time: type it as 7, 7:30 or 19:30.";
+  if (label === "Ready_Temp") return num(p.Ready_Temp) == null ? "Needed: how hot to heat the water." : "";
   if (label === "StartDate" && p.Mode === "Date" && !ymd(p.StartDate)) return "Needed with DATE.";
   if (label === "Heat_Kettle" && shows(s, "Heat_Kettle") && !norm(p.Heat_Kettle)) return "Needed: the vessel to heat.";
   if (label === "Heater_Watts" && ready && num(p.Heater_Watts) == null) return "Needed for Ready by: it works out when to start heating from the element's watts.";
@@ -843,7 +876,7 @@ function needsWhy(ed) {
   if (!ed) return "";
   const x = blockedOf(ed);
   if (x) return blockedWords(x);
-  const words = {StartTime: "Set BrewStart's time first.", StartDate: "Give BrewStart its date first.", Heat_Kettle: "Choose BrewStart's vessel first.", Heater_Watts: "Give BrewStart the element's watts first."};
+  const words = {StartTime: "Set BrewStart's time first.", StartDate: "Give BrewStart its date first.", Heat_Kettle: "Choose BrewStart's vessel first.", Heater_Watts: "Give BrewStart the element's watts first.", Ready_Temp: "Give BrewStart's strike temperature first."};
   for (const s of live(ed)) {
     if (s.type !== "BrewStart" || !stepChange(ed, s).tag) continue;
     if (bsFixed(ed, s)) return "Put BrewStart's name and kind back first: they can't change while it runs.";
@@ -904,7 +937,7 @@ function stepsListHTML(steps, o = {}) {
     return `<li class="slot"><button type="button" class="put" data-put="${g}" aria-label="Put ${esc(nameIn(mv))} here, as step ${n}">PUT IT HERE<small>as step ${n}</small></button></li>`;
   };
   const rows = steps.map((s, i) => {
-    const v = stepView(s), ch = ed ? stepChange(ed, s) : {tag: ""};
+    const v = stepView(s, o.pre && o.pre.mi === s ? o.pre.t : null), ch = ed ? stepChange(ed, s) : {tag: ""};
     let right;
     if (o.run) {
       const isCur = b && b.state === "running" && st.loaded && st.loaded.steps[b.cur] && st.loaded.steps[b.cur].id === s.id;
@@ -945,7 +978,7 @@ function colHTML() {
       <p class="rmeta">Changing the Recipe Book's copy${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
       <div class="rctl">${cmd("", "+ STEP", "add one", {data: " data-addstep"})}${cmd("", "NAME", "and notes", {data: ' data-go="r"'})}${cmd("", "CLOSE", "back to the book", {data: " data-close"})}</div>
       ${st.ask && st.ask.kind === "leave" && narrow() ? leaveHTML() : ""}
-      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: !hasBrewStart(d.steps)}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
+      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: !hasBrewStart(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
   }
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished", bad = r.bad ? "CraftBeerPi couldn't read this recipe." : "";
   const meta = on ? `<span class="on${b.state === "running" ? " run" : ""}">On Brew Day · ${statusWords(b).toLowerCase()}</span>`
@@ -953,7 +986,7 @@ function colHTML() {
   const first = on ? cmd("", "BREW DAY", b.state === "running" ? "running there" : b.state === "ready" && !b.begun ? "start it there" : "where it is", {data: " data-tabgo=\"Brew Day\""})
     : bad ? cmd("", "LOAD", "onto Brew Day", {why: bad}) : loadBtn(r.file, "col");
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "col" ? loadAskHTML(st.ask.file) : "";
-  const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: !hasBrewStart(r.steps)});
+  const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: !hasBrewStart(r.steps), pre: preheatIn(strikeIn(r.steps, mnOf(r), null))});
   return `${back}<h2>${esc(r.name)}</h2>
     <p class="rmeta">${meta}</p>
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}${noFig(r) ? `<p class="nofig">${nofigSays(r)}</p>` : ""}
@@ -1000,7 +1033,7 @@ function colStepsHTML() {
     ${L && L.author ? `<p class="by">by ${esc(L.author)}</p>` : ""}${L && L.desc ? `<p class="desc">${esc(L.desc)}</p>` : ""}
     <div class="rctl">${cmd("", "BREW DAY", b.state === "running" ? "running there" : "start it there", {data: ' data-tabgo="Brew Day"'})}${cmd("", pendB ? "SAVING…" : "SAVE TO BOOK", pendB ? "waiting for CraftBeerPi" : "keep for next time", {busy: pendB, data: " data-tobook", why: pendB ? WAIT : n ? "SAVE your changes to the brew steps first, then keep them in the book." : !L ? "SAVE the steps first, then keep them in the book." : "", live: true})}${cmd("", pendU ? "UNLOADING…" : "UNLOAD", pendU ? "waiting for CraftBeerPi" : "brew by hand", {busy: pendU, data: " data-unload", why: pendU ? WAIT : un.why || ""})}</div>
     ${ask || ""}<p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>
-    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: (b.state === "none" || (b.state === "ready" && !b.begun)) && !hasBrewStart(ed.doc.steps) && !lastOnly()})}
+    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: (b.state === "none" || (b.state === "ready" && !b.begun)) && !hasBrewStart(ed.doc.steps) && !lastOnly(), pre: preheatIn(strikeOf(ed))})}
     ${ed.mv ? "" : cmd("addstep", "+ STEP", "add one to this brew", {data: " data-addstep"})}`;
 }
 function unloadRule() {
@@ -1102,7 +1135,7 @@ function bookRowHTML(r) {
   const act = pick ? (me ? `<p class="cmpme">COMPARING<small>this one</small></p>` : r.bad ? ""
       : `<button type="button" class="pk" data-cmppick="${esc(r.file)}" aria-label="Compare ${esc((book(st.cmp.a) || {}).name)} with ${esc(r.name)}">COMPARE<small>with this one</small></button>`)
     : on ? lampChip(b) : r.bad ? "" : loadBtn(r.file, "row");
-  const tap = !pick ? `data-open="${esc(r.file)}" aria-label="${esc(r.name)}${line ? `: ${esc(line)}` : ""}${noFig(r) ? ". No BeerSmith mash figures" : ""}. Open it"`
+  const tap = !pick ? `data-open="${esc(r.file)}" aria-label="${esc(r.name)}${line ? `: ${esc(line)}` : ""}${noFig(r) ? ". No mash figures" : ""}. Open it"`
     : me ? `data-cmpme aria-label="${esc(r.name)}: the recipe being compared"`
     : `data-cmppick="${esc(r.file)}" aria-label="${esc(r.name)}${line ? `: ${esc(line)}` : ""}. Compare with it"${r.bad ? ` aria-disabled="true" data-why="CraftBeerPi couldn't read this recipe."` : ""}`;
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "row" && st.ask.file === r.file ? loadAskHTML(r.file) : "";
@@ -1197,52 +1230,12 @@ function cmpOthers(a, b) {
   return [...new Set([...ownKeys(p), ...ownKeys(q)])].filter(k => !skip.has(k) && !/^Hop_\d/.test(k) && !same(p[k], q[k]))
     .map(k => ({n: meta(a.type, k).n, a: shownValue(a, k, p[k]), b: shownValue(b, k, q[k])}));
 }
-/* the strike in a recipe's steps L, as CraftBeerPi's strike water helper finds it: the strike water step (si) and its
-   setting (prop) before the dough-in MashIn (mi) on the mash tun, its rest, BeerSmith's strike (bs) and the strike now
-   (S); and what MashIn heats the moved water to before the malt for a strike (pre), from BeerSmith's figures for the
-   tun's steel: (W S + Cs Tt) / (W + Cs), within the rest and 27 °F (15 °C) over it, 179.6 °F (82 °C) at most
-   (cbpi.api.strike dough_in_temperature). Null where a figure it needs is missing */
-const RISE = () => (D.unit === "F" ? 27 : 15), CEIL = () => (D.unit === "F" ? 179.6 : 82), MALT_HEAT = 0.38;
-const toUnit = c => (D.unit === "F" ? c * 1.8 + 32 : c);
-function cmpStrike(L, mn) {
-  const m = mn || {}, at = L.findIndex(s => norm((s.props || {}).Kettle) === norm(C("MASH_TUN"))), mi = at >= 0 && L[at].type === "MashInStep" ? L[at] : null;
-  const before = mi ? L.slice(0, at) : [], hlt = hltOf(L);
-  let si = before.find(s => s.type === "MashInStep" && norm(s.props.Kettle) === hlt) || null, prop = si ? "Temp" : null;
-  if (!si) { const b = before.find(s => s.type === "BrewStart"); if (b && norm(b.props.Heat_Kettle) === hlt) { si = b; prop = "Ready_Temp"; } }
-  const rest = mi ? num(mi.props.Temp) : null, bs = num(m.infuse_temp_c) != null ? roundTo(toUnit(num(m.infuse_temp_c)), 1) : null;
-  /* BeerSmith's own mash water or grain weight: the one kept aside when it was changed, else the recipe's unless it was
-     typed where BeerSmith gave none */
-  const own = (field, name) => {
-    const kept = m.beersmith && typeof m.beersmith === "object" ? m.beersmith : {};
-    if (num(kept[field]) > 0) return num(kept[field]);
-    return typedFigures(m).includes(name) || !(num(m[field]) > 0) ? null : num(m[field]);
-  };
-  /* the tun's steel BeerSmith counted in its strike, as kg of water: 0 with "Adjust Temp for Equip" off or no tun */
-  const steel = () => {
-    if (m.equip_adjust === false) return 0;
-    const whole = num(m.tun_kg) > 0 && num(m.tun_cal_g_c) > 0 ? num(m.tun_kg) * num(m.tun_cal_g_c) : 0;
-    if (whole <= 0) return 0;
-    const W = own("infuse_l", "water"), G = own("grain_kg", "grain"), S = num(m.infuse_temp_c), R = num(m.rest_c), Tg = num(m.grain_temp_c), Tt = num(m.tun_temp_c);
-    if ([W, G, S, R, Tg, Tt].some(x => x == null)) return null;
-    if (R - Tt <= 0) return 0;
-    return Math.max(0, Math.min(whole, (W * (S - R) - MALT_HEAT * G * (R - Tg)) / (R - Tt)));
-  };
-  const pre = v => {
-    const W = num(m.infuse_l);
-    if (!mi || rest == null || v == null || !(W > 0) || num(m.infuse_temp_c) == null) return null;
-    const Cs = steel(), Tt = num(m.tun_temp_c) == null ? null : toUnit(num(m.tun_temp_c));
-    if (Cs == null || (Cs > 0 && Tt == null)) return null;
-    return roundTo(Math.max(rest, Math.min(Math.min(rest + RISE(), CEIL()), (W * v + Cs * (Tt || 0)) / (W + Cs))), 1);
-  };
-  return {mi, si, prop, rest, bs, S: si ? num(si.props[prop]) : null, pre};
-}
+const cmpStrike = (L, mn) => strikeIn(L, mn, null);
 /* the dough-in MashIn's pre-heat where it is over the rest: {mi, t}, or null */
-function cmpPreheat(r) {
-  const K = cmpStrike(r.steps || [], mnOf(r)), t = K.S != null ? K.pre(K.S) : null;
-  return t != null && t > K.rest + 0.05 ? {mi: K.mi, t} : null;
-}
-/* a recipe's water figures, in the brewery's units: BeerSmith's from its import (mash_numbers), its MashIn's own grain
-   weight where it has none, the strike in use (the strike water step's, else BeerSmith's) and BrewStart's HLT water.
+const cmpPreheat = r => preheatIn(cmpStrike(r.steps || [], mnOf(r)));
+/* a recipe's water figures, in the brewery's units: the recipe's from its file's import (mash_numbers), its MashIn's
+   own grain weight where it has none, the strike in use (the strike water step's, else the file's) and BrewStart's HLT
+   water.
    Each {parts, w: where it comes from}, null where the recipe has none */
 const CMP_FIGS = [["grain", "Grain weight"], ["water", "Mash water"], ["strike", "Strike"], ["boil", "Before the boil"], ["hlt", "HLT water"]];
 function cmpFigsOf(r) {
@@ -1252,12 +1245,11 @@ function cmpFigsOf(r) {
   const g = roundTo(toShown("grain", kg ?? own, mu, vu), 1), w = roundTo(toShown("water", mn && num(mn.infuse_l) > 0 ? num(mn.infuse_l) : null, mu, vu), 2);
   const fg = mn && num(mn.for_grain_l) > 0 ? toShown("water", num(mn.for_grain_l), mu, vu) : w, q = g != null && fg != null ? waterRatio(fg, vu, g, mu, D.unit) : null;
   const K = cmpStrike(L, mn), S = K.S != null ? K.S : K.bs;
-  const sw = K.S == null ? "BeerSmith's" : K.bs != null && Math.abs(K.S - K.bs) < 0.05 ? "BeerSmith's" : `${nameIn(K.si)}'s`;
   const boil = mn && num(mn.boil_l) > 0 ? toShown("water", num(mn.boil_l), mu, vu) : null, hlt = bs && num(bs.props.Volume) > 0 ? num(bs.props.Volume) : null;
   return {mn, rows: {
     grain: g == null ? null : {parts: [{k: "v", t: `${g}${NB}${mu}`}], w: kg == null ? `${nameIn(mi)}'s own` : ""},
     water: w == null ? null : {parts: [{k: "v", t: volText(w, vu)}, ...(q != null ? [{k: "q", t: ratioText(q, D.unit)}] : [])], w: ""},
-    strike: S == null ? null : {parts: [{k: "v", t: `${fmt(S)}${NB}${U()}`}], w: sw},
+    strike: S == null ? null : {parts: [{k: "v", t: `${fmt(S)}${NB}${U()}`}], w: ""},
     boil: boil == null ? null : {parts: [{k: "v", t: `${boil.toFixed(1)}${NB}${vu}`}], w: ""},
     hlt: hlt == null ? null : {parts: [{k: "v", t: `${fmt(hlt)}${NB}${bs.props.Volume_Unit === "L" ? "L" : "gal"}`}], w: `${nameIn(bs)}'s`}}};
 }
@@ -1290,9 +1282,16 @@ function partDiffs(pa, pb) {
   });
   return [da, db];
 }
+/* the recipes with no mash figures, and what adds them: only a BeerSmith file's import keeps them, so one imported
+   from BeerXML gets them by importing its file again */
+function lacksNote(rs) {
+  const file = r => r.imported_from === "BeerXML";
+  if (rs.length === 2 && file(rs[0]) === file(rs[1])) return file(rs[0]) ? "Neither has mash figures from its BeerSmith file: import the files again to add them." : "Neither has mash figures: they come only from a BeerSmith file.";
+  return rs.map(r => file(r) ? `${r.name} has no mash figures from its BeerSmith file: import the file again to add them.` : `${r.name} has no mash figures: they come only from a BeerSmith file.`).join(" ");
+}
 /* the comparison, group by group: each row with both recipes' boxes (a, b; null where one has none), the parts that
    differ (da, db), and whether it differs at all (dif). A figure one recipe lacks isn't a difference: it can't be
-   compared (unk), and the group says which recipe lacks BeerSmith's mash figures */
+   compared (unk), and the group says which recipe has no mash figures, and what adds them */
 function cmpModel(A, B) {
   const groups = [], fa = cmpFigsOf(A), fb = cmpFigsOf(B), water = [];
   for (const [k, label] of CMP_FIGS) {
@@ -1301,9 +1300,7 @@ function cmpModel(A, B) {
     const [da, db] = x && y ? partDiffs(x.parts, y.parts) : [new Set(), new Set()];
     water.push({kind: "fig", label, a: x, b: y, xa: x ? x.parts : [], xb: y ? y.parts : [], da, db, dif: !!(x && y) && (da.size + db.size > 0), unk: !x || !y});
   }
-  const lacks = [noFig(A) && A.name, noFig(B) && B.name].filter(Boolean);
-  groups.push({id: "water", h: "The water", rows: water, noun: ["figure", "figures"],
-    note: lacks.length === 2 ? "Neither has BeerSmith's mash figures: import their BeerSmith files again to add them." : lacks.length ? `${lacks[0]} has no BeerSmith mash figures: import its BeerSmith file again to add them.` : ""});
+  groups.push({id: "water", h: "The water", rows: water, noun: ["figure", "figures"], note: lacksNote([noFig(A) && A, noFig(B) && B].filter(Boolean))});
   const pa = cmpPreheat(A), pb = cmpPreheat(B);
   groups.push({id: "steps", h: "The steps", noun: ["step", "steps"], rows: alignSteps(A.steps, B.steps).map(([a, b]) => {
     const xa = a ? cmpParts(a, pa && pa.mi === a ? pa.t : null) : [], xb = b ? cmpParts(b, pb && pb.mi === b ? pb.t : null) : [];
@@ -1463,7 +1460,7 @@ function stepPlateHTML(ed, s, i) {
   const moving = ed.mv === s._k ? `<p class="pnote mv">Moving it: tap <b>PUT IT HERE</b> in the steps where it goes, or FIRST or LAST above them.</p>` : "";
   const bl = blockedOf(ed), blocked = bl && bl.s === s ? `<p class="pnote">${esc(blockedWords(bl))}</p>` : "";
   const placed = ch.tag === "new" && s._where ? `<p class="pnote"><b>Went in as step ${li + 1}, ${esc(s._where)}.</b> MOVE puts it elsewhere.</p>` : "";
-  const host = figHost(ed);
+  const host = figHost(ed), K = s.type === "MashInStep" ? strikeOf(ed) : null;
   const body = [{rows: ["name", "type"]}, ...partsOf(s)].map(p => {
     // the recipe's grain weight and mash water: under BrewStart's water, beside its HLT water; on a MashIn in place of
     // its own Grain_Kg and Mash_Water, on the figures' plate or saying where they are
@@ -1471,15 +1468,15 @@ function stepPlateHTML(ed, s, i) {
     const labels = (p.rows || []).filter(l => shows(s, l) && !(figPart && s.type === "MashInStep" && (l === "Grain_Kg" || l === "Mash_Water")));
     const rowList = labels.map(l => rowHTML(ed, s, l, fixed(l)));
     if (figPart) {
-      const figs = host === s ? figsHTML(ed, s) : s.type === "MashInStep" ? figsElsewhereHTML(ed, host) : "";
+      const figs = host === s ? figsHTML(ed) : s.type === "MashInStep" ? figsElsewhereHTML(ed, host) : "";
       const at = Math.max(labels.lastIndexOf("Volume"), labels.lastIndexOf("Volume_Unit"));
       rowList.splice(at >= 0 ? at + 1 : rowList.length, 0, figs);
     }
     const rows = p.adds ? addsHTML(ed, s, lock) : rowList.join("");
     const when = p.when ? `<p class="whenl" id="when-${k}">${whenHTML(ed, s)}</p>` : "";
     const fill = p.fill && s._fill && ch.tag === "new" ? `<p class="pnote fill">${esc(s._fill)}</p>` : "";
-    const note = figPart && s.type === "MashInStep" ? "With no grain temperature probe, it heats to the strike temperature only." : p.note;
-    return `<div class="part">${p.h ? `<h3>${esc(p.h)}</h3>` : ""}${p.when ? cbClockHTML() : ""}${fill}${rows}${when}${note ? `<p class="foot">${esc(note)}</p>` : ""}</div>`;
+    const grain = figPart && s.type === "MashInStep", note = grain ? grainNote(ed, s, K) : p.note;
+    return `<div class="part">${p.h ? `<h3>${esc(p.h)}</h3>` : ""}${p.when ? cbClockHTML() : ""}${fill}${rows}${when}${note ? `<p class="foot"${grain ? ` id="gn-${k}"` : ""}>${esc(note)}</p>` : ""}</div>`;
   }).join("");
   return `<section class="plate${lock ? " locked" : ""}${pickCls(s._k)}${landCls(s._k)}" id="p-${k}" data-k="${k}" aria-labelledby="h-${k}">${head}${dayBackHTML(s)}${lockNote}${blocked}${moving}${placed}${body}</section>`;
 }
@@ -1501,7 +1498,12 @@ function dayBackHTML(s) {
 }
 function rowHTML(ed, s, label, locked) {
   const o = origOf(ed, s), isName = label === "name", isType = label === "type", k = esc(s._k);
-  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : meta(s.type, label);
+  // the dough-in MashIn's temperature is the rest, its pre-heat said under it; under the strike water step's strike,
+  // what MashIn heats to
+  const K = s.type === "BrewStart" || s.type === "MashInStep" ? strikeOf(ed) : null;
+  const rest = !!K && s.type === "MashInStep" && label === "Temp" && !!meta(s.type, label).rest && K.mi === s;
+  const strike = !!K && K.si === s && K.prop === label;
+  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
   const v = isName ? s.name : isType ? s.type : (s.props || {})[label];
   const ov = !o ? undefined : isName ? o.name : isType ? o.type : (o.props || {})[label];
   const changed = !!o && !same(v, ov);
@@ -1511,7 +1513,7 @@ function rowHTML(ed, s, label, locked) {
   const timed = !isName && !isType && typeOf(s.type, label) === "time";
   const help = timed ? [m.h, twelve() ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."].filter(Boolean).join(" ") : m.h;
   return `<div class="row${changed ? " chg" : ""}" id="r-${k}-${label}" data-s="${k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${k}-${label}" id="n-${k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
-    <div class="ct">${ctlHTML(s, label, v, locked)}${stHTML(changed, ov, s._k, label, was, m.n)}<p class="why" id="need-${k}-${label}" role="status">${esc(needOf(s, label) || bsSaveSays(ed, s, label))}</p></div></div>`;
+    <div class="ct">${ctlHTML(s, label, v, locked)}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${stHTML(changed, ov, s._k, label, was, m.n)}<p class="why" id="need-${k}-${label}" role="status">${esc(needOf(s, label) || bsSaveSays(ed, s, label) || warnOf(s, label))}</p></div></div>`;
 }
 /* the kinds the page offers: the catalogue's that CraftBeerPi has, in its order, then any a plugin adds */
 function kindsOffered() {
@@ -1643,7 +1645,7 @@ function importHTML() {
       <div class="drop${over}" id="drop"><p class="big">Drop a recipe file here</p><p class="or">or</p>${cmd(up || !left ? "go" : "", up ? "SENDING…" : "CHOOSE FILE", up ? "waiting for CraftBeerPi" : ".xml, .json or .sqlite", {busy: up, why: up ? WAIT : "", data: " data-choose", live: true})}<p class="note" id="file-note" role="status">${esc(st.notes.file || "")}</p></div>
       <p class="how"><b>From BeerSmith:</b> select the recipe in My Recipes, then File, Export Selected Items, BeerXML. One recipe a file is simplest.</p>
       ${fileH}
-      <p class="how">IMPORT puts the recipe in your Recipe Book; Brew Day isn't changed until you LOAD it. ${updates() ? "A BeerXML recipe whose name is in the book already asks first: UPDATE that recipe, which adds BeerSmith's mash figures and keeps your steps, or ADD AS A NEW RECIPE. Other files replace an earlier import of the same name, never a recipe you've changed or saved here." : "Importing a recipe again under the same name replaces the earlier import, never a recipe you've changed or saved here."}</p></section>
+      <p class="how">IMPORT puts the recipe in your Recipe Book; Brew Day isn't changed until you LOAD it. ${updates() ? "A BeerXML recipe whose name is in the book already asks first: UPDATE that recipe, which adds the file's mash figures and keeps your steps, or ADD AS A NEW RECIPE. Other files replace an earlier import of the same name, never a recipe you've changed or saved here." : "Importing a recipe again under the same name replaces the earlier import, never a recipe you've changed or saved here."}</p></section>
     <section class="plate pick" id="p-bf" aria-labelledby="h-bf"><div class="phd"><h2 id="h-bf">From Brewfather</h2><p class="sum">Your recipes in Brewfather's web app.</p></div>${I.result && I.result.from === "bf" ? resultHTML(I.result) : ""}${bf}</section>
     <section class="plate pick" id="p-uses" aria-labelledby="h-uses"><div class="phd"><h2 id="h-uses">Imports use these settings</h2><p class="sum">What a recipe file can't say, CraftBeerPi takes from Settings as it imports.</p></div>${uses}</section></div>`;
 }
@@ -1660,7 +1662,7 @@ function importAskHTML(a) {
   const R = sameNamed(a.label), many = R.length > 1;
   const ways = R.map(r => {
     const what = r.imported_from ? "Takes this file's steps, mash figures and file in place of its earlier import: you haven't changed it here."
-      : "Adds BeerSmith's mash figures and this file to it, and keeps every step as you left it.";
+      : "Adds this file's mash figures and the file to it, and keeps every step as you left it.";
     const day = many ? ` · ${r.imported_from ? "imported" : "changed"} ${dateWords(r.modified)}` : "";
     const on = isLoaded(r.file) ? " It's on Brew Day: its copy there gets the mash figures at once, with its steps as they are." : "";
     return `<button type="button" data-imq="update" data-file="${esc(r.file)}">Update “${esc(r.name)}”${esc(day)}<small>${what}${on}</small></button>`;
@@ -1674,7 +1676,7 @@ function resultHTML(R) {
   if (!R.ok) return `<div class="fail" role="alert"><b>${R.update ? "Not updated" : "Not imported"}</b><p>${esc(R.why)}</p><div class="acts">${cmd("", "SETTINGS", "Brewhouse", {data: ' data-tabgo="Settings"'})}</div></div>`;
   const r = book(R.file);
   if (!r) return `<div class="impok" role="status">${ICON.tick}<p><b>${R.updated ? "Updated" : "Imported"} ${esc(R.name)}.</b> It's in your Recipe Book.</p></div>`;
-  const said = R.updated ? `${R.steps === "file" ? "Its steps, mash figures and file are this file's: you hadn't changed it here." : "It has BeerSmith's mash figures and this file now, and its steps are as you left them."}${R.loaded ? " Brew Day's copy has the mash figures too, and its steps are as they were." : ""}`
+  const said = R.updated ? `${R.steps === "file" ? "Its steps, mash figures and file are this file's: you hadn't changed it here." : "It has this file's mash figures and the file now, and its steps are as you left them."}${R.loaded ? " Brew Day's copy has the mash figures too, and its steps are as they were." : ""}`
     : R.replaced ? "Its earlier import in the Recipe Book was replaced." : "It's in your Recipe Book, at the top.";
   return `<div class="impok" role="status">${ICON.tick}<p><b>${R.updated ? "Updated" : "Imported"} ${esc(r.name)}.</b> ${said} ${narrow() ? "Open it to check its steps before you brew it." : "Check its steps on the left before you brew it."}</p><ul class="bkl">${bookRowHTML(r)}</ul></div>
     ${(R.warnings || []).map(w => `<div class="warn" role="note"><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div>`).join("")}`;
@@ -2654,7 +2656,6 @@ function onClick(e) {
     return;
   }
   if (ds.figundo) { st.figTxt = null; setFig(E(), ds.figundo, null); return render(); }
-  if (ds.figback) { st.figTxt = null; setFig(E(), ds.figback, "back"); return render(); }
   if (ds.figuse) { st.figTxt = null; setFig(E(), ds.figuse, num(ds.v)); render(); const n = $(`#fig-${CSS.escape(ds.figuse)}`); if (n) n.focus({preventScroll: true}); return; }
   if (ds.undo) {
     const ed = E(), k = ds.undo, label = ds.p;
@@ -2732,16 +2733,12 @@ function onInput(e) {
   render();
   if (label === "StartDate") keepWhenInView(k);
 }
-/* a figure's box typed in: the mash water, the grain weight, or the mash water as a ratio of the grain, which gives the
-   mash water (with the dead space BeerSmith adds). What is typed stays in its box as typed until it is left (figTxt);
-   blank or not a number more than 0 is no change */
+/* a figure's box typed in: the mash water or the grain weight. What is typed stays in its box as typed until it is left
+   (figTxt); blank or not a number more than 0 is no change */
 function figInput(f) {
-  const ed = E(), k = f.dataset.fig, v = num(f.value), F = figsOf(ed);
+  const ed = E(), k = f.dataset.fig, v = num(f.value);
   st.figTxt = {[k]: f.value};
-  if (k === "ratio") {
-    const g = F.grain.now, w = v != null && v > 0 && g != null ? waterForRatio(v, g, F.mu, F.vu, D.unit) : null;
-    setFig(ed, "water", w == null ? null : w + F.dead);
-  } else setFig(ed, k, v != null && v > 0 ? v : null);
+  setFig(ed, k, v != null && v > 0 ? v : null);
   render();
 }
 function onChange(e) {

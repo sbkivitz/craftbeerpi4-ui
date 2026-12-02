@@ -1275,43 +1275,39 @@ const SCENES = {
   "sw-missing-steps": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.swd.from = null; return s; },
   "sw-give-open": () => Object.assign(SCENES["sw-missing-steps"](), {base: "sw-missing-steps", open: {swOpen: "give"}}),
   "sw-gave": () => Object.assign(SCENES["sw-typed"](), {base: "sw-typed", open: {swOpen: "give"}}),
-  /* the strike water card (STRIKE-CARD.md), the strike water moments with BeerSmith's figures as the plan: BrewStart's
-     temperature is BeerSmith's strike, 134.6 °F for Test Recipe v5 (swd.plan), and the card stands in the box's place.
-     #card-plan the night before; #card-low with 10 gal of HLT water, under its minimum once the 8.26 gal of mash water
-     has gone; #card-water its MASH WATER opened, 7.00 typed; #card-yours 7.00 set, BeerSmith's strike then for other
-     figures; #card-yours-edit MASH WATER opened again, BEERSMITH'S beside SET; #card-strike STRIKE opened, 136.0 typed;
-     #card-mine 136.0 set; #card-mine-edit opened again, BEERSMITH'S beside SET; #card-cold the grain given as 40 °F, the
-     check offering USE; #card-used USE pressed; #card-check CHECK opened; #card-check-grain its GRAIN TEMP opened;
-     #card-hlt HLT WATER opened, 10.0 typed; #card-novol by hand, no HLT water given; #card-nobs a recipe without
-     BeerSmith's figures; #card-working the check being worked out; #card-heat BrewStart heating; #card-move the water
-     hot and held; #card-moved the water in the mash tun, MashIn's pre-heat; #card-stall the pre-heat stalled;
-     #card-asked the malt asked for, the strike done. bss: where the strike in use came from as the moment set it
-     (from), and a stalled pre-heat (stall), as CraftBeerPi keeps them. then: finished once the recipe is built, with the
-     card's figures (H.K(), strike-demo.js cardK) */
+  /* the strike water with the recipe's strike (STRIKE-CARD.md), the moments with the recipe's figures as the plan:
+     BrewStart's temperature is the recipe's strike, 134.6 °F for Test Recipe v5 (swd.plan). There is no card: the
+     figures are on BrewStart's and MashIn's rows, and the grain check says something under BrewStart's row only when it
+     has something to say. #card-plan the night before, nothing to say; #card-campden BrewStart's Campden reminder with
+     the jug, LOG open; #card-cold a cold garage, the boil kettle's probe reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the recipe's and offers ADJUST STRIKE
+     TO; #card-used ADJUST STRIKE TO pressed; #card-warm a warm garage, the probe reading 73.0 °F (72.0 °F without its
+     offset), so the mash would land 0.67 °F over the rest, more than the 0.5 °F it may; #card-novol no HLT water given;
+     #card-nobs a recipe without its strike figures; #card-working the check being worked out, nothing to say;
+     #card-heat BrewStart heating; #card-move the water hot and held; #card-moved the water in the mash tun, MashIn's
+     pre-heat; #card-stall the pre-heat stuck short, ADD THE MALT NOW; #card-asked the malt asked for, the Mash Tun
+     reading coil water. bss: where the strike in use came from as the moment set it (from, with ADJUST's grain), and a
+     stalled pre-heat (stall), as CraftBeerPi keeps them. then: finished once the recipe is built, with the strike
+     water's figures (H.K(), strike-demo.js cardK) */
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
-  "card-low": () => { const s = SCENES["card-plan"](); s.swd.vol = 10; return s; },
-  "card-water": () => Object.assign(SCENES["card-low"](), {base: "card-plan", open: {sx: {k: "water", val: 7}}}),
-  "card-yours": () => { const s = SCENES["card-low"](); s.swd.rec = {water: 7}; s.events.unshift(["21:12:20", "Mash water set to 7.00 gal, was 8.26 gal", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
-  "card-yours-edit": () => Object.assign(SCENES["card-yours"](), {open: {sx: {k: "water", val: 7}}}),
-  "card-strike": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "strike", val: 136}}}),
-  "card-mine": () => { const s = SCENES["card-plan"](); s.swd.plan = 136; s.bss = {from: "you"}; s.events.unshift(["21:12:20", "Strike set to 136.0 °F, was 134.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
-  "card-mine-edit": () => Object.assign(SCENES["card-mine"](), {open: {sx: {k: "strike", val: 136}}}),
-  "card-cold": () => { const s = SCENES["card-plan"](); s.swd.grain = 40; s.events.unshift(["21:12:20", "Grain temperature set to 40.0 °F, was the probe's 60.4 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
+  "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
+  /* #card-campden: the night before, BrewStart's water just saved: its Campden reminder, with the jug, at the top of LOG */
+  "card-campden": () => { const s = SCENES["card-plan"](); s.events.unshift(["21:12:20", `BrewStart: ${campdenWords(s.swd.vol, s.swd.jug)}`, "from CraftBeerPi", ""]); return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
   "card-used": () => {
     const s = SCENES["card-cold"]();
-    s.bss = {from: "check"};
-    s.then = (st, H) => { const K = H.K(), u = K.use(K.grain); st.events.unshift(["21:12:40", `Strike set to ${u.toFixed(1)} °F, the check's, was 134.6 °F`, "confirmed", "ok"]); H.swSet(u); };
+    s.bss = {from: "adjusted"};
+    s.then = (st, H) => { const K = H.K(), g = K.grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${Math.round(g)} °F grain, was 134.6 °F`, "confirmed", "ok"]); H.swSet(u); };
     return s;
   },
-  "card-check": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {swOpen: true}}),
-  "card-check-grain": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {swOpen: true, sx: {k: "grain", val: 45}}}),
-  "card-hlt": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "hlt", val: 10}}}),
+  "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 73.0; return Object.assign(s, {base: "card-plan"}); },
   "card-novol": () => { const s = SCENES["card-plan"](); s.swd.vol = null; return Object.assign(s, {base: "card-plan"}); },
-  /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: STRIKE "not given", and CHECK leading
-     to it. #card-bs: BrewStart's box opened from its row with the card: no grain question, and its water and
-     temperature changed on the card too */
+  /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: GRAIN says it needs it. #card-bs:
+     BrewStart's box opened from its row: no grain question, and its water line saying where the temperature comes from.
+     #card-noprobe: the boil kettle's probe giving no reading, so there's no grain check, and GRAIN says so.
+     #card-noweight: no strike figures and no grain weight on MashIn: GRAIN sends him to Brew Steps for the grain weight */
   "card-nostrike": () => { const s = SCENES["card-plan"](); s.swd.plan = null; return Object.assign(s, {base: "card-plan"}); },
   "card-bs": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {bsAt: {}}}),
+  "card-noprobe": () => { const s = SCENES["card-plan"](); s.v.bk.pv = null; s.pb.none.bk = 300; return Object.assign(s, {base: "card-plan", pbLast: {bk: 61.4}, gap: {bk: 300}}); },
+  "card-noweight": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; s.swd.rec = {water: 8.26}; return Object.assign(s, {base: "card-plan"}); },
   "card-nobs": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; return Object.assign(s, {base: "card-plan"}); },
   "card-working": () => { const s = SCENES["card-plan"](); s.swd.has = null; s.swd.work = {since: s.t - 8, why: "recipe"}; return Object.assign(s, {base: "card-plan"}); },
   "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, SW_FROM.bs)),
@@ -1530,8 +1526,18 @@ function swDay(t, o) {
 }
 /* a strike water moment as the card has it (STRIKE-CARD.md): BrewStart's temperature BeerSmith's strike, as ADD
    BREWSTART fills it, and nothing in LOG about USE, which the card doesn't have */
+/* the jug of the HLT's treated water drawn the night before, to cool the HLT after the strike: CraftBeerPi's figure (the
+   strike state's jug, gal), 1.1 gal for Test Recipe v5 */
+const SW_JUG = 1.1;
+/* BrewStart's Campden reminder (its notify_campden, said as the step's water is saved), its dose in quarter tablets, 1
+   per 20 gal, and after it, with a jug, where the jug comes from (notify_campden_jug) */
+function campdenWords(vol, jug) {
+  const q = Math.max(1, Math.ceil(vol / 20 * 4 - 1e-9)), w = Math.floor(q / 4), tablets = `${w || ""}${["", "¼", "½", "¾"][q % 4]}`;
+  return `Campden: ${tablets} tablet(s) for ${+(+vol).toFixed(2)} gal of brewing water - 1 per 20 gal / 75 L. Crush it and stir it in; it clears chlorine and chloramine within minutes, in cold water or hot.${jug > 0 ? ` Then draw ${+jug.toFixed(1)} gal into a jug and leave it by the HLT: it cools the HLT after the strike.` : ""}`;
+}
 function cardOf(s) {
   if (s.swd.from && s.swd.from.bs != null) s.swd.plan = s.swd.from.bs;
+  s.swd.jug = SW_JUG;
   s.swd.was = null;
   s.events = s.events.filter(e => !/^Strike water set to/.test(e[1]));
   return s;

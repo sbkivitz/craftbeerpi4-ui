@@ -264,13 +264,13 @@ export function beerSmithFigures(mn) {
 export const typedWords = (typed) => typed.map((k) => TYPED_WORDS[k]).join(" and ");
 
 // Why a recipe's own water can't be worked out (recipeWater gives none), in the words of a new BrewStart's note on the
-// recipe pages and of Brew Day's BrewStart box alike. Figures typed on Brew Day are named as typed, never as
-// BeerSmith's.
+// recipe pages and of Brew Day's BrewStart box alike, in the recipe's words: figures typed for it are named as typed,
+// never as the file's.
 export function waterLacks(mn, absorption) {
   const typed = typedFigures(mn);
-  return !beerSmithFigures(mn) ? `this recipe has no BeerSmith mash figures to work it out from${typed.length ? `, only the ${typedWords(typed)} typed on Brew Day` : ""}`
+  return !beerSmithFigures(mn) ? `this recipe has no mash figures to work it out from${typed.length ? `, only the ${typedWords(typed)} typed for it` : ""}`
     : num(absorption) == null ? "CraftBeerPi has no Grain absorption setting to work this recipe's out with"
-    : "this recipe's BeerSmith figures lack the volume before the boil or the grain's weight";
+    : "this recipe's mash figures lack the volume before the boil or the grain's weight";
 }
 
 // The water of a brew that was brewed, for a new BrewStart on a recipe whose own can't be worked out: of CraftBeerPi's
