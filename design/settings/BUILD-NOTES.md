@@ -387,3 +387,15 @@ The liquid in each vessel on Brew Day (design/brewday LEVELS.md) has an off swit
 Where it shows: the last row of Timers and alerts, the group for what Brew Day shows and plays, a Yes and No switch as every Yes/No setting has. `settings-data.js` has it as core post93 adds it, so the mockup's pages and the build show the same row. `port.mjs` carries it: `catalog.js` gains the entry and the group's row, `demo-data.js` the setting, and nothing else changes.
 
 Changed: `settings.js` (the entry and the group's row), `settings-data.js`, `GROUPING.md` and this file.
+
+## Warn about liquid levels: built with web UI 0.5.1.a3.post82 and core 4.7.7.post96
+
+The liquid level warnings have an off switch, for a brew day where the brewer watches the vessels himself: a CraftBeerPi setting, WATER_LEVEL_WARNINGS, Yes or No, Yes by default, which ConfigUpdate adds where it is missing and keeps once saved. With No, CraftBeerPi and the web UI say none of them (the strike water card's lines on the HLT's water, BrewStart's "more than the HLT holds", the recipe editor's minimum line, an import's "more than a vessel holds") and Brew Day's drawing has no MIN. Nothing is refused either way. `M.WATER_LEVEL_WARNINGS`, as the build's `catalog.js` already has it:
+
+- `n`: "Warn about liquid levels";
+- `h`: "A short line when the HLT's water would leave it under its minimum or is less than the mash water, when an imported recipe needs more than a vessel holds, and MIN in Brew Day's drawing. No says none of them, for a brew day where you watch the vessels yourself. Nothing is refused either way.";
+- `syn`: "level levels volume liquid water minimum min warning capacity holds hlt".
+
+Where it shows: the last row of Timers and alerts, after "Show liquid levels on Brew Day", a Yes and No switch as every Yes/No setting has. `settings-data.js` has it as core post96 adds it, so the mockup's pages and the build show the same row. `port.mjs` carries it: `catalog.js` comes out as the build's (post82 added the entry and the group's row by hand), and `demo-data.js` gains the setting, so the demo shows the row too.
+
+Changed: `settings.js` (the entry and the group's row), `settings-data.js`, `GROUPING.md` and this file.
