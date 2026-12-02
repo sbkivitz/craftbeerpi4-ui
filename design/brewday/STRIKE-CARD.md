@@ -96,6 +96,10 @@ strike water card, before you START." ADD BREWSTART on Brew Day fills BeerSmith'
    clicking CHECK does anything or is even in fact expected"), so its box, with GRAIN TEMP, GRAIN WEIGHT and ROOM, goes:
    the grain weight is changed on Brew Steps, and with no usable probe CHECK says it needs one. Its one action, more than
    2 °F off, is a real button named for what it does.
+   Drawn for review behind `?chk=grain` (2 Dec), after "simplify the strike water to say something more like - adjust
+   strike temperature for colder/warmer grain than recipe": the row becomes GRAIN, one line about the grain against the
+   recipe's ("40.0 °F, colder than the recipe's 65.0 °F."), never where the mash lands, and the button ADJUST STRIKE TO,
+   which tags the strike ADJUSTED. BUILD-NOTES, "The grain line".
 10. **Asked for in one place.** A missing figure shows "– –" and "not given" on its own button, and CHECK says what it
     needs. MashIn's row says "mash water –", without amber.
 11. **The strike is done once the malt is asked for**: STRIKE greys, and its tap says "The malt has been asked for: the

@@ -984,7 +984,9 @@ const SCENES = {
   "card-mine": () => { const s = SCENES["card-plan"](); s.sw.plan = 136; s.bss = {from: "you"}; s.events.unshift(["21:12:20", "Strike set to 136.0 °F, was 134.6 °F", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
   "card-mine-edit": () => Object.assign(SCENES["card-mine"](), {open: {sx: {k: "strike", val: 136}}}),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
-  "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), u = K.use(swIn().grain); st.events.unshift(["21:12:40", `Strike set to ${u.toFixed(1)} °F, the check's, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
+  "card-used": () => { const s = SCENES["card-cold"](); s.bss = {from: "check"}; s.then = () => { const K = bssK(), g = swIn().grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", CHK ? `Strike adjusted to ${u.toFixed(1)} °F for ${g.toFixed(1)} °F grain, was 134.6 °F` : `Strike set to ${u.toFixed(1)} °F, the check's, was 134.6 °F`, "confirmed", "ok"]); swSet(u); }; return s; },
+  /* #card-warm: a hot garage, the boil kettle's probe reading 96.0 °F, so the mash would land over the rest */
+  "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 96.0; return Object.assign(s, {base: "card-plan"}); },
   "card-hlt": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "hlt", val: 10}}}),
   "card-novol": () => { const s = SCENES["card-plan"](); s.sw.vol = null; return Object.assign(s, {base: "card-plan"}); },
   /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: STRIKE "not given", and CHECK saying
@@ -3739,7 +3741,10 @@ function bssFrom(S, K) {
   if (K.bs == null && K.R != null && Math.abs(S - K.R) < 0.05) return "rest";
   return (st.bss && st.bss.from) || "you";
 }
-const BSS_TAG = {bs: "BEERSMITH", you: "YOURS", check: "CHECK", rest: "REST"};
+/* ?chk=grain, drawn for review: the check's row said as the grain against the recipe's, under GRAIN, its button
+   ADJUST STRIKE TO, and the strike it sets tagged ADJUSTED */
+const CHK = (v => v === "grain" ? "grain" : "")(new URLSearchParams(location.search).get("chk"));
+const BSS_TAG = {bs: "BEERSMITH", you: "YOURS", check: CHK ? "ADJUSTED" : "CHECK", rest: "REST"};
 const BSS_DONE = "The malt has been asked for: the strike is done.";
 /* the malt asked for: MashIn waits for the brewer */
 const bssAsked = () => swPhase() === "moved" && st.recipe.wait === WFY;
@@ -3776,7 +3781,7 @@ function cxNow(k, N, K) {
   }
   if (k === "strike") {
     const from = bssFrom(N.plan, K), stale = from === "bs" && (rec.water != null || rec.grain != null);
-    return {v: N.plan, tag: N.plan == null ? "not given" : BSS_TAG[from], say: from === "rest" ? "the rest" : from === "check" ? "the check's" : from === "bs" ? "BeerSmith's" : "yours", amb: stale,
+    return {v: N.plan, tag: N.plan == null ? "not given" : BSS_TAG[from], say: from === "rest" ? "the rest" : from === "check" ? (CHK ? "adjusted for the grain" : "the check's") : from === "bs" ? "BeerSmith's" : "yours", amb: stale,
       back: K.bs != null && N.plan != null && Math.abs(N.plan - K.bs) >= 0.05 ? K.bs : null, backSays: "BEERSMITH'S"};
   }
   if (k === "hlt") {
@@ -3881,6 +3886,35 @@ function cardChkRow(N, K, C) {
   const use = C.st === "ok" && C.use != null ? b("cmdbtn cuse", `SET STRIKE TO ${C.use.toFixed(1)}&nbsp;°F`, "", {cmd: "sx:use", why: cxWhy("strike"), label: `Set the strike to ${C.use.toFixed(1)} °F, the check's`}) : "";
   return `<div class="cchkr"><p class="cchk${cls}"><span class="ck">CHECK</span> <span class="cw">${says}</span></p>${grain}${use}</div>`;
 }
+/* ?chk=grain: the same row said as the grain against the recipe's, under GRAIN, one line. Within 2 °F of the rest it is
+   quiet: the grain at the boil kettle's probe less its offset, and the grain temperature BeerSmith worked the recipe's
+   strike out for, or once ADJUST STRIKE TO has been pressed, that the strike is adjusted for it. More than 2 °F off, in
+   Note Amber, colder or warmer than the recipe's, and before the water moves one button, ADJUST STRIKE TO, the strike
+   for this grain. Where the mash lands is never said. Colder or warmer follows the way the mash would miss, so where
+   the recipe's grain figure would say the other, where there is none, or where the strike isn't BeerSmith's, the line
+   compares the grain with what the strike allows for instead. What it needs, where it can't check, is the line */
+function cardGrainRow(N, K, C) {
+  const F = st.sw.from, rg = F && F.bsGrain != null ? F.bsGrain : null, g = N.grain;
+  const at = g == null ? "" : `<b>${f1(g)}&nbsp;°F</b> at the boil kettle's probe.`;
+  /* a second sentence is kept whole: where it doesn't fit beside the first, it starts the next line */
+  const then = s => ` <span class="cs2">${s}</span>`;
+  let says, cls = " quiet";
+  if (C.st === "ok") {
+    const from = bssFrom(N.plan, K), cold = C.land < K.R, adj = from === "check" && st.bss && st.bss.grain != null ? st.bss.grain : null;
+    if (C.off) {
+      const recipe = from === "bs" && rg != null && (cold ? g < rg : g > rg);
+      says = `<b>${f1(g)}&nbsp;°F</b>, ${cold ? "colder" : "warmer"} than ${recipe ? `the recipe's ${f1(rg)}&nbsp;°F` : "the strike allows for"}.`;
+      cls = " off";
+    }
+    else if (adj != null) says = at + then(Math.abs(adj - g) < 0.05 ? "Strike adjusted for it." : `Strike adjusted for ${f1(adj)}&nbsp;°F grain.`);
+    else says = at + (rg != null ? then(`The recipe assumed ${f1(rg)}&nbsp;°F.`) : "");
+  }
+  else if (C.st === "wait" || C.st === "work") says = g == null ? "Working out the strike for it." : at + then("Working out the strike for it.");
+  else if (C.st === "failed") says = "No forecast for these figures: LOG says why.";
+  else says = cardNeeds(N, C.m);
+  const use = C.st === "ok" && C.use != null ? b("cmdbtn cuse", `ADJUST STRIKE TO ${C.use.toFixed(1)}&nbsp;°F`, "", {cmd: "sx:use", why: cxWhy("strike"), label: `Adjust the strike to ${C.use.toFixed(1)} °F for ${f1(g)} °F grain`}) : "";
+  return `<div class="cchkr"><p class="cchk${cls}"><span class="ck">GRAIN</span> <span class="cw">${says}</span></p>${use}</div>`;
+}
 /* a figure typed that CraftBeerPi won't take: blank, or outside its range */
 function cxBad(k, v, K) {
   const [lo, hi] = k === "strike" ? [K.R, K.top] : CX[k].range;
@@ -3938,7 +3972,7 @@ function cardHTML(phase) {
   /* while one of the three is being changed, its editor says what needs a look, and the card's lines and CHECK step
      aside until it closes, so the step list keeps its room on one screen */
   const below = top ? "" : cardWarns(N, K).map(w => `<p class="cwarn">${w}</p>`).join("") + (c => c ? `<p class="cnote">${c}</p>` : "")(cardCoil(N, K))
-    + cardChkRow(N, K, C);
+    + (CHK ? cardGrainRow : cardChkRow)(N, K, C);
   return `<section class="sw swcard sw-${phase}" id="sw-card" aria-label="Strike water">`
     + `<div class="cfigs" role="group" aria-label="Strike water">${["water", "strike", "hlt"].map(k => cxTile(k, N, K)).join("")}</div>`
     + (top ? cxEdHTML(N, K) : "") + below + `</section>`;
@@ -3991,9 +4025,12 @@ function cxSend(k, v, how) {
   const recSet = (f, val) => () => { st.sw.rec = Object.assign({}, st.sw.rec, {[f]: val}); if (val == null) delete st.sw.rec[f]; st.sx = null; swRework("recipe"); };
   if (k === "water") return send("sx", dir, how === "back" ? `Mash water back to BeerSmith's ${cxFmt(k, v)}` : `Mash water set to ${cxFmt(k, v)}${wasSays}`, recSet("water", how === "back" ? null : v));
   if (k === "strike") {
-    const pre = K.pre(v), says = how === "back" ? `Strike back to BeerSmith's ${cxFmt(k, v)}` : `Strike set to ${cxFmt(k, v)}${how === "check" ? ", the check's" : ""}${wasSays}`;
+    const pre = K.pre(v), says = how === "back" ? `Strike back to BeerSmith's ${cxFmt(k, v)}`
+      : CHK && how === "check" ? `Strike adjusted to ${cxFmt(k, v)} for ${f1(N.grain)} °F grain${wasSays}`
+      : `Strike set to ${cxFmt(k, v)}${how === "check" ? ", the check's" : ""}${wasSays}`;
     return send("sx", dir, `${says}${moved ? ` · MashIn heats to ${pre.toFixed(1)} °F` : ""}`, () => {
-      st.bss = Object.assign({}, st.bss, {from: how === "back" ? "bs" : how}); st.sx = null;
+      /* the grain it was adjusted for is kept, so the row can say so once the probe has moved on */
+      st.bss = Object.assign({}, st.bss, {from: how === "back" ? "bs" : how, grain: how === "check" ? N.grain : null}); st.sx = null;
       swSet(v);
       if (moved && !bssAsked() && st.v.mt.mode === "auto") st.v.mt.sv = st.v.mt.own = pre;
     });

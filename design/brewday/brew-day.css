@@ -626,6 +626,7 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .cchk .cw b{font-weight:600;color:var(--text)}
 .cchk.quiet .cw{color:var(--text-2)}
 .cchk.off .cw,.cchk.off .cw b{color:#ffd9a0}
+.cchk .cs2{display:inline-block}
 .cgl{margin:0;font:500 14px/1.35 var(--sans);color:var(--text-3);text-wrap:pretty}
 .sw .cchkr .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
 .sw .cchkr .cuse:not([aria-disabled=true]):hover{background:#3477c8}

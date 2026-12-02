@@ -7860,6 +7860,9 @@ Checked: `card_presses` 79 with the new figures.
 
 ## CHECK as one sentence, and the grain from the boil kettle's probe: drawn for the brewer's review (1 Dec)
 
+The brewer's answer (2 Dec): "simplify the strike water to say something more like - adjust strike temperature for
+colder/warmer grain than recipe". The grain line below (`?chk=grain`) redraws the row; points 1, 2 and 6 here stand.
+
 Not to be built until the brewer has approved it. It replaces "The grain's temperature, asked each brew" above, whose
 question goes. The brewer, shown that question: "there are too many steps and branches for such a simple task", then
 "let's just assume the grain is around garage probe temp"; and of CHECK: "It's not obvious that clicking CHECK does
@@ -7900,6 +7903,51 @@ Checked: `card_presses` 97 at 1920 × 950 and 390 × 844 (CHECK opens nothing, e
 TO before the move and none after, BrewStart's box with no grain question), the card at 1920 × 1080, 1440 × 900,
 1180 × 860, 390 × 844 and 360 × 740 (nothing cut or squeezed, no target under 44 px, the step list never under 78 px),
 `bs_presses` 293, `sw7_presses` 28, `sw8_presses` 38.
+
+## The grain line: the check's row about the grain, drawn for the brewer's review (2 Dec)
+
+Not to be built until the brewer has approved it. The mockup has it behind `?chk=grain`, on top of "CHECK as one
+sentence" above, whose points 1, 2 and 6 stand: no grain question, the grain always the boil kettle's probe less its
+offset, no CHECK box. The brewer, shown that sentence: "simplify the strike water to say something more like - adjust
+strike temperature for colder/warmer grain than recipe".
+
+1. **GRAIN in place of CHECK**, small at the row's start, then one line about the grain, never where the mash lands
+   (`cardGrainRow`):
+   - within 2 °F, quiet: "60.4 °F at the boil kettle's probe. The recipe assumed 65.0 °F." (the second sentence only
+     where BeerSmith gave its grain temperature, `F.bsGrain`);
+   - more than 2 °F off, in Note Amber: "40.0 °F, colder than the recipe's 65.0 °F." or "95.0 °F, warmer than the
+     recipe's 65.0 °F.";
+   - the threshold is the built one: with the strike in use, the mash would miss the rest by more than 2 °F
+     (`cardCheck`, `BSS_OFF`);
+   - colder or warmer follows the way the mash would miss. Where the recipe's grain figure would say the other, where
+     the recipe has none, or where the strike isn't BeerSmith's (YOURS, ADJUSTED, REST), the line compares the grain
+     with the strike instead: "60.4 °F, warmer than the strike allows for." So it never blames the grain for a strike
+     typed too hot;
+   - working: "60.4 °F at the boil kettle's probe. Working out the strike for it."; failed, and what it needs, as in
+     "CHECK as one sentence" ("Needs the boil kettle's probe.", "Needs the strike." and so on, `cardNeeds`);
+   - a second sentence is kept whole (`.cs2`, inline-block): where it doesn't fit beside the first, it starts the next
+     line, so no sentence breaks across two lines;
+   - the small grain line under the row (`.cgl`) goes: the row says it.
+2. **ADJUST STRIKE TO 137.4 °F** in SET STRIKE TO's place, with its size and class (`.cuse`): more than 2 °F off and
+   before the water moves only; after the move, the line alone. Its label for a screen reader: "Adjust the strike to
+   137.4 °F for 40.0 °F grain". It sets the strike as SET STRIKE TO did (`sx:use`), and then:
+   - STRIKE's tag says **ADJUSTED** (`BSS_TAG.check`), in words "adjusted for the grain";
+   - LOG: "Strike adjusted to 137.4 °F for 40.0 °F grain, was 134.6 °F";
+   - the row, quiet: "40.0 °F at the boil kettle's probe. Strike adjusted for it." Where the probe has moved on since,
+     with the mash still within 2 °F: "45.0 °F at the boil kettle's probe. Strike adjusted for 40.0 °F grain." (the
+     grain is kept with where the strike came from, `st.bss.grain`). Further off, amber again, "… than the strike
+     allows for.", with ADJUST again.
+3. **The figure ADJUST sets** is BeerSmith's own strike sum with the probe's grain in place of the recipe's, so it
+   changes only for the grain. Core: to give it, once approved. The mockup stands in with the check's own figure, the
+   strike that lands the mash on the rest (`K.use`): 137.4 °F at 40.0 °F, 131.3 °F at 95.0 °F.
+
+Moments, with `?chk=grain`: `#card-plan`, `#card-cold`, `#card-used`, `#card-warm` (new: the boil kettle's probe 96.0 °F,
+95.0 °F less its offset), `#card-working`, `#card-noprobe`. Without the flag the card is "CHECK as one sentence",
+unchanged. For the identity test: that default isn't built either; post85's card matches 0bef203's (CHECK with its box).
+
+Checked: `grainline_presses` 24 (every line, ADJUST by pointer and by Enter, LOG, the tag, the probe moving on, the
+brewer's own strike too hot, after the move, the default without the flag, and the row at eight sizes from
+1920 × 1080 to 360 × 740: nothing cut, nothing outside the card, ADJUST 48 px tall), `card_presses` 97 without the flag.
 
 ## The rate of change on each faceplate: drawn for the brewer's review (1 Dec)
 
