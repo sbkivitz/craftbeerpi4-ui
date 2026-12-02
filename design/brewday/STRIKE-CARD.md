@@ -48,15 +48,17 @@ for 8.26 gal." While a figure's editor is open, the editor says it instead.
   strike first, then the HLT water and the recipe's figures. Where that's one of the three figures, its tap opens that
   figure. A missing figure's button says "– –" and "not given".
 - Opened (▾, then CLOSE ✕): "BeerSmith took the grain at 65.0 °F.", and the figures it works from that the card
-  doesn't show, as the same buttons: GRAIN TEMP (PROBE, YOURS) and GRAIN WEIGHT (BEERSMITH, YOURS, MASHIN), and ROOM
+  doesn't show, as the same buttons: GRAIN TEMP (PROBE, TYPED) and GRAIN WEIGHT (BEERSMITH, YOURS, MASHIN), and ROOM
   only while the boil kettle's probe can't stand for it.
 
 **MashIn's row** says its pre-heat: "132.5 °F, then malt · mash water 8.26 gal · 1.5 qt/lb". Its "change" opens the
 card's MASH WATER: there is no second box. A pre-heat stalled short says so in Note Amber on the row: "0.4 °F short for
 10 min: lower the strike."
 
-**BrewStart's row and box** ask nothing about the grain: the row's hint is "set a time" or "change", and the box has
-no grain question. The box's water line says where its temperature comes from and that the card changes both: "The
+**BrewStart's row and box** ask the grain's temperature each brew (since 1 Dec, decision 9): the box's GRAIN
+TEMPERATURE, "Asked each brew. CHECK uses it.", with THE PROBE ("the boil kettle's, 60.4 °F", the figure CHECK uses)
+or TYPED ("give a figure"), which opens −1, the figure (68.0 °F to start from) with its °F, and +1. Neither is pressed
+until he answers. The row's hint is "set a time", then "grain temp?" in Note Amber, then "change". The box's water line says where its temperature comes from and that the card changes both: "The
 HLT's 6500 W element heats 15 gal to 134.6 °F, BeerSmith's strike. ALL SETTINGS changes them, and so does the strike
 water card." With no water figure: "How much water isn't known yet: give it with ALL SETTINGS, or HLT WATER on the
 strike water card, before you START." ADD BREWSTART on Brew Day fills BeerSmith's strike where the recipe has one.
@@ -87,8 +89,12 @@ strike water card, before you START." ADD BREWSTART on Brew Day fills BeerSmith'
 8. **CHECK is a number, not a chart.** With BeerSmith's strike and MashIn's pre-heat, what matters is where the mash
    lands against the rest. The chart, its range and NOT MEASURED YET go from Brew Day. They belong on a rig page if
    anywhere.
-9. **No grain question.** The boil kettle's probe stands for the grain unless he gives GRAIN TEMP inside CHECK. Nothing
-   waits for "where's the grain?", and BrewStart's row loses its amber for it.
+9. **The grain's temperature, asked each brew** (1 Dec; this replaces "No grain question"). The brewer: "I liked when
+   it asked probe vs manual entry for grain temp", and "brewstart will still need to ask for temperature since recipe
+   could be imported long before brew day". BrewStart's box asks it, THE PROBE or TYPED, neither pressed until
+   answered; the row says "grain temp?" until then. Nothing stands for the grain until he answers, the probe included:
+   CHECK says "needs the grain temp", and its tap opens GRAIN TEMP with THE PROBE beside SET, the same two answers.
+   START never waits for it. Without BrewStart, the probe stands for the grain unless GRAIN TEMP is given, as before.
 10. **Asked for in one place.** A missing figure shows "– –" and "not given" on its own button, and CHECK says what it
     needs. MashIn's row says "mash water –", without amber.
 11. **The strike is done once the malt is asked for**: STRIKE greys, and its tap says "The malt has been asked for: the
@@ -100,9 +106,12 @@ strike water card, before you START." ADD BREWSTART on Brew Day fills BeerSmith'
 Everything the card can say: 54 pieces, 249 words (the review counted 1,303 today, and 431 in its rewrites).
 
 - **Buttons:** MASH WATER, STRIKE, HLT WATER, GRAIN TEMP, GRAIN WEIGHT, ROOM. Tags: BEERSMITH, YOURS, CHECK, REST,
-  BREWSTART, PROBE, MASHIN, "not given", "sparge 6.7 gal", "no sparge".
+  BREWSTART, PROBE, TYPED (the grain), MASHIN, "not given", "sparge 6.7 gal", "no sparge".
+- **BrewStart's box and row:** GRAIN TEMPERATURE, "Asked each brew. CHECK uses it.", THE PROBE "the boil kettle's,
+  60.4 °F", TYPED "give a figure", −1 and +1; "35–120 °F only.", "Type the grain temperature."; the row's "grain
+  temp?".
 - **CHECK:** "mash 125.6 °F · rest 126 °F", "working it out", "working it out again", "failed: see LOG", "needs the
-  strike", "needs the HLT water", "needs more HLT water", "needs the mash water", "needs the grain weight", "needs the room temperature", "grain at 150.0 °F can't be
+  strike", "needs the grain temp", "needs the HLT water", "needs more HLT water", "needs the mash water", "needs the grain weight", "needs the room temperature", "grain at 150.0 °F can't be
   right", "needs a 2 or 5 s control interval", "MashIn has no temperature". USE 136.8 °F. ▾ and CLOSE ✕.
 - **Opened CHECK:** "BeerSmith took the grain at 65.0 °F.", "MashIn has no temperature. Set it in Brew Steps.", "Set the
   mash tun's control interval to 2 or 5 s, on the Hardware page.", "No forecast for these figures. LOG says why."
@@ -118,13 +127,16 @@ Everything the card can say: 54 pieces, 249 words (the review counted 1,303 toda
   °F, was 134.6 °F" (after the move, "· MashIn heats to 133.9 °F"), "Strike set to 136.8 °F, the check's, was 134.6
   °F", "Strike back to BeerSmith's 134.6 °F", "HLT water set to 10.0 gal, was 15.0 gal · Campden ¾ tablet", "Grain
   temperature set to 45.0 °F, was the probe's 60.6 °F", "Grain temperature: the probe's again, 60.4 °F", "Grain weight
-  set to 18.0 lb, was 20.0 lb", "Room temperature set to 66.0 °F for this brew".
+  set to 18.0 lb, was 20.0 lb", "Room temperature set to 66.0 °F for this brew". The grain's first answer: "BrewStart:
+  grain temperature from the probe", "BrewStart: grain temperature 66.0 °F, typed" (", was the probe" for a change),
+  and from CHECK "Grain temperature: the boil kettle's probe, 60.4 °F", "Grain temperature set to 66.0 °F, typed".
 
 ## Where the review's findings went
 
 - **F1, F3 (dead ends):** the mash water is a button beside the HLT water, and neither is ever refused.
 - **F2:** SET on a figure in force closes.
-- **F4:** no grain question; the probe stands for the grain.
+- **F4:** the grain is one question with two answers, asked once a brew in BrewStart's box (since 1 Dec), and CHECK
+  waits for it rather than guessing.
 - **F5, F6 (ways out, the step list hidden):** ✕, Escape and a tap outside; the step list stays, at least its current
   row.
 - **F7, F8:** one line, said once, on the card.
@@ -151,7 +163,9 @@ Everything the card can say: 54 pieces, 249 words (the review counted 1,303 toda
 - **Web UI:** the card in place of the box (`swHTML`): `cardHTML`, `cxTile`, `cxEdHTML`, `cardChkRow`, `cardChkHTML`,
   `cxCmd`, `cxSend`, `cardDismiss` in the mockup's `brew-day.js`, and `.swcard`, `.cfig`, `.cchk`, `.cpanel`, `.cxed` in
   `brew-day.css`. The click handler's tap outside the card, Escape, Enter in `#sxin`, and its typing. MashIn's row and
-  its pre-heat (`bssPreheat`, `bssStall`). BrewStart's row without the grain question.
+  its pre-heat (`bssPreheat`, `bssStall`). BrewStart's row and box with the grain's temperature question (1 Dec;
+  BUILD-NOTES "The grain's temperature, asked each brew"). Its answer goes as before, `POST /step2/strike/grain` with
+  `place` garage (THE PROBE) or indoors (TYPED): nothing new on the server.
 - **Recipe pages (their own design note):** BrewStart's "Water temperature" with the same tag and BEERSMITH'S, and
   MashIn's plate with the line it can't edit: "Heats to 155.7 °F before the malt" (PLAN.md section 5).
 
@@ -161,7 +175,8 @@ Everything the card can say: 54 pieces, 249 words (the review counted 1,303 toda
 `#card-mine-edit`, `#card-cold`, `#card-used`, `#card-check`, `#card-check-grain`, `#card-hlt`, `#card-novol`,
 `#card-nobs`, `#card-working`, `#card-heat`, `#card-move`, `#card-moved`, `#card-stall`, `#card-asked`, and since the
 build, `#card-nostrike` (BrewStart with no temperature: no strike to check) and `#card-bs` (BrewStart's box with the
-card). Their figures
+card), and since 1 Dec the grain's temperature: `#card-grain`, `#card-grain-ask`, `#card-grain-typed`,
+`#card-grain-set` and `#card-grain-edit`. Their figures
 are Test Recipe v5's: BeerSmith's strike 134.6 °F for 8.26 gal and 20 lb, the 126 °F rest, MashIn's pre-heat 132.5 °F.
 
 ## How it was checked

@@ -7791,6 +7791,54 @@ Also in this change, two points from the builds:
 Checked: `simspeed_presses` 65 checks (the new words; on a phone the button 64 px and the brewery's name as wide as
 before at 390 and 360 px, the small line 4.5:1 or more; every speed 48 px with the box open at 360 × 740).
 
+## The grain's temperature, asked each brew: THE PROBE or TYPED, ready to build (1 Dec)
+
+The brewer: "I liked when it asked probe vs manual entry for grain temp", and "brewstart will still need to ask for
+temperature since recipe could be imported long before brew day". With the strike water card (`?strike=bs`), BrewStart
+asks it again; this replaces the card's decision 9 ("No grain question", STRIKE-CARD.md). The old box's world is
+unchanged. One question, two answers, and it never stops START.
+
+1. **BrewStart's box**, after the time in words and before the water line: GRAIN TEMPERATURE, "Asked each brew. CHECK
+   uses it.", then two buttons in the old question's place and look (`.bswhere`):
+   - **THE PROBE**, "the boil kettle's, 60.4 °F": the figure CHECK uses, the boil kettle's reading less its Hardware
+     offset (`swIn`'s `roomProbe`), not the faceplate's 61.4 °F, so the box and CHECK never show two figures for it.
+     CHECK reads the probe when it works out, not when this was answered.
+   - **TYPED**, "give a figure": opens one row under them (`.editor.bsgt`), −1, the figure with °F inside its box at the
+     right (`.bsgv`), +1. It starts at the figure given for this brew, else 68.0 °F, focus in it, selected, so typing
+     replaces it. Whole degrees on the keys (a tenth can be typed); the middle has twice a key's width, so "100.5 °F"
+     fits at 360 px.
+   - Neither is pressed until he answers. SET sends the answer with the time, as one command. TYPED takes 35–120 °F,
+     what GRAIN TEMP in CHECK takes: outside it, SET says "35–120 °F only." under the box and sends nothing; blank, "Type
+     the grain temperature.". Enter in the figure is SET.
+   - Words to CraftBeerPi as before: `POST /step2/strike/grain` with `place` garage for THE PROBE (grain blank) or indoors
+     for TYPED (the figure). Nothing new on the server; only the words change.
+2. **BrewStart's row**: "set a time", then **"grain temp?"** in Note Amber until answered, then "change". Its label adds
+   ". The grain temperature isn't given yet". Tapped while it asks, the box opens at the question, focus on THE PROBE
+   (`bsRowAsks`, `bsRowHTML`, `bsFocus`).
+3. **CHECK waits for it.** Until answered nothing stands for the grain, the probe included (`swIn`: `N.ask`, the miss
+   "ask"), so CHECK says **"needs the grain temp"**, quiet, and its tap opens GRAIN TEMP inside CHECK: "– –", "not
+   given", the card's keys, SET, and THE PROBE beside it (`cxNow`, `cardNeeds`, `cardChkRow`). Either answer there is
+   BrewStart's answer too. GRAIN TEMP's tag for a typed figure is now **TYPED** (was YOURS), so the tag uses the same
+   word as the box.
+4. **START never waits for it**, and nothing at START mentions the grain. ALL SETTINGS' question, with the answer
+   changed and not set: "The grain temperature isn't set yet."
+5. **LOG:** "BrewStart: grain temperature from the probe", "BrewStart: grain temperature 66.0 °F, typed" (", was the
+   probe" or ", was 66.0 °F, typed" for a change; with a new time "BrewStart: ready by … · grain temperature …"); from
+   CHECK, "Grain temperature: the boil kettle's probe, 60.4 °F" and "Grain temperature set to 66.0 °F, typed".
+
+Without BrewStart, the probe stands for the grain unless GRAIN TEMP is given, as now.
+
+Moments (all with the card): `#card-grain` (not answered: the row and CHECK ask), `#card-grain-ask` (the row tapped: the
+box at the question), `#card-grain-typed` (TYPED pressed, 68.0 °F), `#card-grain-set` (66.0 °F typed and set, CHECK
+working from it), `#card-grain-edit` (CHECK tapped instead: GRAIN TEMP with THE PROBE beside SET); and `#card-bs`,
+`#bs-edit`, `#bs-wait` and `#bs-indoors` with `?strike=bs` now show the question (THE PROBE pressed, not answered, not
+answered, TYPED pressed). For the identity test: `GRAIN_ROW_FIX` and `BS_FOCUS_FIX` no longer apply with the card, and
+`#bs-indoors`' SET sends TYPED's 68.0 °F.
+
+Checked: the flow press by press and the layout of the five moments at 1920 × 1080, 1920 × 950, 1440 × 900, 1180 × 860,
+1024 × 768, 900 × 900, 701 × 900, 390 × 844 and 360 × 740 (64 checks: no target under 44 px, nothing cut or squeezed
+into a column, °F inside its box), plus the existing suites.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

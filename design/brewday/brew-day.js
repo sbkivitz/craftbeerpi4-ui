@@ -990,10 +990,19 @@ const SCENES = {
   "card-hlt": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {sx: {k: "hlt", val: 10}}}),
   "card-novol": () => { const s = SCENES["card-plan"](); s.sw.vol = null; return Object.assign(s, {base: "card-plan"}); },
   /* #card-nostrike: BrewStart with no temperature, so there's no strike to check: STRIKE "not given", and CHECK leading
-     to it. #card-bs: BrewStart's box opened from its row with the card: no grain question, and its water and
-     temperature changed on the card too */
+     to it. #card-bs: BrewStart's box opened from its row with the card, the grain's temperature answered THE PROBE, its
+     water and temperature changed on the card too. The grain's temperature asked each brew: #card-grain not answered
+     yet, BrewStart's row asking "grain temp?" and CHECK "needs the grain temp"; #card-grain-ask the row tapped, the box
+     open at the question, focus on THE PROBE; #card-grain-typed TYPED pressed, 68.0 °F to start from, focus in it;
+     #card-grain-set 66.0 °F typed and set, CHECK working from it; #card-grain-edit CHECK tapped instead, GRAIN TEMP open
+     with THE PROBE beside SET */
   "card-nostrike": () => { const s = SCENES["card-plan"](); s.sw.plan = null; return Object.assign(s, {base: "card-plan"}); },
   "card-bs": () => Object.assign(SCENES["card-plan"](), {base: "card-plan", open: {bsAt: {}}}),
+  "card-grain": () => Object.assign(swUnsaid(SCENES["card-plan"]()), {base: "card-plan"}),
+  "card-grain-ask": () => Object.assign(SCENES["card-grain"](), {open: {bsAt: {focus: "garage"}}}),
+  "card-grain-typed": () => Object.assign(SCENES["card-grain"](), {open: {bsAt: {where: "indoors", focus: "typed", at: "#bs-box .bsgt"}}}),
+  "card-grain-set": () => { const s = SCENES["card-plan"](); s.sw.grain = 66; s.events.unshift(["21:12:20", "BrewStart: grain temperature 66.0 °F, typed", "confirmed", "ok"]); return Object.assign(s, {base: "card-plan"}); },
+  "card-grain-edit": () => Object.assign(SCENES["card-grain"](), {open: {swOpen: true, sx: {k: "grain", val: null}}}),
   "card-nobs": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.sw.from = null; s.sw.plan = 126; return Object.assign(s, {base: "card-plan"}); },
   "card-working": () => { const s = SCENES["card-plan"](); s.sw.has = null; s.sw.work = {since: s.t - 8, why: "recipe"}; return Object.assign(s, {base: "card-plan"}); },
   "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, SW_FROM.bs)),
@@ -2956,7 +2965,12 @@ function swIn() {
     : {grain: grainLb, strike_vol: gal, for_grain: null, dead: null, tun: null, grain_from: rec.grain != null ? "typed" : grainLb != null ? "step" : null};
   const N = {plan: plan ?? null, rest, room, typed, grain: typed ?? room, vol, step: si >= 0, gal, probe: st.sw.probe || "coil", interval: st.sw.interval,
     mashName: S[mi].n, R, recTyped: ["grain", "water"].filter(k => rec[k] != null), roomFrom: given ? "you" : "probe", roomGiven: st.sw.room ?? null, roomProbe: probeRoom};
-  N.misses = [(both == null || rest == null) && "recipe", !swIntervalOk(N.interval) && "sample_time", !given && probeRoom == null && "probe",
+  /* with the strike water card, a recipe with BrewStart asks the grain's temperature each brew (THE PROBE or TYPED):
+     until it is answered nothing stands for it, the probe included, and CHECK waits for the answer */
+  const {bi} = swSteps();
+  N.ask = bssOn() && bi >= 0 && !bsGrainSaid(S[bi]);
+  if (N.ask) N.grain = null;
+  N.misses = [(both == null || rest == null) && "recipe", !swIntervalOk(N.interval) && "sample_time", N.ask && "ask", !given && probeRoom == null && "probe",
     !given && probeRoom != null && !usable && "room", raw != null && !swGrainOk(raw) && "grain", (vol == null || (both != null && vol < both)) && "vol"].filter(Boolean);
   if (N.misses.length) N.miss = N.misses[0];
   return N;
@@ -3733,9 +3747,11 @@ function cxNow(k, N, K) {
       say: left == null ? "" : left < 0 ? "no sparge water left" : `sparge water left ${left.toFixed(1)} gal`, amb: left != null && left < swLeast().value - 1e-9};
   }
   if (k === "grain") {
-    const typed = N.typed != null, probe = N.roomFrom !== "you";
-    return {v: N.grain ?? null, tag: N.grain == null ? "not given" : typed ? "YOURS" : probe ? "PROBE" : "ROOM", say: typed ? "yours" : probe ? "the boil kettle's probe" : "the room given",
-      back: typed && N.room != null ? N.room : null, backSays: probe ? "THE PROBE" : "THE ROOM"};
+    const typed = N.typed != null, probe = N.roomFrom !== "you", backSays = probe ? "THE PROBE" : "THE ROOM";
+    /* not answered yet: the editor offers both answers, a figure with SET or the probe's reading */
+    if (N.ask) return {v: null, tag: "not given", say: "", back: N.room, backSays};
+    return {v: N.grain ?? null, tag: N.grain == null ? "not given" : typed ? "TYPED" : probe ? "PROBE" : "ROOM", say: typed ? "typed" : probe ? "the boil kettle's probe" : "the room given",
+      back: typed && N.room != null ? N.room : null, backSays};
   }
   if (k === "weight") {
     const typed = rec.grain != null, g = N.R.grain ?? null;
@@ -3808,6 +3824,7 @@ function cardCheck(N, K) {
 /* what the check still needs, in a few words */
 function cardNeeds(N, m) {
   if (m === "strike") return "needs the strike";
+  if (m === "ask") return "needs the grain temp";
   if (m === "vol") return N.vol == null ? "needs the HLT water" : "needs more HLT water";
   if (m === "probe" || m === "room") return "needs the room temperature";
   if (m === "grain") return `grain at ${f1(N.typed)} °F can't be right`;
@@ -3827,6 +3844,7 @@ function cardChkRow(N, K, C) {
   else {
     says = cardNeeds(N, C.m); cls = " quiet";
     if (!open && C.m === "vol") cmd = "sx:open:hlt";
+    else if (C.m === "ask" && !(st.sx && st.sx.k === "grain")) cmd = "sx:open:grain";
     else if (!open && C.m === "strike" && !cxWhy("strike")) cmd = "sx:open:strike";
     else if (!open && C.m === "recipe" && N.rest != null && N.gal == null) cmd = "sx:open:water";
   }
@@ -3980,7 +3998,10 @@ function cxSend(k, v, how) {
   }
   if (k === "grain") {
     const probe = how === "back", src = N.roomFrom === "you" ? "the room given" : "the probe's";
-    return send("sx", dir, probe ? `Grain temperature: ${src} again, ${cxFmt(k, v)}` : `Grain temperature set to ${cxFmt(k, v)}, was ${N.typed != null ? cxFmt(k, N.typed) : `${src} ${cxFmt(k, was)}`}`,
+    /* the first answer says only what it is; a change says what it was */
+    const said = N.ask ? (probe ? `Grain temperature: the boil kettle's probe, ${cxFmt(k, v)}` : `Grain temperature set to ${cxFmt(k, v)}, typed`)
+      : probe ? `Grain temperature: ${src} again, ${cxFmt(k, v)}` : `Grain temperature set to ${cxFmt(k, v)}, was ${N.typed != null ? cxFmt(k, N.typed) : `${src} ${cxFmt(k, was)}`}`;
+    return send("sx", dir, said,
       () => { const g = probe ? null : v; if (bi >= 0) Object.assign(S[bi], {grain: g, where: g == null ? "garage" : "indoors"}); else st.sw.grain = g; st.sx = null; swRework("grain"); });
   }
   if (k === "room") {
@@ -4225,16 +4246,16 @@ function bsRowWhy() {
   return ["bs", "r:start", "r:stop", "r:next", "r:reset", "r:unload", "r:load"].some(k => P[k]) ? WAIT : "";
 }
 /* what BrewStart's row asks first, in the order of what waits on the brewer: no time set ("time"), then where the grain
-   spent the night ("grain"); nothing once both are given. With the strike water card nothing waits on the grain, so the
-   row only asks for a time */
-const bsRowAsks = s => !(s.start || s.ready) ? "time" : !bssOn() && !bsGrainSaid(s) ? "grain" : "";
+   spent the night ("grain"); nothing once both are given. With the strike water card the grain's question is its
+   temperature, THE PROBE or TYPED, asked the same way */
+const bsRowAsks = s => !(s.start || s.ready) ? "time" : !bsGrainSaid(s) ? "grain" : "";
 /* BrewStart's row as a button (stepHTML): the row as it was, with the day in its details before its heating, and under
-   its state a small hint for what it asks: "set a time", "where's the grain?", or "change". Holding the water it keeps
-   its question as its note line (nt). Its label says the same in words */
+   its state a small hint for what it asks: "set a time", "where's the grain?" (with the card "grain temp?"), or
+   "change". Holding the water it keeps its question as its note line (nt). Its label says the same in words */
 function bsRowHTML(s, i, state, p, right, nt) {
-  const tm = s.start || s.ready, grain = !bssOn() && !bsGrainSaid(s), d = s.date ? dayIdx(s.date) : null, why = bsRowWhy(), asks = bsRowAsks(s), heat = state === "cur" && bsRuns() ? st.recipe.bsHeat : null;
-  const hint = asks === "time" ? '<small class="bsh amb">set a time</small>' : asks === "grain" ? "<small class=\"bsh amb\">where's the grain?</small>" : '<small class="bsh">change</small>';
-  const said = `BrewStart: ${tm ? `${s.start ? "start at" : "ready by"} ${todS(tm)}${d != null ? ` ${dLong(d)}` : ""}` : "no time set"}${s.temp != null ? `, ${stepTemp(s)} °F` : ""}${s.vol != null ? `, ${+s.vol.toFixed(2)} gallon${s.vol === 1 ? "" : "s"}` : ""}${heat === "heating" ? ", heating the water" : heat === "holding" ? ", holding the water, waiting for you" : ""}. ${tm ? "Change it" : "Set a time"}${grain ? ". Where the grain spent the night isn't given yet" : ""}`;
+  const tm = s.start || s.ready, grain = !bsGrainSaid(s), d = s.date ? dayIdx(s.date) : null, why = bsRowWhy(), asks = bsRowAsks(s), heat = state === "cur" && bsRuns() ? st.recipe.bsHeat : null;
+  const hint = asks === "time" ? '<small class="bsh amb">set a time</small>' : asks === "grain" ? `<small class="bsh amb">${bssOn() ? "grain temp?" : "where's the grain?"}</small>` : '<small class="bsh">change</small>';
+  const said = `BrewStart: ${tm ? `${s.start ? "start at" : "ready by"} ${todS(tm)}${d != null ? ` ${dLong(d)}` : ""}` : "no time set"}${s.temp != null ? `, ${stepTemp(s)} °F` : ""}${s.vol != null ? `, ${+s.vol.toFixed(2)} gallon${s.vol === 1 ? "" : "s"}` : ""}${heat === "heating" ? ", heating the water" : heat === "holding" ? ", holding the water, waiting for you" : ""}. ${tm ? "Change it" : "Set a time"}${grain ? bssOn() ? ". The grain temperature isn't given yet" : ". Where the grain spent the night isn't given yet" : ""}`;
   const note = nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${nt}</span>` : "";
   return `<li class="stepb"><button type="button" class="step bs"${state === "cur" ? ' aria-current="step"' : ""} data-cmd="bs:open" aria-label="${esc(said)}" aria-expanded="${!!st.bsOpen}"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}><span class="n">${i + 1}</span><span class="t">${s.n}</span><span class="p">${p}</span>${note}<span class="s">${right}${hint}</span></button></li>`;
 }
@@ -4397,9 +4418,16 @@ function bsHTML() {
   const day = `<div class="bsday" role="group" aria-label="Day">${b("cmdbtn", "TODAY", dKey(now), {cmd: "bs:day:0", pressed: B.day === now, why: off})}${b("cmdbtn", "TOMORROW", dKey(now + 1), {cmd: "bs:day:1", pressed: B.day === now + 1, why: off})}</div>`;
   const chips = B.where !== "indoors" ? "" : `<div class="bsin" role="group" aria-label="The grain's temperature indoors">${[64, 68, 72].map(c => b("cmdbtn bschip", `${c} °F`, "", {cmd: `bs:chip:${c}`, pressed: B.chip === c, why: off})).join("")}`
     + `<span class="bsor"><span aria-hidden="true">or</span><input id="bsgin" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(B.fig)}" aria-label="Or another figure, in °F"${busy ? " readonly" : ""}><span aria-hidden="true">°F</span></span></div>`;
-  /* with the strike water card the grain isn't asked here: the boil kettle's probe stands for it unless GRAIN TEMP, in
-     the card's CHECK, is given */
-  const grain = bssOn() ? "" : `<div class="bsgrain"><p class="bsl" id="bs-gl">Where is the grain tonight?</p><p class="bsgh">Asked once a brew: USE depends on it.</p>`
+  /* with the strike water card the grain's temperature is asked here each brew, for CHECK: THE PROBE (the boil kettle's
+     reading, at the time CHECK works it out) or TYPED, a figure with −1 and +1 round it (whole degrees are close enough
+     for grain; a tenth can be typed); neither pressed until answered */
+  const gk = (d, l) => `<button type="button" data-cmd="bs:gstep:${d}" aria-label="${l}"${dis}>${d < 0 ? "−" : "+"}1</button>`;
+  const typedRow = B.where !== "indoors" ? "" : `<div class="editor bsgt" role="group" aria-label="Grain temperature, typed">${gk(-1, "1 degree less")}`
+    + `<span class="bsgv"><input id="bsgin" inputmode="decimal" autocomplete="off" maxlength="5" value="${esc(B.fig)}" aria-label="Grain temperature, °F"${busy ? " readonly" : ""}><span class="u" aria-hidden="true">°F</span></span>${gk(1, "1 degree more")}</div>`;
+  const gN = bssOn() ? swIn() : null, gp = gN && gN.roomProbe != null ? `the boil kettle's, ${f1(gN.roomProbe)} °F` : "the boil kettle's, no reading";
+  const grain = bssOn() ? `<div class="bsgrain"><p class="bsl" id="bs-gl">Grain temperature</p><p class="bsgh">Asked each brew. CHECK uses it.</p>`
+    + `<div class="bswhere" role="group" aria-labelledby="bs-gl">${b("cmdbtn", "THE PROBE", gp, {cmd: "bs:where:garage", pressed: B.where === "garage", why: off})}${b("cmdbtn", "TYPED", "give a figure", {cmd: "bs:where:indoors", pressed: B.where === "indoors", why: off})}</div>${typedRow}</div>`
+    : `<div class="bsgrain"><p class="bsl" id="bs-gl">Where is the grain tonight?</p><p class="bsgh">Asked once a brew: USE depends on it.</p>`
     + `<div class="bswhere" role="group" aria-labelledby="bs-gl">${b("cmdbtn", "IN THE GARAGE", `the boil kettle's probe, ${f1(st.v.bk.pv)} °F`, {cmd: "bs:where:garage", pressed: B.where === "garage", why: off})}${b("cmdbtn", "INDOORS", "give its temperature", {cmd: "bs:where:indoors", pressed: B.where === "indoors", why: off})}</div>${chips}</div>`;
   bsGoLast = bsGoHTML(B, ws); bsClkLast = bsClockHTML();
   const foot = B.ask ? bsAskHTML(B, ws) : `<div class="bsact">${bsGoLast}${b("cmdbtn", "CANCEL", "", {cmd: "bs:x", why: off})}</div>${b("cmdbtn bsall", "ALL SETTINGS", "every setting, on Brew Steps", {cmd: "bs:all", why: off})}`;
@@ -4420,7 +4448,7 @@ function bsUnset(B) {
    BrewStart as it is; STAY goes back to the box. No answer is the default */
 function bsAskHTML(B, ws) {
   const u = bsUnset(B), both = u.time && u.grain, it = both ? "them" : "it", verb = B.neu ? "ADD" : ws && ws.soon ? "HEAT NOW" : "SET", why = bsGoWhy(B, ws);
-  const what = B.neu ? "BrewStart isn't added yet." : both ? "Your changes here aren't set yet." : u.time ? "The new time isn't set yet." : "The grain's answer isn't set yet.";
+  const what = B.neu ? "BrewStart isn't added yet." : both ? "Your changes here aren't set yet." : u.time ? "The new time isn't set yet." : bssOn() ? "The grain temperature isn't set yet." : "The grain's answer isn't set yet.";
   const does = B.neu ? `${verb} AND GO adds it as step 1, then opens all its settings; GO WITHOUT IT opens a new one there, not added until you SAVE it.`
     : `${verb} AND GO ${verb === "HEAT NOW" ? "starts the heating" : `sets ${it}`}, then opens all of BrewStart's settings; GO WITHOUT ${it.toUpperCase()} leaves BrewStart as it is.`;
   const yes = `<button type="button" class="yes" data-cmd="bs:all-set"${why ? ` aria-disabled="true" data-why="${esc(why)}"` : ""}>${verb} AND GO</button>`;
@@ -4511,15 +4539,19 @@ function bsAnnounce(later) {
 function bsOpen(o = {}) {
   const {S, bi} = swSteps(), neu = !!o.neu || bi < 0, s = neu ? null : S[bi], now = dayOf(st.t), d = s && s.date ? dayIdx(s.date) : null;
   Object.assign(st, {confirmNext: false, confirmReset: false, confirmUnload: false, pbOpen: false, cmpOpen: false, swOpen: false, swVol: null, swGrain: null, swRec: null, rbOpen: false, confirmLoad: null, tfOpen: false});
-  const B = {neu, from: o.from || (neu ? "new" : "row"), kind: s && s.start ? "start" : "ready", day: d === now || d === now + 1 ? d : bsNoon(), where: !bssOn() && s && bsGrainSaid(s) ? s.where : null, chip: null, fig: ""};
-  /* with the strike water card the box asks nothing about the grain, so a moment's answer for it is left out too */
-  ["kind", "where"].forEach(k => { if (o[k] !== undefined && !(k === "where" && bssOn())) B[k] = o[k]; });
+  const B = {neu, from: o.from || (neu ? "new" : "row"), kind: s && s.start ? "start" : "ready", day: d === now || d === now + 1 ? d : bsNoon(), where: s && bsGrainSaid(s) ? s.where : null, chip: null, fig: ""};
+  ["kind", "where"].forEach(k => { if (o[k] !== undefined) B[k] = o[k]; });
   /* the time as the step keeps it, 24-hour, or as a moment opens the box with it (txt); shown as the box shows it, its
      half pressed. An empty box starts at AM */
   B.m = hmMin(o.txt !== undefined ? o.txt : s ? s.start || s.ready : "");
   Object.assign(B, {txt: bsShow(B.m), ap: B.m == null ? "AM" : bsHalf(B.m), ap0: null});
   if (o.rel != null) B.day = now + o.rel;
-  if (B.where === "indoors") { const g = s && s.where === "indoors" ? s.grain : null; if (g == null || [64, 68, 72].includes(g)) B.chip = g ?? 68; else B.fig = g.toFixed(1); }
+  if (B.where === "indoors") {
+    const g = s && s.where === "indoors" ? s.grain : null;
+    /* with the card, TYPED's figure as given, or 68 °F to start from */
+    if (bssOn()) B.fig = (g ?? 68).toFixed(1);
+    else if (g == null || [64, 68, 72].includes(g)) B.chip = g ?? 68; else B.fig = g.toFixed(1);
+  }
   B.init = bsSnap(B);
   st.bs = B; st.bsOpen = true;
   renderAll(); bsFocus(o.at, o.focus);
@@ -4533,7 +4565,7 @@ function bsOpen(o = {}) {
 let bsFocusCmd = null;
 document.addEventListener("pointerdown", () => { bsFocusCmd = null; }, true);
 const bsFocus = (at, on) => setTimeout(() => {
-  const g = on === "garage" ? $('#bs-box [data-cmd="bs:where:garage"]') : null, i = g || $("#bstin");
+  const g = on === "garage" ? $('#bs-box [data-cmd="bs:where:garage"]') : on === "typed" ? $("#bsgin") : null, i = g || $("#bstin");
   if (at && !$(at)) at = null;
   const keep = !!at || !!g;
   if (i && document.activeElement !== i) { i.focus({preventScroll: keep || PHONE.matches}); if (i.select) i.select(); }
@@ -4623,9 +4655,17 @@ function bsCmd(x, y) {
   }
   else if (x === "day") B.day = dayOf(st.t) + parseInt(y, 10);
   else if (x === "kind") { B.kind = B.kind === "start" ? "ready" : "start"; }
-  else if (x === "where") { B.where = y; if (y === "indoors" && B.chip == null && !B.fig) B.chip = 68; }
+  else if (x === "where") {
+    B.where = y;
+    if (y === "indoors" && bssOn()) { if (!B.fig) B.fig = "68.0"; }
+    else if (y === "indoors" && B.chip == null && !B.fig) B.chip = 68;
+  }
+  /* TYPED's keys, from its figure, or from 68 °F while it has none */
+  else if (x === "gstep") { const v = parseFloat(B.fig); B.fig = (Math.round(((Number.isFinite(v) ? v : 68) + parseFloat(y)) * 10) / 10).toFixed(1); }
   else if (x === "chip") { B.chip = parseInt(y, 10); B.fig = ""; }
   renderAll();
+  /* TYPED pressed: focus in its figure, selected, so typing replaces it */
+  if (x === "where" && y === "indoors" && bssOn()) setTimeout(() => { const i = $("#bsgin"); if (i) { i.focus({preventScroll: true}); i.select(); i.scrollIntoView({block: "nearest"}); } }, 0);
   if (["step", "ap", "day", "kind"].includes(x)) { bsAnnounce(); bsSayInView(); }
 }
 /* SET: one command with what changed, its LOG line saying so; with nothing changed the box closes and nothing is sent.
@@ -4644,21 +4684,30 @@ function bsSet() {
   if (m == null) return note("r", bsBad());
   if (ws.past) return note("r", ws.text);
   let g = null;
-  if (B.where === "indoors") {
+  if (B.where === "indoors" && bssOn()) {
+    /* TYPED: a figure CraftBeerPi takes, as GRAIN TEMP in CHECK takes it */
+    const v = parseFloat(B.fig);
+    if (!Number.isFinite(v)) return note("r", "Type the grain temperature.");
+    if (v < ROOM_LO || v > ROOM_HI) return note("r", `${ROOM_LO}–${ROOM_HI} °F only.`);
+    g = Math.round(v * 10) / 10;
+  }
+  else if (B.where === "indoors") {
     const v = B.chip != null ? B.chip : parseFloat(B.fig);
     if (!Number.isFinite(v) || v < 40 || v > 100) return note("r", "Indoors, the grain would be between 40 and 100 °F: check the figure.");
     g = Math.round(v * 10) / 10;
   }
   /* the step keeps the time 24-hour (hm); LOG says it by the clock's setting (said) */
   const hm = hhmm(m * 60), said = tod(m * 60), date = dateOf(B.day), kw = B.kind === "start" ? "start at" : "ready by";
-  const grainSays = B.where === "garage" ? "grain in the garage, the boil kettle's probe" : B.where === "indoors" ? `grain indoors at ${g.toFixed(1)} °F` : "";
+  const grainSays = bssOn() ? (B.where === "garage" ? "grain temperature from the probe" : B.where === "indoors" ? `grain temperature ${g.toFixed(1)} °F, typed` : "")
+    : B.where === "garage" ? "grain in the garage, the boil kettle's probe" : B.where === "indoors" ? `grain indoors at ${g.toFixed(1)} °F` : "";
   if (B.neu) return send("bs", "add", `BrewStart added as step 1: ${kw} ${said} ${dMid(B.day)}${grainSays ? ` · ${grainSays}` : ""}`, () => bsAdd(B, hm, date, g));
   const {S, bi} = swSteps(), s = S[bi], was = s.start || s.ready, wasKind = s.start ? "start" : "ready";
   const timeCh = B.kind !== wasKind || hm !== was || date !== s.date;
   const grainCh = B.where != null && (B.where !== s.where || (B.where === "indoors" && !(s.grain != null && Math.abs(s.grain - g) < 0.05)));
   if (!timeCh && !grainCh) return bsClose();
   const wasT = was ? `, was ${B.kind === wasKind ? "" : `${wasKind === "start" ? "start at" : "ready by"} `}${todS(was)}${s.date ? ` ${dShort(dayIdx(s.date))}` : ""}` : "";
-  const wasG = B.where === "garage" ? (s.grain == null ? "" : `, was ${s.where === "indoors" ? "indoors at " : ""}${swGrainSays(s.grain)}`) : s.grain == null ? ", was the boil kettle's probe" : `, was ${swGrainSays(s.grain)}`;
+  const wasG = bssOn() ? (!bsGrainSaid(s) ? "" : `, was ${s.where === "garage" ? "the probe" : `${swGrainSays(s.grain)}, typed`}`)
+    : B.where === "garage" ? (s.grain == null ? "" : `, was ${s.where === "indoors" ? "indoors at " : ""}${swGrainSays(s.grain)}`) : s.grain == null ? ", was the boil kettle's probe" : `, was ${swGrainSays(s.grain)}`;
   const wasAt = bsAt(s);
   send("bs", "set", timeCh ? `BrewStart: ${kw} ${said} ${dMid(B.day)}${wasT}${grainCh ? ` · ${grainSays}` : ""}` : `BrewStart: ${grainSays}${wasG}`, () => {
     if (timeCh) Object.assign(s, {ready: B.kind === "ready" ? hm : null, start: B.kind === "start" ? hm : null, date});
