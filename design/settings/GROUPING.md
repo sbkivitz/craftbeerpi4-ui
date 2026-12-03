@@ -56,12 +56,13 @@ Counts below are the simulator's 51 visible settings plus Brett's two new ones (
 | | **While you brew** | | |
 | 1 | Start the HLT pump when AUTO or the HERMS heats the HLT | HLT_PUMP_WITH_HEAT | yes / no |
 | | **In imported recipes** | | |
-| 2 | Add a mash-in step if the recipe has none | AddMashInStep | yes / no |
-| 3 | Mash-in step type | steps_mashin | step type (blank: MashInStep) |
-| 4 | Mash step type | steps_mash | step type (blank: MashStep) |
-| 5 | Add a mash out if the recipe has none *new* | AddMashOutStep | yes / no |
-| 6 | Lautering stop after the mash | steps_mashout | step type (only NotificationStep adds one) |
-| 7 | Sparge step type | steps_sparge | SpargeStep / MashStep |
+| 2 | Add Heat strike water as step 1 *new* | AddStrikeWaterStep | yes / no |
+| 3 | Add a mash-in step if the recipe has none | AddMashInStep | yes / no |
+| 4 | Mash-in step type | steps_mashin | step type (blank: MashInStep) |
+| 5 | Mash step type | steps_mash | step type (blank: MashStep) |
+| 6 | Add a mash out if the recipe has none *new* | AddMashOutStep | yes / no |
+| 7 | Lautering stop after the mash | steps_mashout | step type (only NotificationStep adds one) |
+| 8 | Sparge step type | steps_sparge | SpargeStep / MashStep |
 
 ## 4. Boil
 

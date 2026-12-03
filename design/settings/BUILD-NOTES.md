@@ -410,3 +410,27 @@ and `settings-frame.css` too; `demo-data.js` differs only by WATER_LEVEL_WARNING
 to build.
 
 Changed: `settings.js` (that entry), `settings-data.js` (its description) and this file.
+
+## Heat strike water's setting, and the title bar as Brew Day's (3 Dec)
+
+**AddStrikeWaterStep.** On a HERMS the core adds a BrewStart step named "Heat strike water" as step 1 of every import,
+and this setting turns that on or off. The build has no entry for it, so it shows under "Not sorted yet". The mockup
+now has one: `n` "Add Heat strike water as step 1", `h` "On a HERMS, where the mash is heated through the HLT: a
+BrewStart that heats the strike water in the HLT and holds it until you press NEXT. Imports add it, and LOAD adds it
+to a recipe with nothing heating its strike water. Its time is left for you to set on Brew Day.", and search words
+including "strike" and "brewstart". It is the first row of Mash and sparge's "In imported recipes", before
+AddMashInStep, because it is the first step an import adds. `settings-data.js` has the core's own description,
+Yes / No, Yes. To build: run `port.mjs`, which regenerates `catalog.js` and `demo-data.js`.
+
+GRAIN_ABSORPTION has no entry either, so the build shows it under "Not sorted yet" too. It isn't in the mockup yet;
+it needs a name, a place and a line of help before it can be built.
+
+**The title bar.** The mockup's clock now matches Brew Day's: the time, 14:32, and beside it the day and date, FRI
+20 NOV, which goes when there isn't room, with Brew Day's phone rules. Nothing to build: the built Settings page is
+drawn inside Brew Day's own frame, and `port.mjs` leaves the frame's CSS out.
+
+Checked: `hsw_presses` (Settings at 1920×1080, 1440×900, 1100×800 and 390×844: the date inside the window and clear of
+the time, the new row first in its part, nothing under "Not sorted yet", FIND "strike" finds it).
+
+Changed: `settings.html`, `settings.css`, `settings.js` (the entry, the group's row, the clock's room),
+`settings-data.js`, `GROUPING.md` and this file.

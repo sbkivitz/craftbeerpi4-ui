@@ -34,6 +34,7 @@ const M = {
   RECIPE_CREATION_PATH: {n: "Recipe creation plugin path", adv: 1, h: "Change it only for a recipe creation plugin. Normally upload."},
 
   HLT_PUMP_WITH_HEAT: {n: "Run the HLT pump while BrewStart heats the strike water", h: "So the water doesn't settle into hot and cool layers while nobody is there. When anything else heats the HLT before the sparge, you're asked to start the pump instead, once a step. Heating by hand never starts it or asks: the pump may not be primed, or its hoses may not be in place. It keeps running when the heat stops, and you can still stop it. No: nothing starts the HLT pump or asks for it.", syn: "recirc agitator stir layers manual brewstart ask prompt"},
+  AddStrikeWaterStep: {n: "Add Heat strike water as step 1", h: "On a HERMS, where the mash is heated through the HLT: a BrewStart that heats the strike water in the HLT and holds it until you press NEXT. Imports add it, and LOAD adds it to a recipe with nothing heating its strike water. Its time is left for you to set on Brew Day.", syn: "brewstart strike water heat hlt herms step first import load"},
   AddMashInStep: {n: "Add a mash-in step if the recipe has none"},
   steps_mashin: {n: "Mash-in step type", blank: "Standard: MashInStep"},
   steps_mash: {n: "Mash step type", blank: "Standard: MashStep"},
@@ -106,7 +107,7 @@ const G = [
   {id: "recipes", name: "Recipes", sum: "Bringing recipes in, from Brewfather or a file",
     parts: [{rows: ["AUTHOR", "AutoMode", "brewfather_user_id", "brewfather_api_key", "brewfather_list_length", "RECIPE_CREATION_PATH"]}]},
   {id: "mash", name: "Mash and sparge", sum: "Mash in, the mash, mash out and the sparge", see: "MASH_TUN",
-    parts: [{h: "While you brew", rows: ["HLT_PUMP_WITH_HEAT"]}, {h: "In imported recipes", rows: ["AddMashInStep", "steps_mashin", "steps_mash", "AddMashOutStep", "steps_mashout", "steps_sparge"]}]},
+    parts: [{h: "While you brew", rows: ["HLT_PUMP_WITH_HEAT"]}, {h: "In imported recipes", rows: ["AddStrikeWaterStep", "AddMashInStep", "steps_mashin", "steps_mash", "AddMashOutStep", "steps_mashout", "steps_sparge"]}]},
   {id: "boil", name: "Boil", sum: "Heating to the boil, the boil timer and the lid alert", see: "BoilKettle",
     parts: [{h: "While you brew", rows: ["CONFIRM_BEFORE_BOIL", "BoilAutoTimer", "steps_boil_lid_alert", "steps_boil_actor"]}, {h: "In imported recipes", rows: ["steps_boil", "steps_boil_temp"]}]},
   {id: "cool", name: "Whirlpool and cooling", sum: "The whirlpool hops and cooling the wort",
@@ -640,6 +641,19 @@ function render() {
   applyView();
 }
 function refresh() { paintAll(); paintChrome(); }
+/* the date beside the time while its room (.cdr) holds its words (.cdz), above the time once something longer in the
+   title bar has taken the room (data-over); the time's width (--ctw) lines the date up with it there. Measured whenever
+   the room, the words or the time change size: the brew-day screen's clockRoom, as the frame is its */
+function clockRoom() {
+  const el = $("#clock"), r = el && el.querySelector(".cdr"), z = el && el.querySelector(".cdz"), t = el && el.querySelector(".ct");
+  if (!r || !z || !t) return;
+  const cs = getComputedStyle(r);
+  const over = cs.display !== "contents" && r.getBoundingClientRect().width + .5 < z.getBoundingClientRect().width + (parseFloat(cs.paddingRight) || 0);
+  if (el.hasAttribute("data-over") !== over) el.toggleAttribute("data-over", over);
+  const w = `${t.getBoundingClientRect().width}px`;
+  if (el.style.getPropertyValue("--ctw") !== w) el.style.setProperty("--ctw", w);
+}
+if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(clockRoom); ["#clock", "#clock .cdr", "#clock .cdz", "#clock .ct"].forEach(s => { const n = document.querySelector(s); if (n) ro.observe(n); }); }
 /* each text box as tall as its words. One that isn't drawn (a phone's closed group, a row FIND hides) has no height to go
    by, so it waits until it shows: applyView and paintFind measure again */
 function grow() { $$("textarea.fld").forEach(t => { if (!t.getClientRects().length) return; t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }); }

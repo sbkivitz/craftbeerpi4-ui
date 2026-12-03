@@ -8007,20 +8007,20 @@ place on the card (2 Dec), which aren't to be built where they aren't yet.
    (the core's: about 137.6 °F where the mockup says 137.4).
 4. **BrewStart's row** is as before: "134.6 °F · ready by 7:00 AM Sat · 15 gal". After ADJUST, "137.4 °F adjusted · …"
    (`strikeAdjusted`), its label "…, 137.4 °F, adjusted for the grain, …".
-5. **MashIn's row** is a plain row with the recipe's strike, not a button (`mwOpens` is false): "132.5 °F, then malt ·
+5. **MashIn's row** is a plain row with the recipe's strike, not a button (`mwOpens` is false): "133.0 °F, then malt ·
    8.26 gal" (`mwSays`: the figure alone; nothing where there is none). No "mash water", no ratio, no "change"; the
-   mash water box isn't reached from Brew Day. It follows ADJUST: "135.2 °F, then malt". Two lines of its own:
+   mash water box isn't reached from Brew Day. It follows ADJUST: "135.8 °F, then malt". Two lines of its own:
    - while the malt is asked for with the pump stopped, its note "The Mash Tun's 136 °F is coil water, not the mash."
      (`coilNote`, the card's coil line before), shown beside the title bar's question, not stepping aside as the
      step's own question does;
    - a pre-heat stuck short (the strike state's `stall`), under the row like the grain line, in Note Amber: "Stuck
-     0.4 °F short of 132.5 °F for 10 min.", with **ADD THE MALT NOW** under it, small "at 132.1 °F" (`stallLineHTML`).
+     0.4 °F short of 133.0 °F for 10 min.", with **ADD THE MALT NOW** under it, small "at 132.6 °F" (`stallLineHTML`).
      It replaces "lower the strike", which has nothing behind it now. NEXT STEP isn't offered: MashIn's NextStep ends
      the step without asking for the malt or stopping the pump.
 6. **ADD THE MALT NOW** needs one core command: end MashIn's pre-heat where the water is (`MashInStep.set_preheat(None)`,
    which already exists for a strike changed after the move). Its target goes to the rest; the water is over it, so
    `_water_ready` passes on the next reading and MashIn stops the pump and asks for the malt as it would have at its
-   figure. Refused once the malt is asked for. LOG: "MashIn: pre-heat ended at 132.1 °F, 0.4 °F short", then the
+   figure. Refused once the malt is asked for. LOG: "MashIn: pre-heat ended at 132.6 °F, 0.4 °F short", then the
    malt question's own line.
 7. **BrewStart's box**: its water line "The HLT's 6500 W element heats 15 gal to 134.6 °F, the recipe's strike." (after
    ADJUST "… to 137.4 °F, adjusted for 40 °F grain."), nothing after it; with no water figure, "How much water isn't
@@ -8238,6 +8238,94 @@ of pipes, walls, pumps, valves, arrows and words, every word inside its box, its
 row, its colour, its sentences and LOG, the pre-brew check unchanged; no flag as today; the Hardware page's tags, list,
 nameplates, drawing, menu, the same-probe guard, AUTO left on for the quiet fields, and SWAP, back again and greyed),
 `hw_click` 85, and every other suite.
+
+## Heat strike water on Brew Day, the SG's 1.0, and MashIn's pre-heat the core's way: ready to build (3 Dec)
+
+On a HERMS every import now adds a BrewStart step first, named "Heat strike water". Brew Day calls it by that name
+wherever it said BrewStart, because that is the name on the step and in its own notifications. The word BrewStart is
+left only where it names the step's type: the + row's second line.
+
+**The step's row.** Title: the step's name. Details: "134.6 °F · ready by 7:00 AM Sat · HLT 15 gal": the water says
+whose it is. Each part holds together ("ready&nbsp;by&nbsp;7:00&nbsp;AM&nbsp;Sat", "HLT&nbsp;15&nbsp;gal"), so a
+narrow row breaks between parts and never leaves "ready by" without its time (the build breaks there at 360 px today).
+Its screen-reader label: "Heat strike water: ready by 7:00 AM Saturday 21 November, 134.6 °F, 15 gallons in the HLT.
+Change it" (the build's says "BrewStart: … 15 gallons"). From 1280 to 1440 px wide, in 12-hour time, the details are
+6 px too long for one line, so "HLT 15 gal" goes whole to a second line, as in the build today; in 24-hour time they
+fit. The words weren't shortened to win the 6 px. The name, longer than "BrewStart", takes two lines there in either
+clock, with STARTS 6:16 AM beside it just as STARTS 06:16 is. One side effect, only in the `?col=new` comparison
+layout (timers in the steps column): that layout is a line short at 1440×900, so a timer at 2:59 keeps its chip
+instead of growing to a row. The default layout, timers beside the drawing, is unaffected.
+
+**Adding it to a recipe without one.** The + row: "+ Heat strike water", and under it "BrewStart · hot by a set time ·
+goes in as step 1". Its button is at least 58 px tall (`min-height`) and grows when its words wrap on a phone. In its
+box the button reads ADD AS STEP 1, its hint under it ("ready by – – Sat" until a time is typed, then "ready by 7:00
+AM Sat"); the box's heading, HEAT STRIKE WATER, already says what goes in. ADD HEAT STRIKE WATER was tried: it wraps
+to two lines at 1440 px and on phones. The time box (`#bstin`) has no example time in it: a grey "7:00" read as a
+time already set. Its name is "Time", and it is described by its hint and the sentence under it
+(`aria-describedby="bs-kh bs-say"`). LOG: "Heat strike water added as step 1: ready by 7:00 AM Sat 21 Nov".
+
+**The step's box and its other words.**
+- Heading: the step's name.
+- Before the step is added, with the recipe's strike: "The HLT's 6500 W element heats 25.4 gal to 134.6 °F, both from
+  the recipe." (it said "…, the recipe's strike, worked out from the recipe."). No grain question: that is only in the
+  older strike water box.
+- Status lines: "Waiting: heating starts about 6:16 AM. …", "Heating the HLT's water…", "Holding the HLT's
+  water…", "Stopped: …".
+- HEAT NOW's sentence: "Heating starts as soon as you press HEAT NOW: it allows 43 min for heating the water, and
+  6:00 AM today is 20 min away."
+- ALL SETTINGS before the step is added: "Heat strike water isn't added yet." and "… opens all its settings; GO
+  WITHOUT IT leaves the step as it is."
+- UNLOAD greyed: "Craftbeerpi Test Recipe v5 is running: Heat strike water, waiting to have the HLT at 132.4 °F by
+  7:00 AM. Stop it first."
+- The step's notifications are titled with its name (the core uses the step's `name`), so LOG reads "Heat strike
+  water: Campden: …", "Heat strike water: ready by 6:30 AM Sat 21 Nov, was 7:00 AM Sat", "Heat strike water:
+  heating, HLT target 132.4 °F" and "Heat strike water finished, HLT AUTO off".
+
+The older strike water box (`?sws=step` and its `sw-*` box moments) is not the design to build and keeps a few
+sentences with "BrewStart" in them.
+
+**The SG's 1.0, as BrewScribe enters it.** In the readings box, with SG chosen:
+- The caret going into the empty gravity box (a click, a tap, Tab, or the box opening with it there) puts "1.0"
+  in it. "1.0" alone is no reading: SAVE – –, and the help
+  line adds "SG starts at 1.0: type the rest, such as 40 for 1.040, or step from …", ending with the figure the
+  step buttons start from.
+- Digits go after the 1.0 wherever the caret is: "40" gives 1.040, and a click that puts the caret before the 1.0
+  doesn't change that.
+- A point means the whole figure is being typed, so it takes the 1.0's place: "1.067" gives 1.067, not
+  1.01.067. A second point does nothing. BrewScribe's box is a number box, which can't show a figure ending in its
+  point, so it shows "1" for "1." and nothing for "."; Brew Day's is a text box and shows what was typed.
+- Pasting replaces the 1.0. Deleting back to 1.0 is no reading again.
+- The caret leaving the 1.0 alone empties the box; leaving 1.040 keeps it.
+- The step buttons pressed from the 1.0 step from that figure, not from 1.0.
+- °Bx: no 1.0.
+In `screen.js`: the gravity input's focusin, focusout, beforeinput (capture phase) and paste handlers, and the reading
+treats "1.0" alone as empty. The mockup's are `sgStart`, `sgLeave`, `sgType`, `sgOnly` and `sgText` in `brew-day.js`.
+
+**MashIn's pre-heat, the core's way.** The mockup now works out MashIn's pre-heat as the core's
+`dough_in_temperature` does (`cbpi/api/strike.py`): the strike less its allowance for the steel the water warms,
+S − Cw (R − Tt) / W. Test Recipe v5: "133.0 °F, then malt" (was 132.5), 135.8 °F after ADJUST to 137.4 (was 135.2),
+and a stuck pre-heat offers ADD THE MALT NOW at 132.6 °F (was 132.1). A current core already sends its own figure,
+so the screen against a real core needs nothing. The build's demo doesn't: `strike-demo.js` `cardK` sends
+`mashin: K.tmi(S0)`. Port the mockup's `Cw`, `Tw` and `pre` from `bssK` (`brew-day.js`, the block under "MashIn's
+pre-heat, as the core works it out"), return that `pre`, and send `mashin: K.pre(S0)`. Leave `balance` as it is, so
+the grain line's `land` and `use`, the figures that decide ADJUST, stay as approved.
+
+**Retired.** `grainline_presses`, the suite for the grain line of 2 Dec, which the distilled strike flow replaced;
+`distill/strike_presses` checks what's left of it.
+
+**The Settings mockup** (`design/settings/`): "Add Heat strike water as step 1" (AddStrikeWaterStep) is the first row
+of Mash and sparge's "In imported recipes", where the build shows it under "Not sorted yet"; and its title bar is
+Brew Day's. See that folder's BUILD-NOTES.
+
+Checked: `hsw_presses` 49 (the row, its label and its break at five sizes; the + row and its box at five sizes; ADD AS STEP
+1 and its LOG; the box's words, UNLOAD's sentence and the step's notifications; the SG's 1.0 in every way it can be
+typed, pasted, stepped and left; the pre-heat against the core's `dough_in_temperature` for 15 strikes and 5 mash
+waters; Settings at four sizes). Updated to the new words and figures: `bs_presses` 293, `unload_presses` 61,
+`twelve_presses` 189 (its STARTS check now measures the name's line, which AM doesn't make taller, and a new check that
+the details break between parts), `tplace_presses` 151 (the timer growing to a row now checked at 1600×900, the chip
+staying at 1440×900 in `?col=new`), `distill/strike_presses` 99. Unchanged and passing: `sw7` 28, `sw8` 38, `tm2` 72,
+`tm2_col` 41, `clock` 17, `bk` 23, `review_check` 36, `tplace_side` 267, `ph` 128, `ph_measure` 134, `simspeed` 65,
+`give` 93, `wk` 17, `wortask` 15, `probes` 191. `impeccable detect`: 32 findings, as before.
 
 ## Open questions about the drawing
 

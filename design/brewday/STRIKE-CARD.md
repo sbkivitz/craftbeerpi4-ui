@@ -18,8 +18,9 @@ the simplified flow from a sketch: "strike changes look good", "Yes, draw and bu
 
 **No card.** The step list starts under START, STOP and NEXT STEP, as it does without the strike water.
 
-**BrewStart's row**, unchanged: "134.6 °F · ready by 7:00 AM Sat · 15 gal". After ADJUST STRIKE TO: "137.4 °F
-adjusted · ready by 7:00 AM Sat · 15 gal".
+**BrewStart's row** (named Heat strike water, as CraftBeerPi adds it), unchanged but for its water, all the HLT's (3 Dec):
+"134.6 °F · ready by 7:00 AM Sat · HLT 15 gal". After ADJUST STRIKE TO: "137.4 °F adjusted · ready by 7:00 AM Sat ·
+HLT 15 gal".
 
 **Under BrewStart's row, the grain line**, before the water moves and only when there is something to say. While the
 mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works its check out, nothing shows.
@@ -35,8 +36,8 @@ mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftB
 - Holding water hotter than the figure ADJUST would set, the button is greyed and says why: "The water is already at
   134.6 °F, and the HLT can't cool it."
 
-**MashIn's row**, a plain row: "132.5 °F, then malt · 8.26 gal" (no "mash water", no ratio, no "change"). It follows
-ADJUST: "135.2 °F, then malt". While the malt is asked for with the pump stopped, its note says "The Mash Tun's 136 °F is
+**MashIn's row**, a plain row: "133.0 °F, then malt · 8.26 gal" (no "mash water", no ratio, no "change"), the
+pre-heat as the core works it out (3 Dec; `dough_in_temperature`). It follows ADJUST: "135.8 °F, then malt". While the malt is asked for with the pump stopped, its note says "The Mash Tun's 136 °F is
 coil water, not the mash." beside the title bar's question.
 
 **The jug** (2 Dec), only when CraftBeerPi gives one: BrewStart's Campden reminder ends "Then draw 1.1 gal into a jug and
@@ -45,7 +46,7 @@ then pour the jug into the HLT." before the coil water line. The jug is the HLT'
 back with it.
 
 **Under MashIn's row, a pre-heat stuck short** (CraftBeerPi's `preheat_stall`), in Note Amber: "Stuck 0.4 °F short of
-132.5 °F for 10 min." with ADD THE MALT NOW (at 132.1 °F) under it. It ends the pre-heat where the water is; the water
+133.0 °F for 10 min." with ADD THE MALT NOW (at 132.6 °F) under it. It ends the pre-heat where the water is; the water
 is over the rest, so MashIn stops the pump and asks for the malt at once, as it would have at its figure.
 
 **BrewStart's box**: no grain question. Its water line: "The HLT's 6500 W element heats 15 gal to 134.6 °F, the
@@ -72,13 +73,13 @@ is set and where the liquid level warnings are said.
 
 ## The words
 
-- **BrewStart's row:** "134.6 °F · ready by 7:00 AM Sat · 15 gal", "137.4 °F adjusted · …".
+- **BrewStart's row:** "134.6 °F · ready by 7:00 AM Sat · HLT 15 gal", "137.4 °F adjusted · …".
 - **Grain line:** as above. ADJUST STRIKE TO 137.4 °F, ADJUSTING….
-- **MashIn's row:** "132.5 °F, then malt · 8.26 gal", "The Mash Tun's 136 °F is coil water, not the mash.", "Stuck 0.4 °F
-  short of 132.5 °F for 10 min.", ADD THE MALT NOW, "at 132.1 °F".
+- **MashIn's row:** "133.0 °F, then malt · 8.26 gal", "The Mash Tun's 136 °F is coil water, not the mash.", "Stuck 0.4 °F
+  short of 133.0 °F for 10 min.", ADD THE MALT NOW, "at 132.6 °F".
 - **The jug:** "Then draw 1.1 gal into a jug and leave it by the HLT: it cools the HLT after the strike.", "Add the
   malt, then pour the jug into the HLT."
-- **LOG:** "Strike adjusted to 137.4 °F for 40 °F grain, was 134.6 °F", "MashIn: pre-heat ended at 132.1 °F, 0.4 °F
+- **LOG:** "Strike adjusted to 137.4 °F for 40 °F grain, was 134.6 °F", "MashIn: pre-heat ended at 132.6 °F, 0.4 °F
   short".
 
 ## Moments
@@ -88,7 +89,7 @@ is set and where the liquid level warnings are said.
 `#card-move`, `#card-moved`, `#card-stall`, `#card-asked`. The card's editor moments (`#card-low`, `#card-water`,
 `#card-yours`, `#card-yours-edit`, `#card-strike`, `#card-mine`, `#card-mine-edit`, `#card-hlt`) are gone. Their
 figures are Test Recipe v5's: the recipe's strike 134.6 °F for 8.26 gal and 20 lb, the 126 °F rest, MashIn's pre-heat
-132.5 °F. `#card-cold` is a cold garage (the boil kettle's probe 41.0 °F, 40 °F grain: 2.4 °F under); `#card-warm` a
+133.0 °F. `#card-cold` is a cold garage (the boil kettle's probe 41.0 °F, 40 °F grain: 2.4 °F under); `#card-warm` a
 warm one (73.0 °F, 72 °F grain: 0.67 °F over, ADJUST STRIKE TO 133.8 °F). In the mockup's heat balance 70 °F grain lands
 0.48 °F over, so 71 °F is the first that shows.
 
