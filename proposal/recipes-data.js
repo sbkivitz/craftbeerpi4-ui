@@ -98,7 +98,8 @@ window.CBPI_RECIPES = (() => {
   return {
     UNIT: "F",
     BREWERY: "EBrews - Simulator",
-    /* the simulator's mash tun runs PID_HERMS, so it is a HERMS brewery: imports and LOAD add Heat strike water */
+    /* the simulator's mash tun runs PID_HERMS, so it is a HERMS brewery: with AddStrikeWaterStep Yes (CONFIG), imports
+       and LOAD add Heat strike water */
     HERMS: true,
     /* the HLT's capacity, in the brewery's volume unit, as the Hardware page gives it on the simulator; no least water
        set there, so CraftBeerPi takes 15% of the capacity */
@@ -106,7 +107,7 @@ window.CBPI_RECIPES = (() => {
     SENSORS: [{id: HLTS, name: "HLT Temp"}, {id: MTS, name: "Mash Temp"}, {id: BKS, name: "Boil Temp"}],
     ACTORS: [{id: "ekAhWurViFMGBSQHoUMEr7", name: "HLT Heater"}, {id: "BrewDayHLTPump00000001", name: "HLT Pump"}, {id: "TZf9NpePBSrStdEqr6VoTX", name: "Mash Pump"}, {id: "CPgMajE4XGucCT8fbw2xQf", name: "Boil Heater"}, {id: "TB4KRvhTsWJXEJro2VdT7k", name: "Glycol Pump"}],
     /* the settings an import goes by (UploadController.get_config_values), as the simulator has them */
-    CONFIG: {MASH_TUN: MT, BoilKettle: BK, steps_boil_temp: 210.2, steps_whirlpool_temp: 170, steps_sparge: "SpargeStep", AddMashInStep: "Yes", AddMashOutStep: "Yes", AutoMode: "Yes", AUTHOR: "John Doe", brewfather_user_id: "", brewfather_api_key: "", steps_boil_lid_alert: "Turn on the Steam Slayer mister", CONFIRM_BEFORE_BOIL: "Yes",
+    CONFIG: {MASH_TUN: MT, BoilKettle: BK, steps_boil_temp: 210.2, steps_whirlpool_temp: 170, steps_sparge: "SpargeStep", AddMashInStep: "Yes", AddMashOutStep: "Yes", AddStrikeWaterStep: "Yes", AutoMode: "Yes", AUTHOR: "John Doe", brewfather_user_id: "", brewfather_api_key: "", steps_boil_lid_alert: "Turn on the Steam Slayer mister", CONFIRM_BEFORE_BOIL: "Yes",
       /* the new setting for server change 7, in the brewery's units: gal per lb with °F (L per kg with °C) */
       GRAIN_ABSORPTION: 0.12,
       /* the new setting for times of day: "12-hour", as CraftBeerPi adds it, or "24-hour". Missing means 24-hour */

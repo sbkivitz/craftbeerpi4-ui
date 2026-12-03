@@ -135,7 +135,7 @@ function stepView(s, pre, live) {
     v.p = parts.join(`${NB}· `);
     if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(`${NB}· `);
   } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${fmt(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
-  // the malt is asked for at the pre-heat, so "132.5 °F, then malt" takes the place of "Add the malt when…"
+  // the malt is asked for at the pre-heat, so "133.0 °F, then malt" takes the place of "Add the malt when…"
   if (s.type === "MashInStep" && pre != null) v.p = [`${pre.toFixed(1)}${NB}${U}, then malt`, t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
   else if (s.type === "MashInStep") v.note = temp != null ? `Add the malt when it reaches ${fmt(temp)} ${U}` : "Add the malt when it is up to temperature";
   else if (s.type === "NotificationStep" && p.Notification) v.note = unitText(p.Notification);
@@ -301,29 +301,37 @@ function newStep(type) {
   if (type === "BoilStep") props.Temp = C.steps_boil_temp;
   return s;
 }
-const hasBrewStart = steps => steps.some(s => s.type === "BrewStart" && !s._removed);
-// + Heat strike water is offered only where no BrewStart is listed: one removed and not saved yet comes back with UNDO
-const listsBrewStart = steps => steps.some(s => s.type === "BrewStart");
+/* whether steps heat the strike water already, as CraftBeerPi tells it (strike_water_step.has_one): a BrewStart, or a
+   MashIn on the HLT. One removed and not saved yet counts, as UNDO brings it back */
+const heatsStrike = steps => { const hlt = hltOf(steps); return steps.some(s => s.type === "BrewStart" || (s.type === "MashInStep" && norm((s.props || {}).Kettle) === hlt)); };
+// whether steps mash in the mash tun (mashes_in): a MashIn or a mash rest on it
+const mashesIn = steps => steps.some(s => /^Mash(In)?Step$/.test(s.type) && norm((s.props || {}).Kettle) === D.CONFIG.MASH_TUN);
+// steps Heat strike water goes first in (needs_one), and the ones + Heat strike water is offered on
+const wantsStrike = steps => mashesIn(steps) && !heatsStrike(steps);
+// CraftBeerPi puts it in by itself on a HERMS brewery, unless AddStrikeWaterStep is No
+const strikeAuto = () => D.HERMS && D.CONFIG.AddStrikeWaterStep !== "No";
 // a new BrewStart's day for this brew: Tomorrow from noon by CraftBeerPi's clock (the night before), Today before
 const noonDay = () => st.clock >= "12:00" ? "Tomorrow" : "Today";
 /* the step that heats the strike water. On a HERMS brewery (D.HERMS: the mash tun's logic works the HLT, as PID_HERMS
-   does) CraftBeerPi puts one first in every recipe it imports, and in a recipe LOAD puts on Brew Day without a BrewStart:
-   a BrewStart filled in as + Heat strike water fills one, its time left blank for the brewer. An import's is for the
-   Recipe Book, so its day is Tomorrow, as SAVE TO BOOK keeps a BrewStart's day; LOAD's takes the noon rule */
+   does) CraftBeerPi puts one first in every recipe it imports, and in a recipe LOAD puts on Brew Day, that wants one
+   (wantsStrike): a BrewStart filled in as + Heat strike water fills one, its time left blank for the brewer. An import's
+   is for the Recipe Book, so its day is Tomorrow, as SAVE TO BOOK keeps a BrewStart's day; LOAD's takes the noon rule */
 const STRIKE_STEP = "Heat strike water";
+// CraftBeerPi's own sentence for an import that put it in (strike_water_step.IMPORT_WORDS)
+const STRIKE_WORDS = `It starts with ${STRIKE_STEP}, a BrewStart on the HLT: set its time on Brew Day.`;
 function strikeStep(R, mode) {
   const p = brewStartProps(null, R).props;
   return {name: STRIKE_STEP, type: "BrewStart", props: {...p, Mode: mode || p.Mode}};
 }
-const withStrike = (steps, mn, mode) => !D.HERMS || hasBrewStart(steps) ? steps : [strikeStep({steps, mash_numbers: mn}, mode), ...steps];
-/* LOAD after the update: the recipe's steps onto Brew Day, with Heat strike water first where it has no BrewStart */
+const withStrike = (steps, mn, mode) => strikeAuto() && wantsStrike(steps) ? [strikeStep({steps, mash_numbers: mn}, mode), ...steps] : steps;
+/* LOAD after the update: the recipe's steps onto Brew Day, with Heat strike water first where they want it */
 function loadNew(file) {
   const r = book(file);
   loadFrom(file);
-  if (D.HERMS && !hasBrewStart(st.loaded.steps)) st.loaded.steps.unshift({...strikeStep({steps: r.steps, mash_numbers: r.mash_numbers}, noonDay()), status: "I"});
+  if (strikeAuto() && wantsStrike(st.loaded.steps)) st.loaded.steps.unshift({...strikeStep({steps: r.steps, mash_numbers: r.mash_numbers}, noonDay()), status: "I"});
 }
 /* Brew Day's copy of a book recipe starting with the Heat strike water LOAD put first, which the book's copy hasn't */
-const addedOnDay = r => isLoaded(r.file) && !hasBrewStart(r.steps) && (st.loaded.steps[0] || {}).type === "BrewStart";
+const addedOnDay = r => isLoaded(r.file) && strikeAuto() && wantsStrike(r.steps) && (st.loaded.steps[0] || {}).type === "BrewStart";
 /* the first place a step can go: on Brew Steps, after the last step that has begun (done, running, stopped or
    failed), since CraftBeerPi runs the steps still to come in order; in the book, anywhere */
 function firstFree(ed) {
@@ -437,6 +445,8 @@ const hltHolds = () => num(hltKettle().capacity) > 0 ? num(hltKettle().capacity)
 const RATIO = D.UNIT === "F" ? {u: "qt/lb", lo: 0.75, hi: 3} : {u: "L/kg", lo: 1.6, hi: 6.3};
 /* MashIn's limits for the water it heats before the malt, over the rest and at most; BeerSmith's malt specific heat */
 const RISE = D.UNIT === "F" ? 27 : 15, CEIL = D.UNIT === "F" ? 179.6 : 82, MALT_HEAT = 0.38;
+// the room a kilogram of grain takes in the mash, in litres: BeerSmith's 0.625 fl oz an ounce
+const GRAIN_VOLUME = 0.625 * 29.5735295625 / 28.349523125;
 const toUnit = c => D.UNIT === "F" ? c * 1.8 + 32 : c;
 const toShown = (k, si, vu) => si == null ? null : k === "grain" ? (MU === "lb" ? si / LB_KG : si) : (vu === "gal" ? si / GAL_L : si);
 const toSi = (k, v, vu) => k === "grain" ? (MU === "lb" ? v * LB_KG : v) : (vu === "gal" ? v * GAL_L : v);
@@ -581,17 +591,28 @@ function steelCounted(mn) {
   if (R - Tt <= 0) return 0;
   return Math.max(0, Math.min(whole, (W * (S - R) - MALT_HEAT * G * (R - Tg)) / (R - Tt)));
 }
+/* the part of that steel the moved water wets, which MashIn's pre-heat has warmed by the time the malt goes in
+   (cbpi.api.strike steel_warmed): W / (W + 0.652 G) of it, BeerSmith's own mash water and grain, as the band above the
+   water is the grain's; all of it where BeerSmith counted the whole tun */
+function steelWarmed(mn) {
+  const counted = steelCounted(mn);
+  if (!counted) return counted;
+  if (counted >= num(mn.tun_kg) * num(mn.tun_cal_g_c) - 1e-9) return counted;
+  const W = bsOwn(mn, "infuse_l", "water"), G = bsOwn(mn, "grain_kg", "grain");
+  return counted * W / (W + GRAIN_VOLUME * G);
+}
 /* what the dough-in MashIn heats the moved water to before the malt, for strike S, its rest, and the mash water in force
-   in litres: (W S + Cs Tt) / (W + Cs), within the rest and 27 °F over it, 179.6 °F at most (cbpi.api.strike
-   dough_in_temperature). Null where BeerSmith's figures for it are missing: without them Brew Day works it out from the
-   Hardware page's mash tun at the room's temperature, which the recipe pages don't have */
+   in litres: the strike less its allowance for the steel the water has warmed, S - Cw (R - Tt) / W, held between the
+   rest and 27 °F over it, 179.6 °F at most (cbpi.api.strike dough_in_temperature). Null where BeerSmith's figures for it
+   are missing: without them Brew Day works it out from the Hardware page's mash tun at the room's temperature, which
+   the recipe pages don't have */
 function doughIn(S, mn, rest, waterL) {
-  const W = waterL > 0 ? waterL : num(mn.infuse_l);
-  if (S == null || rest == null || !(W > 0) || num(mn.infuse_temp_c) == null) return null;
-  const Cs = steelCounted(mn), Tt = num(mn.tun_temp_c) == null ? null : toUnit(num(mn.tun_temp_c));
-  if (Cs == null || (Cs > 0 && Tt == null)) return null;
-  const v = (W * S + Cs * (Tt || 0)) / (W + Cs);
-  return roundTo(Math.max(rest, Math.min(Math.min(rest + RISE, CEIL), v)), 1);
+  const W = waterL != null ? (waterL > 0 ? waterL : null) : num(mn.infuse_l) > 0 ? num(mn.infuse_l) : null;
+  const hi = rest == null ? null : Math.min(rest + RISE, CEIL);
+  if (S == null || rest == null || W == null || hi < rest || num(mn.infuse_temp_c) == null) return null;
+  const Cw = steelWarmed(mn), Tt = num(mn.tun_temp_c) == null ? null : toUnit(num(mn.tun_temp_c));
+  if (Cw == null || (Cw > 0 && Tt == null)) return null;
+  return roundTo(Math.max(rest, Math.min(hi, S - Cw * Math.max(0, rest - (Tt || 0)) / W)), 1);
 }
 /* the strike in a recipe's steps L, as CraftBeerPi's strike water helper finds it: the strike water step (si) and its
    setting (prop), the dough-in MashIn (mi) and its rest, the range its pre-heat is held in (lim), the recipe file's
@@ -880,7 +901,7 @@ function colHTML() {
       <p class="rmeta">Changing the Recipe Book's copy${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
       <div class="rctl">${cmd("", "+ STEP", "add one", {data: " data-addstep"})}${cmd("", "NAME", "and notes", {data: ' data-go="r"'})}${cmd("", "CLOSE", "back to the book", {data: " data-close"})}</div>
       ${st.ask && st.ask.kind === "leave" && narrow() ? leaveHTML() : ""}
-      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: !listsBrewStart(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
+      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: wantsStrike(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
   }
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished";
   const plus = on && addedOnDay(r) ? `, with ${esc(nameIn(st.loaded.steps[0]))} added` : "";
@@ -894,7 +915,7 @@ function colHTML() {
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}
     <div class="rctl four">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit"})}${cmd("", "COPY", "as a new recipe", {data: " data-copy"})}${cmd("", "COMPARE", "with another", {data: " data-compare", why: st.book.length < 2 ? "There's no other recipe to compare it with." : ""})}</div>
     ${ask}${offerHTML(r.file)}<p class="note" id="col-note">${esc(st.notes.col || "")}</p>
-    ${stepsListHTML(r.steps, {bsadd: !listsBrewStart(r.steps), pre: preheatIn(strikeIn(r.steps, r.mash_numbers, null))})}`;
+    ${stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), pre: preheatIn(strikeIn(r.steps, r.mash_numbers, null))})}`;
 }
 /* after SAVE on the recipe that is on Brew Day: Brew Day keeps the copy it loaded, so the page says so, and LOAD AGAIN
    brings the change across, by LOAD's own rules */
@@ -927,7 +948,7 @@ function colStepsHTML() {
     <p class="rmeta"><span class="on${b.state === "running" ? " run" : ""}">On Brew Day · ${statusWords(b).toLowerCase()}</span>${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
     <div class="rctl">${cmd("", "BREW DAY", b.state === "running" ? "running there" : "start it there", {data: ' data-tabgo="Brew Day"'})}${cmd("", pendB ? "SAVING…" : "SAVE TO BOOK", pendB ? "waiting for CraftBeerPi" : "keep for next time", {busy: pendB, data: " data-tobook", why: pendB ? WAIT : n ? "SAVE your changes to the brew steps first, then keep them in the book." : "", live: true})}${cmd("", pendU ? "UNLOADING…" : "UNLOAD", pendU ? "waiting for CraftBeerPi" : "brew by hand", {busy: pendU, data: " data-unload", why: pendU ? WAIT : un.why || ""})}</div>
     ${ask || ""}<p class="note" id="col-note">${esc(st.notes.col || "")}</p>
-    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: b.state === "ready" && !b.begun && !listsBrewStart(ed.doc.steps), pre: preheatIn(strikeOf(ed))})}
+    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: b.state === "ready" && !b.begun && wantsStrike(ed.doc.steps), pre: preheatIn(strikeOf(ed))})}
     ${ed.mv ? "" : cmd("addstep", "+ STEP", "add one to this brew", {data: " data-addstep"})}`;
 }
 function unloadRule() {
@@ -1435,7 +1456,7 @@ function importHTML() {
       <dt>Whirlpool temperature<small>A BeerXML file never gives one. Set it before importing a recipe that wants another.</small></dt><dd>${fmt(C.steps_whirlpool_temp)} ${U}<small>steps_whirlpool_temp</small></dd>
       <dt>The sparge<small>Heats the sparge water and leaves the pumps to you.</small></dt><dd>A sparge step<small>steps_sparge</small></dd>
       <dt>Mash in and mash out<small>Added when the recipe has none.</small></dt><dd>${C.AddMashInStep === "Yes" ? "Mash in" : ""}${C.AddMashInStep === "Yes" && C.AddMashOutStep === "Yes" ? " and " : ""}${C.AddMashOutStep === "Yes" ? "mash out" : ""}<small>AddMashInStep, AddMashOutStep</small></dd>
-      ${D.HERMS ? `<dt>${STRIKE_STEP}<small>Added as step 1: a recipe file never has the step that heats the strike water.</small></dt><dd>BrewStart, on the ${esc(nameOf(D.KETTLES, hltOf([])) || "HLT")}<small>a HERMS brewery</small></dd>` : ""}</dl>
+      ${D.HERMS ? `<dt>${STRIKE_STEP}<small>${C.AddStrikeWaterStep === "No" ? "A" : "Added as step 1: a"} recipe file never has the step that heats the strike water.</small></dt><dd>${C.AddStrikeWaterStep === "No" ? "Not added" : `BrewStart, on the ${esc(nameOf(D.KETTLES, hltOf([])) || "HLT")}`}<small>AddStrikeWaterStep</small></dd>` : ""}</dl>
       <p class="addf">${cmd("", "SETTINGS", "change them", {data: ' data-tabgo="Settings"'})}</p>`;
   const over = st.dragOver ? " over" : "";
   return `<a href="#list" class="back" data-back="list">‹ All recipes</a><div class="plates">
@@ -1924,14 +1945,16 @@ function doImport(id) {
     if (I.refuse) { I.result = {ok: false, why: "No boil kettle is set, so the boil would go on 'Mash Tun', the mash kettle. Choose the boil kettle in Settings, BoilKettle. Nothing was added to the Recipe Book."}; event("Recipe not imported", "from CraftBeerPi", "bad"); return render(); }
     const old = st.book.find(r => r.name === x.name && r.imported_from);
     const file = old ? old.file : "imp" + (KEY++);
-    const mn = x.mash_numbers ? clone(x.mash_numbers) : undefined, steps = withStrike(clone(x.steps), mn || (old && old.mash_numbers), "Tomorrow");
-    if (old) Object.assign(old, {steps, modified: fileNow()}, mn ? {mash_numbers: mn} : {});
-    // Brew Day keeps the copy it loaded; the column says so, with LOAD AGAIN, as after SAVE
-    if (old && isLoaded(file)) st.offer = file;
-    else st.book.push({file, name: x.name, author: D.CONFIG.AUTHOR, imported_from: f.kind, steps, modified: fileNow(), mash_numbers: mn});
-    I.result = {ok: true, id, file, replaced: !!old, warn: x.warn, added: steps[0].type === "BrewStart"};
+    // the file's steps, with Heat strike water first where they want it; added, as CraftBeerPi's answer has strike_water
+    const mn = x.mash_numbers ? clone(x.mash_numbers) : undefined, raw = clone(x.steps), steps = withStrike(raw, mn || (old && old.mash_numbers), "Tomorrow"), added = steps !== raw;
+    if (old) {
+      Object.assign(old, {steps, modified: fileNow()}, mn ? {mash_numbers: mn} : {});
+      // Brew Day keeps the copy it loaded; the column says so, with LOAD AGAIN, as after SAVE
+      if (isLoaded(file)) st.offer = file;
+    } else st.book.push({file, name: x.name, author: D.CONFIG.AUTHOR, imported_from: f.kind, steps, modified: fileNow(), mash_numbers: mn});
+    I.result = {ok: true, id, file, replaced: !!old, warn: x.warn, added};
     st.open = file;
-    event(`${f.kind} recipe imported: ${x.name}. ${old ? "Its earlier copy in your Recipe Book was replaced." : "Kept in your Recipe Book."}`, "from CraftBeerPi", "");
+    event(`${f.kind} recipe imported: ${x.name}. ${old ? "Its earlier copy in your Recipe Book was replaced." : "Kept in your Recipe Book."}${added ? " " + STRIKE_WORDS : ""}`, "from CraftBeerPi", "");
     if (x.warn) st.banner = x.warn;
     render();
   });
@@ -2041,8 +2064,8 @@ const SCENES = {
   leave: editScene(V4, ed => { const s = ed.doc.steps; s[1].name = "Protein Rest"; s[2].props.Timer = "45"; st.ask = {kind: "leave", to: "House Pale Ale"}; st.leaveTo = {file: "demoHousePaleAle0000001", name: "House Pale Ale"}; }),
   import: () => { loadFrom(V5); st.open = V5; st.pane = "import"; st.view = "plate"; },
   "import-file": () => { loadFrom(V5); st.open = V5; st.pane = "import"; st.view = "plate"; st.imp.file = "export"; at("07:43", [["07:43:30", "XML Recipe BeerSmith export.xml has been uploaded", "from CraftBeerPi", ""]]); },
-  imported: () => { loadFrom(V5); st.pane = "import"; st.view = "plate"; st.imp.file = "v6"; at("07:44"); const x = D.FILES.v6.recipes[0], mn = clone(x.mash_numbers); st.book.push({file: "impV6", name: x.name, author: "John Doe", imported_from: "BeerXML", steps: withStrike(clone(x.steps), mn, "Tomorrow"), mash_numbers: mn, modified: todayAt("07:44")}); st.imp.result = {ok: true, id: "1", file: "impV6", replaced: false, warn: x.warn, added: true}; st.open = "impV6"; st.banner = x.warn; st.events.unshift(["07:44:10", "BeerXML recipe imported: Craftbeerpi Test Recipe v6. Kept in your Recipe Book.", "from CraftBeerPi", ""]); },
-  reimported: () => { loadFrom(V5); st.pane = "import"; st.view = "plate"; st.imp.file = "export"; at("07:46"); const r = book(V5); r.steps = withStrike(clone(D.FILES.export.recipes[0].steps), r.mash_numbers, "Tomorrow"); r.modified = todayAt("07:46"); st.imp.result = {ok: true, id: "1", file: V5, replaced: true, added: true}; st.open = V5; st.offer = V5; st.events.unshift(["07:46:12", "BeerXML recipe imported: Craftbeerpi Test Recipe v5. Its earlier copy in your Recipe Book was replaced.", "from CraftBeerPi", ""]); },
+  imported: () => { loadFrom(V5); st.pane = "import"; st.view = "plate"; st.imp.file = "v6"; at("07:44"); const x = D.FILES.v6.recipes[0], mn = clone(x.mash_numbers); st.book.push({file: "impV6", name: x.name, author: "John Doe", imported_from: "BeerXML", steps: withStrike(clone(x.steps), mn, "Tomorrow"), mash_numbers: mn, modified: todayAt("07:44")}); st.imp.result = {ok: true, id: "1", file: "impV6", replaced: false, warn: x.warn, added: true}; st.open = "impV6"; st.banner = x.warn; st.events.unshift(["07:44:10", `BeerXML recipe imported: Craftbeerpi Test Recipe v6. Kept in your Recipe Book. ${STRIKE_WORDS}`, "from CraftBeerPi", ""]); },
+  reimported: () => { loadFrom(V5); st.pane = "import"; st.view = "plate"; st.imp.file = "export"; at("07:46"); const r = book(V5); r.steps = withStrike(clone(D.FILES.export.recipes[0].steps), r.mash_numbers, "Tomorrow"); r.modified = todayAt("07:46"); st.imp.result = {ok: true, id: "1", file: V5, replaced: true, added: true}; st.open = V5; st.offer = V5; st.events.unshift(["07:46:12", `BeerXML recipe imported: Craftbeerpi Test Recipe v5. Its earlier copy in your Recipe Book was replaced. ${STRIKE_WORDS}`, "from CraftBeerPi", ""]); },
   refused: () => { loadFrom(V5); st.open = V5; st.pane = "import"; st.view = "plate"; st.imp.file = "v6"; st.imp.refuse = true; at("07:44"); st.imp.result = {ok: false, why: "No boil kettle is set, so the boil would go on 'Mash Tun', the mash kettle. Choose the boil kettle in Settings, BoilKettle. Nothing was added to the Recipe Book."}; st.events.unshift(["07:44:10", "Recipe not imported", "from CraftBeerPi", "bad"]); },
   brewfather: () => { loadFrom(V5); st.open = V5; st.pane = "import"; st.view = "plate"; st.imp.bf = true; st.after = () => { const p = $("#p-bf"); if (p && wide()) $("#pane").scrollTop = p.offsetTop - $("#pane").offsetTop - 8; }; },
   steps: () => { loadFrom(V5); st.page = "steps"; st.view = "recipe"; },
