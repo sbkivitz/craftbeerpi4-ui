@@ -6595,14 +6595,14 @@ function sgLeave(el) {
   if (only) { el.value = ""; P.f.g = ""; phPatch(); }
 }
 /* a digit or point typed while the box holds the "1.0" and what's typed after it: put in by the box itself, at the end,
-   within the box's six characters. Typed over the whole figure selected, with SG chosen, it starts again from the "1.0",
-   as an empty box does ("52" gives 1.052, "1.067" gives 1.067); over part of it, it is an ordinary edit, the
-   browser's, and the figure is the brewer's own */
+   within the box's six characters. Typed over the whole figure selected, with SG chosen, or over any part of a "1.0"
+   alone, it starts again from the "1.0", as an empty box does ("52" gives 1.052, "1.067" gives 1.067); over part of
+   any other figure, it is an ordinary edit, the browser's, and the figure is the brewer's own */
 function sgType(e) {
   const P = st.ph, el = e.target, d = e.data || "";
   if (!P || e.inputType !== "insertText" || !/^[0-9.]+$/.test(d) || !e.cancelable) return;
   const a = el.selectionStart, z = el.selectionEnd, sel = a !== z;
-  if (sel && a === 0 && z === el.value.length && sgChosen(P)) P.sg = {typed: ""};
+  if (sel && ((a === 0 && z === el.value.length && sgChosen(P)) || sgOnly(P))) P.sg = {typed: ""};
   else if (sel) { if (P.sg) P.sg.typed = null; return; }
   if (!P.sg || P.sg.typed === null) return;
   e.preventDefault();

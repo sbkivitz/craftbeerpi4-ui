@@ -8350,6 +8350,19 @@ Checked: `hsw_presses`, its SG part 28 checks (7 new: back into 1.040 and delete
 with "1.0"; "1.000" typed in full; "1.0" a reading in °Bx; the whole figure typed over twice; part of it typed over), and
 `ph_presses` 128 and `ph_measure` 134, on this commit's `brew-day.js`.
 
+## The SG's "1.0" with part of it selected (3 Dec): ready to build
+
+To keep the two SG boxes the same, as BrewScribe's dev65 has it: while the box holds "1.0" alone with SG chosen, digits
+or a point typed over part of it (its "0", its "1", its point) go after the "1.0", as with the caret anywhere in it:
+"1.0" with its "0" selected and "45" typed gives 1.045. Over part of any other figure it is still an ordinary edit, as
+before ("52" of 1.052 selected and "48" typed gives 1.048).
+
+In `screen.js`: in the SG box's typing (the mockup's `sgType`), a selection inside a "1.0" alone (`sgOnly`) starts the
+"1.0" rules again, as a whole selection does.
+
+Checked: `hsw_presses`, its SG part with 3 new checks (the "0", the "1" and the point of a "1.0" alone selected, then
+"45" typed: 1.045), and `ph_presses` and `ph_measure`, on this commit's `brew-day.js`.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was
