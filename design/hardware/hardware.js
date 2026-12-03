@@ -180,7 +180,7 @@ function partsOf(kind, id) {
   const known = new Set();
   const parts = [{h: {kettle: "Kettle", sensor: "Probe", actor: "Switch"}[kind], rows: HW_OWN[kind].filter(([k]) => !(kind === "kettle" && isMt(id) && k === "sensor")).map(([k, n, l, u]) => ({f: k, n, l, u}))}];
   /* the mash tun's probes, next: which one AUTO reads, where it sits, and the one only shown */
-  if (kind === "kettle" && isMt(id)) parts.push({h: "Probes", intro: HW_PROBES_INTRO, rows: HW_PROBES.map(([k, n, l, tag]) => ({f: k, n, l: k === "info_sensor" ? `Optional. Shown small on Brew Day's drawing, at ${PLACE[placeOf(id) === "coil" ? "tun" : "coil"]}. AUTO, the rest timers and the safety stops never read it, so it can be missing or unplugged.` : l, u: "", tag, tc: k === "sensor" ? "ctl" : "info"}))});
+  if (kind === "kettle" && isMt(id)) parts.push({h: "Probes", intro: HW_PROBES_INTRO, swap: true, rows: HW_PROBES.map(([k, n, l, tag]) => ({f: k, n, l: k === "info_sensor" ? `Optional. Shown small on Brew Day's drawing, at ${PLACE[placeOf(id) === "coil" ? "tun" : "coil"]}. AUTO, the rest timers and the safety stops never read it, so it can be missing or unplugged.` : l, u: "", tag, tc: k === "sensor" ? "ctl" : "info"}))});
   /* a kettle's vessel, next: what the pot is, before its settings file and its control's settings */
   if (kind === "kettle") parts.push({h: "Vessel", intro: HW_VESSEL_INTRO, rows: vesselRows(kind, id).map(([k, n, l, u]) => ({f: k, n, l, u}))});
   (c ? c.parts : []).forEach(([h, rows]) => {
@@ -630,6 +630,20 @@ function rowHTML(kind, id, r) {
   const more = full ? `<button type="button" class="lnk" data-more="${esc(f)}" aria-expanded="${!!st.more[f]}" aria-controls="m-${s}">${st.more[f] ? "Less" : "More"}</button>` : "";
   return `<div class="${rowCls}" id="r-${s}" data-f="${esc(f)}"><div class="lb">${nm}${r.l ? `<p class="wh" id="w-${s}">${marked(r.l)}</p>` : `<span id="w-${s}" hidden></span>`}<p class="ky"><span>${marked(key)}</span>${r.raw ? '<span class="tg">Its plugin\'s words</span>' : ""}${more}</p>${full ? `<p class="full" id="m-${s}"${st.more[f] ? "" : " hidden"}>${esc(full)}</p>` : ""}</div><div class="ct">${ctlHTML(kind, id, f)}<div class="${cls}" id="s-${s}">${html}</div>${(([xc, xt]) => `<p class="${xc}" id="x-${s}" aria-live="polite"${xt ? "" : " hidden"}>${esc(xt)}</p>`)(extraLine(kind, id, f))}</div></div>`;
 }
+/* SWAP: the two probes change places in one press, and where the control probe sits with them. They are changes on
+   this page like any other, each row saying "Changed · was …" with its Undo, and SWAP again puts them back. It changes
+   the control probe, so the note before SAVE says it switches AUTO off. It needs both probes chosen and found */
+function swapHTML(id) {
+  const c = val("kettle", id, "sensor"), i = val("kettle", id, "info_sensor"), both = !blankish(c) && !blankish(i) && find("sensor", c) && find("sensor", i) && !same(c, i);
+  const why = lost() ? "No connection." : both ? "" : HW_SWAP.none;
+  return `<div class="row" id="r-swap"><div class="lb"><p class="nm" id="n-swap">${esc(HW_SWAP.n)}</p><p class="wh" id="w-swap">${esc(HW_SWAP.l)}</p></div><div class="ct"><button type="button" class="cmd" data-swap aria-describedby="w-swap"${why ? ' aria-disabled="true"' : ""}>Swap<small>${why ? "not now" : `${esc(find("sensor", i).name)} controls`}</small></button><p class="fx" id="x-swap"${why ? "" : " hidden"}>${esc(why)}</p></div></div>`;
+}
+function swapProbes() {
+  const [, id] = split(st.open), c = val("kettle", id, "sensor"), i = val("kettle", id, "info_sensor"), at = val("kettle", id, "probe_at") === "tun_outlet" ? "herms_outlet" : "tun_outlet";
+  setDraft("sensor", i); setDraft("info_sensor", c); setDraft("probe_at", at);
+  const b = $("[data-swap]"); if (b) b.focus();
+  toast(`Swapped: ${find("sensor", i).name} controls, at ${PLACE[at === "tun_outlet" ? "tun" : "coil"]}. SAVE keeps it.`);
+}
 function delHTML(kind, id) {
   const k = ik(kind, id), x = find(kind, id), u = x.fresh ? [] : usesOf(kind, id), w = kindWord(kind);
   const running = kind === "kettle" ? (x.auto ? [x] : []) : u.filter(r => r.auto);
@@ -667,7 +681,7 @@ function previewHTML(x) {
 function sheetHTML(kind, id) {
   const x = find(kind, id), k = ik(kind, id), part = partOf(k);
   const word = kind === "kettle" ? "Kettle" : kind === "sensor" ? "Probe" : (() => { const u = usesOf("actor", id).find(r => r.role); return u ? ROLE[u.role] : "Switch"; })();
-  const ps = partsOf(kind, id).map((p, j) => `<div class="part" role="group" aria-labelledby="p-${j}"${p.intro ? ` aria-describedby="pi-${j}"` : ""}><h3 id="p-${j}">${esc(p.h)}${j === 0 && x.type && !x.fresh ? `<span class="pl">${esc(kind === "kettle" ? "" : x.type)}</span>` : ""}</h3>${p.intro ? `<p class="pi" id="pi-${j}">${esc(p.intro)}</p>` : ""}${p.rows.map(r => rowHTML(kind, id, r)).join("")}</div>`);
+  const ps = partsOf(kind, id).map((p, j) => `<div class="part" role="group" aria-labelledby="p-${j}"${p.intro ? ` aria-describedby="pi-${j}"` : ""}><h3 id="p-${j}">${esc(p.h)}${j === 0 && x.type && !x.fresh ? `<span class="pl">${esc(kind === "kettle" ? "" : x.type)}</span>` : ""}</h3>${p.intro ? `<p class="pi" id="pi-${j}">${esc(p.intro)}</p>` : ""}${p.rows.map(r => rowHTML(kind, id, r)).join("")}${p.swap ? swapHTML(id) : ""}</div>`);
   /* a kettle: its own rows and its vessel, then its settings file, then its control's settings */
   const parts = kind === "kettle" ? `${ps.slice(0, 2).join("")}${fileHTML(id)}${ps.slice(2).join("")}` : ps.join("");
   return `<section class="sheet" id="sheet" data-item="${esc(k)}" aria-labelledby="sh-h"><header class="shd"><button type="button" class="back" data-home>‹ All hardware</button>${part ? `<button type="button" class="mini" data-home aria-label="Back to the brewhouse drawing"><span>‹ Brewhouse</span></button>` : ""}<div class="who"><p class="k">${word}${(() => { const w = !x.fresh && wiring(kind, id); return w ? ` · ${esc(w)}` : ""; })()}</p><h2 id="sh-h">${esc(nameOf(kind, id))}</h2><p class="role">${roleLine(kind, id)}</p></div><div class="live">${liveHTML(kind, id)}</div></header>${parts}<div class="part gone" role="group" aria-labelledby="p-del"><h3 id="p-del">Delete</h3>${delHTML(kind, id)}</div></section>`;
@@ -954,6 +968,7 @@ document.addEventListener("click", e => {
     else if ("sw" in d || t.id === "alloff") toast(PAUSED);
     else if ("undoall" in d) toast(st.saving ? "Saving: UNDO is back once CraftBeerPi answers." : "Nothing to undo.");
     else if ("del" in d) toast("Not now: the line under it says why.");
+    else if ("swap" in d) toast($("#x-swap").textContent);
     else if ("fileSave" in d || "fileLoad" in d) toast($("#kettle-file-help").textContent);
     else if ("fileConfirm" in d || "fileFill" in d || "fileUnfill" in d) toast("LOOK AGAIN first: the kettle has changed since this preview.");
     else if ("fileRow" in d) toast(lost() ? "No connection: the file is made from what CraftBeerPi has." : "Save or undo the changes on this kettle first: the file holds the kettle as it was last saved.");
@@ -973,6 +988,7 @@ document.addEventListener("click", e => {
   if (t.id === "alloff") return allOff();
   if (d.set !== undefined && d.f) return setDraft(d.f, d.set);
   if (d.undo) return undo(d.undo);
+  if ("swap" in d) return swapProbes();
   if ("undoall" in d) return undoAll();
   if ("save" in d) return save();
   /* TRY AGAIN sends what was sent before: the question about empty settings was answered then */

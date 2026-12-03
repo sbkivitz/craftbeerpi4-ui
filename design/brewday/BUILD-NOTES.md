@@ -8099,7 +8099,7 @@ and adds clutter", then a single arrow beside PV. He then dropped the sign altog
 on the screen. The mockup's rate code, its styles and its moments are gone; the faceplates are as before. Nothing to
 build.
 
-## The mash tun's probes, a control probe and an info-only one: drawn for the brewer's review (2 Dec), behind `?probes=`
+## The mash tun's probes, a control probe and an info-only one: ready to build (3 Dec); in the mockup behind `?probes=`
 
 The rig's mash tun probe sits at the HERMS outlet, where the wort comes back to the tun: the hottest wort the mash
 receives, but not the mash. On a brew day a hand thermometer read the mash at 150 °F while that probe read 152.0 and the
@@ -8119,7 +8119,9 @@ and the probe where the wort comes back from the coil is called HERMS OUT ("HERM
 - **Either probe alone** is today's mash tun: one control probe, no info-only reading, Brew Day as it is now. A control
   probe that fails is handled as today; CraftBeerPi never switches to the info-only probe on its own, since that would
   change how it heats.
-- Which probe controls is the brewer's choice on the Hardware page, at either place:
+- Which probe controls is the brewer's choice on the Hardware page, at either place. He keeps it a setting there: his
+  rig stays with the HERMS outlet as the control probe until the tun's outlet probe is fitted, and `herms_outlet` is
+  the default.
   - control at the **HERMS outlet**, as today (`?probes=two-coil`): AUTO, its tuning and the rest timers are exactly as
     now; the timer still starts about 2 °F early; the tun's outlet shows the mash on the drawing.
   - control at the **tun's outlet** (`?probes=two`, or `?probes=tun` alone): PV and the rest timers are the mash; but
@@ -8130,28 +8132,46 @@ and the probe where the wort comes back from the coil is called HERMS OUT ("HERM
 1. **The Mash Tun's faceplate**: PV is the control probe, at either place, and its graph keeps PV alone. `#mt2-rest`
    shows the difference: control at the HERMS outlet, PV 149.1 and the rest's timer started at 14:16:19; at the tun's
    outlet, PV 147.1, "1.9 °F below target", the step still HEATING.
-2. **The info-only probe on the drawing**, where it sits, under the Mash Tun's faceplate, in screen pixels as the
-   drawing's own words shrink (`renderInfo`, rig.js `infoProbeSVG`; `rigGeom`'s `cpX` and `cpY`):
-   - at the **HERMS outlet**, where the wort leaves the HERMS coil: a steel dot on the coil's line 6 px short of the
-     tun's wall, HERMS OUT and the reading under it, ending where the dot does, narrowed to fit between the coil's riser
-     and the wall. HERMS OUT is 4.48 times its size; on the narrowest drawings (windows under about 900 px) it would be
-     under 13 px there, so it goes just above the pipe instead, right-aligned at the dot, clear of the moving arrows;
-   - at the **tun's outlet**: a dot on the outlet's pipe before the pump, TUN OUT and the reading in one line to its
-     right, capitals 8 units under the tun's feet; where one line doesn't fit before the boil kettle's riser, two: TUN
-     OUT over the reading (and NO FLOW beside it), clear of the wort pump's name, narrowed to fit, never under 12 px.
-   - The reading is Process Red, a measured temperature, digits 22 to 30 px with a smaller raised °F, while liquid flows
-     past it (the HERMS outlet: the drawing's own `coilFlow`, the sparge water through the coil included; the tun's
-     outlet: the wort pump drawing from the tun, recirculating or running off). With nothing flowing it is a note at the
-     words' size in Dim Steel with NO FLOW, as it reads liquid standing in the pipe. No connection: its size in Dim
-     Steel. No reading: "– –". The drawing's words for screen readers end "The info-only probe at the HERMS coil's
-     outlet reads 149.1 °F." (or "… but nothing is flowing past it, so that's the liquid standing in the pipe.", "…, its
-     last reading.", "… gives no reading.").
+2. **The info-only probe on the drawing: an instrument tag** (the brewer chose it over a red reading beside the pipe,
+   3 Dec), where it sits, in screen pixels as the drawing's own words shrink (`renderInfo`, rig.js `infoProbeSVG`;
+   `rigGeom`'s `cpX` and `cpY`). A steel dot on the pipe, and a 1 px Dim Steel line from it to the tag: a small box of
+   the PID window's black (`--face`) with a 1 px `--edge` border and 3 px corners; inside, 5 px from its edges and 4 px
+   between lines, the name in Dim Steel capitals (Barlow Condensed 600, .06em, 12 or 13 px) over the reading in Panel
+   White (`--text`, 700), 15 to 22 px by the drawing's height, with °F in Soft Steel at 0.42 of that (never under
+   10 px), raised as on the faceplate. Not Process Red: red is the control probe's, the big PV on the faceplate. The box
+   is as wide as "000.0 °F" needs (or the name, if wider), so it keeps its width as the reading changes.
+   - at the **HERMS outlet**, where the wort leaves the HERMS coil: the dot on the coil's line 5 px short of the tun's
+     wall; the tag hangs 10 px under it, its right edge at the dot's, between the coil's riser and the wall. Where that
+     is too narrow for HERMS OUT whole (windows under about 900 px), the name splits over two lines: HERMS, OUT.
+   - at the **tun's outlet**: the dot halfway down the outlet's pipe, between the tun's bottom and the line to the
+     pump, so the line to the tag can't pass for that pipe (the dot smaller where the pipe is short, never under 3 px);
+     the tag 12 px to its right, its top 5 px under the tun's feet, and where it reaches down beside the wort pump's
+     name, 8 px right of that name. Where there isn't the height for the name over the reading (the short drawings:
+     1180×820, and 1366×768 or 1600×900 with NO FLOW), one line: TUN OUT, the reading, NO FLOW, its top 2 px under the
+     feet, clear of the valve's CLOSED below.
+   - Fitting, in order: the name over the reading; then the split name (HERMS outlet) or one line (tun's outlet); the
+     reading shrinks first, to 15 px; the words never under 12 px.
+   - The reading is live while liquid flows past the probe (the HERMS outlet: the drawing's own `coilFlow`, the sparge
+     water through the coil included; the tun's outlet: the wort pump drawing from the tun, recirculating or running
+     off). With nothing flowing the reading turns Dim Steel and NO FLOW goes under it in the box (after it on one
+     line), as it reads liquid standing in the pipe. No connection: the last reading in Dim Steel. No reading: "– –" in
+     Dim Steel. The drawing's words for screen readers end "The info-only probe at the HERMS outlet reads 149.1 °F."
+     (or "… but nothing is flowing past it, so that's the liquid standing in the pipe.", "…, its last reading.", "…
+     gives no reading.").
 3. **A phone**, which has no drawing: one quiet line under the Mash Tun's window, "HERMS out 149.1 °F" or "Tun out
    147.1 °F", "… · no flow", "… – –"; Soft Steel while it flows, Dim Steel otherwise.
 4. **MashIn's coil water line** stays while the control probe is at the HERMS outlet, as today, and goes with it at the
    tun's outlet, where PV is the water in the tun.
 5. **COMPARE PROBES** compares the control probe, by its name, with its offset as set (none for the tun's outlet in the
-   demo, where the HERMS outlet probe had +4.0 °F).
+   demo, where the HERMS outlet probe had +4.0 °F). **The info-only probe is a fourth row** (the brewer's choice): it
+   hangs in the same room, so it should read like the others, and a wrong probe is easiest to catch there. The row goes
+   by where it sits, "HERMS outlet" or "Tun's outlet", with its probe's name and "info only" under it ("HERMS Outlet ·
+   info only"), and its own reading without its offset, in Panel White, not Process Red, as on the drawing's tag (`.cpl
+   li.info`). It's judged like any row: "no reading", "looks off", warmer or cooler. The sentence under the rows counts
+   it: "All 4 agree, 1.1 °F apart at most.", "The other 3 agree", "… above the other three". DONE puts it in LOG by its
+   short name: "Probes compared: HLT 61.3, mash tun 61.5, boil kettle 60.4, HERMS out 61.5 °F". With no info-only probe
+   there is no fourth row. **The pre-brew check leaves it out** (`pbItems` unchanged): a missing or wrong info-only
+   probe changes nothing CraftBeerPi does, so it never holds START.
 6. **The Hardware page** (`?probes=`), where which is which is said every time a mash tun probe appears:
    - **The Mash Tun's settings**: a "Probes" group after its Kettle group (which loses its Probe row), introduced
      "AUTO reads only the control probe. Nothing reads the info-only probe: it's shown on Brew Day. Saving where the
@@ -8170,6 +8190,16 @@ and the probe where the wort comes back from the coil is called HERMS OUT ("HERM
      nothing reads it".
    - Saving where the control probe sits, or the info-only probe, leaves AUTO running (no "switches its AUTO off" note);
      changing the control probe switches it off, as CraftBeerPi does today for any kettle setting.
+   - **SWAP** (the brewer's choice), the Probes group's last row, "Swap the probes": "The info-only probe becomes the
+     control probe and the control probe info-only, and where the control probe sits changes with them. Nothing is kept
+     until SAVE; saving switches the Mash Tun's AUTO off, as any change of control probe does." (hardware-catalog.js
+     `HW_SWAP`). Its button, SWAP, names the probe that would take control ("HERMS Outlet controls"). One press sets the
+     three settings as changes on the page (`swapProbes`: `sensor`, `info_sensor`, `probe_at`), each row saying
+     "Changed · was …" with its UNDO; focus stays on SWAP, which now offers to swap back, and a message says "Swapped:
+     HERMS Outlet controls, at the HERMS outlet. SAVE keeps it." Since the control probe changes, the note before SAVE
+     says AUTO goes off. It's one press instead of two menus and the place, and the two can't be the same probe on the
+     way. With no info-only probe (or no connection) it's greyed, "not now", with "Choose an info-only probe first."
+     under it, and a press says that again.
 
 What each needs:
 - **Core**: two optional kettle fields, kept with the kettle as the vessel's figures are: `probe_at`
@@ -8177,13 +8207,15 @@ What each needs:
   leaves AUTO as it is. **No control plugin changes**: PID_HERMS, the steps and the safety stops keep reading the
   kettle's own sensor. A kettle without them, or a rig with one probe, behaves exactly as now. The simulators need a
   second simulated probe only to show the info-only reading.
-- **React UI**: the drawing's group and its layout, the phone's line, the coil water line and COMPARE PROBES following
-  `probe_at`, and the Hardware page's Probes group, tags, list lines, nameplates and drawing parts.
+- **React UI**: the drawing's tag and its layout, the phone's line, the coil water line and COMPARE PROBES following
+  `probe_at`, COMPARE PROBES' fourth row, and the Hardware page's Probes group with SWAP, tags, list lines, nameplates
+  and drawing parts. The pre-brew check: nothing.
 - **Dashboard file**: nothing.
 
-Open for the brewer: whether to make the tun's outlet the control probe (with retuning first); whether the pre-brew
-check and COMPARE PROBES should include the info-only probe; whether a SWAP button would help when he changes which
-probe controls (today it takes two menus and the place).
+Decided by the brewer (3 Dec): which probe controls stays a Hardware setting, the HERMS outlet by default (retune
+PID_HERMS before choosing the tun's outlet); the info-only probe in COMPARE PROBES, not in the pre-brew check; a SWAP
+button; and the reading on the drawing as an instrument tag rather than a red reading beside the pipe. Brett agreed no
+control setting reads the second probe: the no-overshoot work's HLT cap reads only the kettle's sensor and HLT_Sensor.
 
 **Impeccable's process** (cwd the design worktree): `context`; `shape`, whose three questions Brett answered (the
 reading on the drawing, grey with NO FLOW, no graph line); `distill` (the faceplate and graph unchanged, the second
@@ -8191,16 +8223,21 @@ reading in one place); `detect` (two new findings, both in the mockup's scene st
 reviewers (27/40; snapshot `.impeccable/critique/2026-12-02T22-51-21Z__proposal-brew-day-html.md`); `polish` (the
 reading moved from beside the HLT to the pipe into the mash tun, NO FLOW a Dim Steel note, the lost connection legible,
 the phone's line greyed, COMPARE PROBES named); then, after the brewer's two requirements, the control/info-only rework
-above, checked again on the render at seven widths.
+above, checked again on the render at seven widths. For the tag, COMPARE PROBES' row and SWAP: the craft floor read
+before editing, the render looked at in every state at nine sizes (the tun's dot moved off the pump's line so the tag's
+line can't pass for a pipe; the info-only reading white in COMPARE PROBES too), `detect` (32 findings, as before), and
+before-and-after close-ups the brewer approved.
 
 Moments: Brew Day `?probes=two`, `two-coil`, `tun`, `one` with `#mt2-rest`, `#mash`, `#card-asked`, `#sparge-run`,
-`#hop`, `#offline`, `#mt2-none` (info-only probe gives no reading), `#mt2-pvnone` (control probe gives none), `#probes`;
-Hardware `?probes=two#open`, `#twoprobes`, and the same for `two-coil`, `tun`, `one`. Checked: `probes_presses` 147
-(each arrangement and either probe alone, every state and phone line, placement clear of pipes, walls, pumps, valves,
-arrows and words at nine sizes from 720 to 1920 px wide, HERMS OUT above the pipe under 900, COMPARE PROBES, no flag
-as today; the Hardware page's tags,
-list, nameplates, drawing, menu, the same-probe guard, and AUTO left on for the quiet fields), `hw_click`, and every
-other suite.
+`#hop`, `#offline`, `#mt2-none` (info-only probe gives no reading), `#mt2-pvnone` (control probe gives none), `#probes`,
+`#probes-none` (the mash tun's control probe silent, the info-only probe still reading), `#probes-apart`; Hardware
+`?probes=two#open`, `#twoprobes` (SWAP), and the same for `two-coil`, `tun`, `one` (SWAP greyed). Checked:
+`probes_presses` 191 (each arrangement and either probe alone, every state and phone line; the tag in its room, clear
+of pipes, walls, pumps, valves, arrows and words, every word inside its box, its line meeting the box, words at least
+12 px and the reading 15, HERMS OUT whole from 1024 px, at nine sizes from 720 to 1920 px wide; COMPARE PROBES' fourth
+row, its colour, its sentences and LOG, the pre-brew check unchanged; no flag as today; the Hardware page's tags, list,
+nameplates, drawing, menu, the same-probe guard, AUTO left on for the quiet fields, and SWAP, back again and greyed),
+`hw_click` 85, and every other suite.
 
 ## Open questions about the drawing
 

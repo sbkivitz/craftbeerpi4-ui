@@ -142,15 +142,16 @@ ${rigLine("ln-drain", "mist", [`M${x(137)} 230 V254`], [[k + 137, 246, 90]])}
 <text class="tag ss-st" id="ss-st" x="${x(122)}" y="${yT}" text-anchor="end"></text>
 </g>`;
 }
-/* the mash tun's info-only probe (brew-day.js, ?probes=): a dot where it sits, with its name, its reading and, while
-   nothing flows past it, NO FLOW. at "coil": the HERMS outlet, a dot on the coil's line where it runs into the
-   mash tun, just short of the tun's wall (cpX), the words under it, left of the wall; at "tun": the tun's outlet, a dot
-   on the outlet's pipe before the pump (cpY), the words in a line to its right, under the tun. brew-day.js sizes and
-   places them (renderInfo) in screen pixels, as the drawing is drawn at any size; the Hardware page draws its own
-   parts in the same places (hardware.js) */
+/* the mash tun's info-only probe (brew-day.js, ?probes=): a dot where it sits, joined by a short line to its tag, a
+   small black box with its name over its reading (and, while nothing flows past it, NO FLOW), as a plant drawing labels
+   an instrument. at "coil": the HERMS outlet, a dot on the coil's line where it runs into the mash tun, just short of
+   the tun's wall (cpX), the tag hanging under it, left of the wall; at "tun": the tun's outlet, a dot on the outlet's
+   pipe before the pump (cpY), the tag to its right, under the tun. brew-day.js sizes and places them (renderInfo) in
+   screen pixels, as the drawing is drawn at any size; the Hardware page draws its own parts in the same places
+   (hardware.js) */
 function infoProbeSVG(g, at) {
-  const c = at === "coil", x = c ? g.cpX : g.mtValve, y = c ? g.yTop : g.cpY, a = c ? ' text-anchor="end"' : "";
-  return `<g class="infop" id="infop" data-at="${at}"><circle class="ip-dot" cx="${r1(x)}" cy="${y}" r="5"/><text class="ip-t" id="ip-t"${a}>${c ? "HERMS OUT" : "TUN OUT"}</text><text class="ip-v" id="ip-v"${a}></text><text class="ip-s" id="ip-s"${a}></text></g>`;
+  const c = at === "coil", x = c ? g.cpX : g.mtValve, y = c ? g.yTop : g.cpY;
+  return `<g class="infop" id="infop" data-at="${at}"><path class="ip-lead" id="ip-lead"/><rect class="ip-box" id="ip-box"/><circle class="ip-dot" cx="${r1(x)}" cy="${y}" r="5"/><text class="ip-t" id="ip-t">${c ? "HERMS OUT" : "TUN OUT"}</text><text class="ip-t" id="ip-t2"></text><text class="ip-v" id="ip-v"></text><text class="ip-s" id="ip-s"></text></g>`;
 }
 /* info: where the mash tun's info-only probe sits, "coil" or "tun" (infoProbeSVG), or "" for none; layout B only */
 function rigSVG(style, W, rs = 1, wpo = "today", ss = "", lv = "", info = "") {

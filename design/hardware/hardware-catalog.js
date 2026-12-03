@@ -54,6 +54,8 @@ const HW_PROBES = [
   ["info_sensor", "Info-only probe", "", "Nothing reads this"]
 ];
 const HW_PLACES = [["herms_outlet", "HERMS outlet"], ["tun_outlet", "Tun's outlet"]];
+/* SWAP, the Probes group's last row: its name, what it does, and why it can't yet (hardware.js swapHTML) */
+const HW_SWAP = {n: "Swap the probes", l: "The info-only probe becomes the control probe and the control probe info-only, and where the control probe sits changes with them. Nothing is kept until SAVE; saving switches the Mash Tun's AUTO off, as any change of control probe does.", none: "Choose an info-only probe first."};
 /* the materials, as CraftBeerPi keeps them and as this page says them; "Not set" first, for empty */
 const HW_MATERIALS = [["stainless_steel", "Stainless steel"], ["aluminium", "Aluminum"], ["other", "Other"]];
 
