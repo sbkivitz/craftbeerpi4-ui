@@ -3,8 +3,8 @@
 /* A snapshot of the simulator's settings (CBPI_CONFIG) from http://127.0.0.1:8000/config/ (cbpi4 4.7.7.post36), with
    AddMashOutStep and BREWDAY_ALARM_SOUND as port 8012 serves them at cbpi4 4.7.7.post37, the phone alerts' twelve
    settings and the plugin's hidden version as it serves them at cbpi4 4.7.7.post47 with cbpi4-PushOver 0.0.10.post2,
-   and BREWDAY_LEVELS as cbpi4 4.7.7.post93 adds it (each of these marked new: true), and the simulator's kettles,
-   switches, probes and step types (CBPI_THINGS).
+   BREWDAY_LEVELS as cbpi4 4.7.7.post93 adds it, and WATER_LEVEL_WARNINGS as cbpi4 4.7.7.post96 adds it (each of these
+   marked new: true), and the simulator's kettles, switches, probes and step types (CBPI_THINGS).
    Generated; do not edit by hand. */
 export const CFG = {
 "ACTOR_INTERLOCK_GROUPS": {
@@ -459,6 +459,23 @@ export const CFG = {
 "s": "craftbeerpi",
 "t": "select",
 "v": "F"
+},
+"WATER_LEVEL_WARNINGS": {
+"d": "Warn about liquid levels: HLT water that leaves the HLT under its least water or is less than the mash water, a recipe that needs more than a vessel holds, and MIN in the brew-day screen's drawing. No says none of them and draws no MIN; nothing is refused either way. (default: Yes)",
+"new": true,
+"o": [
+{
+"label": "Yes",
+"value": "Yes"
+},
+{
+"label": "No",
+"value": "No"
+}
+],
+"s": "craftbeerpi",
+"t": "select",
+"v": "Yes"
 },
 "brewfather_api_key": {
 "d": "Brewfather API Key",
