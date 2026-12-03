@@ -45,7 +45,7 @@ const write = (name, text) => { writeFileSync(join(OUT, name), text); console.lo
 /* ---------- catalog.js ---------- */
 {
   let js = read("hardware-catalog.js");
-  const NAMES = ["HW_OWN", "HW_VESSEL_INTRO", "HW_VESSEL", "HW_MATERIALS", "HW_TYPES", "HW_EMPTY", "HW_SYN"];
+  const NAMES = ["HW_OWN", "HW_VESSEL_INTRO", "HW_VESSEL", "HW_PROBES_INTRO", "HW_PROBES", "HW_PLACES", "HW_SWAP", "HW_MATERIALS", "HW_TYPES", "HW_EMPTY", "HW_SYN"];
   js = js.replace(/^"use strict";\n/, "");
   for (const n of NAMES) {
     const re = new RegExp(`^const ${n} = `, "m");

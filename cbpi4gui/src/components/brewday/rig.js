@@ -30,7 +30,7 @@ function rigGeom(W) {
     hltRiser: a - 160, coilRiser: a + 160, coilTopRiser: a + 186, tee: m - 120, xferRiser: k - 165,
     hltRet: a - 70, mtRet: m - 75, bkRet: k - 95,
     vCoil: (a + 160 + m - 120) / 2, vBk: (m - 120 + k - 165) / 2, vRet: a - 115, vSp: a + 60,
-    bkPump: k - 10, bkOut: k + 34};
+    bkPump: k - 10, bkOut: k + 34, cpX: m - 124, cpY: 340};
 }
 function zigzag(y) {
   let d = `M-84 ${y} H-70 l7 -9`;
@@ -143,7 +143,19 @@ ${rigLine("ln-drain", "mist", [`M${x(137)} 230 V254`], [[k + 137, 246, 90]])}
 <text class="tag ss-st" id="ss-st" x="${x(122)}" y="${yT}" text-anchor="end"></text>
 </g>`;
 }
-function rigSVG(style, W, rs = 1, wpo = "today", ss = "", lv = "") {
+/* the mash tun's info-only probe (brew-day.js, ?probes=): a dot where it sits, joined by a short line to its tag, a
+   small black box with its name over its reading (and, while nothing flows past it, NO FLOW), as a plant drawing labels
+   an instrument. at "coil": the HERMS outlet, a dot on the coil's line where it runs into the mash tun, just short of
+   the tun's wall (cpX), the tag hanging under it, left of the wall; at "tun": the tun's outlet, a dot on the outlet's
+   pipe before the pump (cpY), the tag to its right, under the tun. brew-day.js sizes and places them (renderInfo) in
+   screen pixels, as the drawing is drawn at any size; the Hardware page draws its own parts in the same places
+   (hardware.js) */
+function infoProbeSVG(g, at) {
+  const c = at === "coil", x = c ? g.cpX : g.mtValve, y = c ? g.yTop : g.cpY;
+  return `<g class="infop" id="infop" data-at="${at}"><path class="ip-lead" id="ip-lead"/><rect class="ip-box" id="ip-box"/><circle class="ip-dot" cx="${r1(x)}" cy="${y}" r="5"/><text class="ip-t" id="ip-t">${c ? "HERMS OUT" : "TUN OUT"}</text><text class="ip-t" id="ip-t2"></text><text class="ip-v" id="ip-v"></text><text class="ip-s" id="ip-s"></text></g>`;
+}
+/* info: where the mash tun's info-only probe sits, "coil" or "tun" (infoProbeSVG), or "" for none; layout B only */
+function rigSVG(style, W, rs = 1, wpo = "today", ss = "", lv = "", info = "") {
   const S = RIG_ST[style], g = rigGeom(W), A = style === "kettle";
   const {a, m, k, yTop, ySp, yPump, yLow} = g, n = r1;
   const hRet = S.lidY(g.hltRet - a) + 1, mRet = S.lidY(g.mtRet - m) + 1, bRet = S.lidY(g.bkRet - k) + 1;
@@ -231,8 +243,9 @@ ${rigValve("coil", g.vCoil, yPump, "wrt", g.vCoil, yPump + 36, "middle")}
 ${rigValve("bk", g.vBk, yLow, "wrt", g.vBk + 22, yLow - 13, "")}
 ${fits}
 ${rigPump("hlt", hp, yPump, "liq", "HLT PUMP", rs)}${rigPump("wort", wp, yPump, "wrt", "WORT PUMP", rs)}${bkPumpSVG}
+${info && !A ? infoProbeSVG(g, info) : ""}
 <text class="tag vnote" x="${n(nx)}" y="${yPump + 68}">VALVES ARE SET BY HAND<tspan id="vnote-2" x="${n(nx)}" dy="${n(22 * rs)}"></tspan></text>
 </svg>`;
 }
 
-export { rigSVG, RIG_H, rigGeom, r1 };
+export { rigSVG, RIG_H, RIG_ST, rigGeom, r1 };

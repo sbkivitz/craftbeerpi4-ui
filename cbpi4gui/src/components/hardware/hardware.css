@@ -228,6 +228,20 @@ mark{padding:0 1px;border-radius:2px;background:var(--mark);color:var(--mark-ink
 .rig-line .pump.hot .p-ring,.rig-line .pump.sel .p-ring{stroke:var(--active-edge);stroke-width:5}
 .probe.hot path,.probe.sel path,.probe.hot circle,.probe.sel circle{stroke:var(--active-edge)}
 .probe.hot circle,.probe.sel circle{fill:var(--active)}
+.rtag{display:inline-block;margin-left:10px;padding:5px 8px;border-radius:4px;font:700 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;vertical-align:3px}
+.rtag.ctl{background:var(--face);box-shadow:var(--sunk);color:var(--pv)}
+.rtag.info{border:1px dashed var(--edge);color:var(--text-3)}
+.hp.ctl .k,.np button.ctl .k{color:var(--text);font-weight:700}
+.hp.info{border-style:dashed;background:transparent}
+.hp.info .t{font-weight:500;color:var(--text-2)}
+.hp .sub small.rl{color:var(--text-2)}
+.hp.info .sub small.rl{color:var(--text-3)}
+.np button.info{background:transparent;box-shadow:none;border:1px dashed var(--edge)}
+.np button.info .t{font-weight:500;color:var(--text-2)}
+.probe.info circle{stroke-dasharray:4 3}
+.probe .ptag{font:700 24px var(--cond);letter-spacing:.08em;fill:var(--text)}
+.probe.info .ptag{fill:var(--text-3)}
+.seg.wide{grid-auto-columns:minmax(150px,auto)}
 .sheet{padding:14px 18px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .shd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;padding-bottom:12px}
 .mini{position:relative;width:200px;height:84px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}

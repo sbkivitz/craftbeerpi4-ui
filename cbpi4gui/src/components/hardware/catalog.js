@@ -43,6 +43,20 @@ export const HW_VESSEL = [
   ["condenser", "Steam condenser on the lid", "Shows it in Brew Day's drawing, and reminds you to turn its mister off after the boil. Its mister is shown set by hand unless steps_boil_actor names the actor that switches it.", ""],
   ["condenser_name", "Its name", "As Brew Day's drawing and its reminders say it. Left empty: steam condenser.", ""]
 ];
+/* the mash tun's probes (design/brewday, ?probes=, drawn for review): its control probe, the kettle's own probe, which
+   AUTO, the recipe's rest timers and the safety stops read; where it sits; and an optional info-only probe, at the other
+   place, shown on Brew Day and read by nothing. Where it sits and the info-only probe are kept with the kettle
+   (CraftBeerPi's kettle fields probe_at and info_sensor), so saving them leaves AUTO running, as the vessel's figures
+   do. The fourth column is the row's tag, said beside its name */
+export const HW_PROBES_INTRO = "AUTO reads only the control probe. Nothing reads the info-only probe: it's shown on Brew Day. Saving where the control probe sits, or the info-only probe, leaves AUTO running.";
+export const HW_PROBES = [
+  ["sensor", "Control probe", "AUTO heats to its reading, the recipe's rest timers start on it and the safety stops watch it. It's the mash tun's big red number on Brew Day.", "AUTO reads this"],
+  ["probe_at", "Control probe sits at", "Where it reads the wort. The HERMS outlet reads the hot wort coming back from the HERMS coil; the tun's outlet, the mash leaving through the bottom valve.", ""],
+  ["info_sensor", "Info-only probe", "", "Nothing reads this"]
+];
+export const HW_PLACES = [["herms_outlet", "HERMS outlet"], ["tun_outlet", "Tun's outlet"]];
+/* SWAP, the Probes group's last row: its name, what it does, and why it can't yet (hardware.js swapHTML) */
+export const HW_SWAP = {n: "Swap the probes", l: "The info-only probe becomes the control probe and the control probe info-only, and where the control probe sits changes with them. Nothing is kept until SAVE; saving switches the Mash Tun's AUTO off, as any change of control probe does.", none: "Choose an info-only probe first."};
 /* the materials, as CraftBeerPi keeps them and as this page says them; "Not set" first, for empty */
 export const HW_MATERIALS = [["stainless_steel", "Stainless steel"], ["aluminium", "Aluminum"], ["other", "Other"]];
 

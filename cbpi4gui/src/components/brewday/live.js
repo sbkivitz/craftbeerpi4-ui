@@ -343,6 +343,13 @@ export function model(snap) {
   const mister = misterId ? (snap.actors || []).find((a) => a && a.id === misterId) : null;
   const SS = fitted ? (mister ? "switched" : "hand") : "";
   const SS_NAME = (fitted && String(K.bk.condenser_name ?? "").trim()) || "steam condenser";
+  // the mash tun's probes (design/brewday BUILD-NOTES, "The mash tun's probes"), from its kettle fields: where its own
+  // probe, the control probe AUTO reads, sits (probe_at: "tun_outlet", else the HERMS outlet, as a kettle without it), and
+  // an info-only probe (info_sensor), at the other place, shown and read by nothing; none when blank or the control
+  // probe itself
+  const MT_AT = !!K.mt && String(K.mt.probe_at ?? "").trim().toLowerCase() === "tun_outlet" ? "tun" : "coil";
+  const infoId = K.mt && typeof K.mt.info_sensor === "string" ? K.mt.info_sensor.trim() : "";
+  const INFO_ID = infoId && infoId !== K.mt.sensor ? infoId : "";
   return {
     K, A, VNAME, ACT, VACT, U, C,
     HERMS: isHerms(K.mt, herms),
@@ -356,6 +363,7 @@ export function model(snap) {
     BKHAND: BKNEW && declares(snap.logic, K.bk.type, "heat_by_hand_at_boil_power"),
     BOIL_TH: boilThreshold(K.bk, C, BKNEW),
     SS, SS_NAME, MISTER: SS === "switched" ? mister.id : null,
+    MT_AT, INFO_AT: INFO_ID ? (MT_AT === "coil" ? "tun" : "coil") : "", INFO_ID,
     // the liquid in each vessel on Brew Day (design/brewday LEVELS.md): CraftBeerPi's BREWDAY_LEVELS, shown unless it is
     // No (Yes is its default, and a CraftBeerPi without the setting shows them too), none until the settings are in. No
     // vessel has a level sensor yet

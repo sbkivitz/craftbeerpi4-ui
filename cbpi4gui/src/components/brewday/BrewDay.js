@@ -82,6 +82,9 @@ const BrewDay = () => {
       // vessels, as the mockup's do
       levels: qs.get("levels"),
       lsens: qs.get("lsens"),
+      // with ?demo=, ?probes=two, two-coil, tun or one gives the mash tun's probes as the mockup's flag does: its control
+      // probe at the tun's outlet or the HERMS outlet, and an info-only probe at the other place
+      probes: qs.get("probes"),
       navigate: (path, options) => go.current(path, options),
       removeAlert: (id) => remove(id),
     });

@@ -53,7 +53,21 @@ const BIG_MISSED = [["1.50 oz Citra", 5], ["1.00 oz Amarillo", 0]];
 const WFY = "WAITING FOR YOU";
 const VNAME = {hlt: "Hot liquor tank", mt: "Mash tun", bk: "Boil kettle"};
 const KNAME = {hlt: "HLT", mt: "Mash Tun", bk: "Boil Kettle"}; // the kettles' names in CraftBeerPi, which its own messages use
-const PROBE = {hlt: "HLT Temp", mt: "Mash Temp", bk: "Boil Temp"}; // the probes' names in CraftBeerPi, as the Hardware page shows them
+/* the mash tun's probes (?probes=, the mockup's flag): its control probe is the kettle's own, the one AUTO, the recipe's
+   rest timers and the safety stops read; Brew Day's PV is always that one. MT_AT: where it sits, "coil" (the HERMS
+   outlet, as on the rig today) or "tun" (the tun's outlet, before the pump). INFO_AT: where the info-only probe sits,
+   the other place, or "" with none; shown on Brew Day and read by nothing. two: control at the tun's outlet, info at the
+   coil's; two-coil: control at the HERMS outlet, info at the tun's; tun: one probe, at the tun's outlet; one (or none):
+   one probe at the HERMS outlet, as today. setProbes sets them for the moments as a page opens */
+let MT_AT = "coil", INFO_AT = "";
+export const setProbes = q => {
+  MT_AT = ["two", "tun"].includes(q) ? "tun" : "coil";
+  INFO_AT = q === "two" ? "coil" : q === "two-coil" ? "tun" : "";
+  return {MT_AT, INFO_AT};
+};
+/* the probes' names in CraftBeerPi, as the Hardware page shows them; the Mash Tun's is its control probe, with ?probes=
+   the demo's "Mash Outlet" at the tun's outlet, or "HERMS Outlet" at the coil's beside an info-only probe */
+const PROBE = {hlt: "HLT Temp", get mt() { return MT_AT === "tun" ? "Mash Outlet" : INFO_AT ? "HERMS Outlet" : "Mash Temp"; }, bk: "Boil Temp"};
 const VACT = {hlt: ["hltEl", "hltPump"], mt: ["wortPump"], bk: ["bkEl"]};
 const ACT = {
   hltEl: {name: "HLT ELEMENT", kind: "heat", v: "hlt"},
@@ -1159,7 +1173,7 @@ const SCENES = {
   probes: () => Object.assign(pbMorning(), {open: {cmpOpen: true}}),
   "probes-apart": () => { const s = pbMorning(); Object.assign(s.v.hlt, {pv: 63.6}); Object.assign(s.v.mt, {pv: 67.5}); Object.assign(s.v.bk, {pv: 60.7}); return Object.assign(s, {open: {cmpOpen: true}}); },
   "probes-off": () => { const s = pbMorning(); s.v.bk.pv = 45.0; return Object.assign(s, {open: {cmpOpen: true}}); },
-  "probes-none": () => { const s = pbMorning(); s.v.mt.pv = null; s.pb.none.mt = 240; return Object.assign(s, {pbLast: {mt: 65.5}, gap: {mt: 240}, open: {cmpOpen: true}}); },
+  "probes-none": () => { const s = pbMorning(); s.v.mt.pv = null; s.pb.none.mt = 240; if (INFO_AT) s.v.mt.info = 61.4; return Object.assign(s, {pbLast: {mt: 65.5}, gap: {mt: 240}, open: {cmpOpen: true}}); },
   checking: () => Object.assign(pbMorning(), {open: {pend: {"r:check": "check"}}}),
   "check-clock": () => { const s = pbMorning(); s.pb.clock = false; s.pb.clockAt = s.t + 30; return Object.assign(s, {open: {pbOpen: true}}); },
   "check-now": () => Object.assign(pbMorning(), {open: {pbOpen: true}}),
@@ -1332,9 +1346,37 @@ const SCENES = {
     const s = SCENES["card-moved"](), f = s.then;
     s.t += 6 * 60; s.recipe.wait = WFY; s.a.wortPump = {on: false};
     s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
-    s.then = (st, H) => { f(st, H); st.v.mt.pv = +(st.v.mt.sv + 3.4).toFixed(1); st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]); };
+    s.then = (st, H) => {
+      f(st, H);
+      /* the HERMS outlet reads the water left in the HLT's coil, with nothing flowing through it; the tun's outlet the
+         water in the tun. PV is whichever the control probe is (MT_AT); an info-only probe shows the other */
+      const coil = +(st.v.mt.sv + 3.4).toFixed(1), tun = +(st.v.mt.sv - 0.2).toFixed(1);
+      st.v.mt.pv = MT_AT === "tun" ? tun : coil;
+      if (INFO_AT) st.v.mt.info = INFO_AT === "coil" ? coil : tun;
+      st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+    };
     return s;
   },
+  /* the rest's 149 °F first read at the HERMS outlet, at 14:16:40, with the mash, at the tun's outlet, 2 °F under
+     it and the HLT about 4 °F over it. With the control probe at the HERMS outlet (as today) that is PV, so the rest's
+     timer started at 14:16:19, and an info-only probe at the tun's outlet shows the mash; with it at the tun's outlet PV
+     is the mash, so the timer waits for it, and an info-only probe at the HERMS outlet shows 149.1 */
+  "mt2-rest": () => {
+    const s = mash(), tun = MT_AT === "tun";
+    s.t = 14 * 3600 + 16 * 60 + 40;
+    s.v.hlt = {pv: 153.3, sv: 154.4, own: 168.0, mode: "manual"};
+    s.v.mt = {pv: tun ? 147.1 : 149.1, sv: 149.0, mode: "auto"};
+    if (INFO_AT) s.v.mt.info = INFO_AT === "coil" ? 149.1 : 147.1;
+    s.a = {hltEl: {on: true, pct: 100}, hltPump: {on: false}, wortPump: {on: true}, bkEl: {on: false, pct: 0}};
+    s.recipe = tun ? {state: "running", cur: 2, left: 40 * 60, adds: [], wait: true} : {state: "running", cur: 2, left: 40 * 60 - 21, adds: []};
+    s.events = s.events.filter(e => e[0] < "14:16:40" && !(tun && / reached,/.test(e[1])));
+    return s;
+  },
+  /* the info-only probe giving no reading (unplugged, say): nothing else changes */
+  "mt2-none": () => { const s = mash(); s.v.mt.info = null; return s; },
+  /* the control probe giving no reading while the info-only probe still reads: PV "– –", and CraftBeerPi as today (its
+     frozen or missing reading's own handling); it never switches to the info-only probe */
+  "mt2-pvnone": () => { const s = mash(); s.v.mt.pv = null; if (INFO_AT) s.v.mt.info = INFO_AT === "coil" ? 151.7 : 146.6; return Object.assign(s, {gap: {mt: 90}}); },
   "sw-noprobe": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.v.bk.pv = null; s.pb.none.bk = 300; return Object.assign(s, {pbLast: {bk: 61.4}, gap: {bk: 300}}); },
   "sw-grain-bad": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.swd.grain = 150; return s; },
   /* the strike water step's temperature typed on Brew Steps as 185 °F, and USE pressed at 21:12:31. The model's
@@ -1876,6 +1918,13 @@ function gDemo(scene, now, x = {}) {
     mt: {pv: [[hms(8, 30), 66.0], [hms(9, 25), 66.0, "h"], [hms(9, 26), 156.0, "s"], [hms(9, 28), 156.0, "h"], [hms(9, 30), 150.9, "s"], [hms(10, 4, 20), 150.2, "l"]]},
     bk: {pv: [[hms(8, 30), 71.6]], out: [[hms(8, 30), E, 0]]}
   };
+  /* #mt2-rest with the control probe at the tun's outlet (?probes=two or tun): the #mash day to 14:16:40, the Mash Tun's
+     line the mash, which climbs to the rest about 2 °F behind the HERMS outlet, the line it follows as today */
+  if (scene === "mt2-rest" && MT_AT === "tun") {
+    const d = gDemo("mash", now, x);
+    d.mt.pv = mtMash.filter(k => k[0] <= hms(14, 9, 40)).concat([[hms(14, 15, 30), 145.4, "l"], [hms(14, 16, 40), 147.1, "e"]]);
+    return d;
+  }
   /* #stopped, #reset, #reset-done: STOP at 14:32:31 took the mash tun's AUTO off, and its HERMS with it: no SV from then,
      and the HLT element off */
   const end = ["stopped", "reset", "reset-done"].includes(scene) ? hms(14, 32, 31) : E;
