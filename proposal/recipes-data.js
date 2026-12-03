@@ -1,6 +1,7 @@
 /* The Recipe Book mockup's data. The simulator's (http://127.0.0.1:8012), read once and never written
-   to: its four recipes, its vessels, probes and switches, and the settings an import uses. Goldilocks Pale Ale is the
-   test bench's BeerXML file (fixtures\goldilocks), as CraftBeerPi's importer keeps it. Made up for the mockup, and
+   to, before the update that adds Heat strike water: its four recipes, its vessels, probes and switches, and the
+   settings an import uses. Goldilocks Pale Ale is the test bench's BeerXML file (fixtures\goldilocks), as CraftBeerPi's
+   importer keeps it since that update. Made up for the mockup, and
    saying so in their descriptions: House Pale Ale, Oatmeal Stout and Hefeweizen; the two BeerSmith files and what
    importing them gives; and the Brewfather list. */
 "use strict";
@@ -35,9 +36,12 @@ window.CBPI_RECIPES = (() => {
       mash_numbers: {grain_kg: 9.07184, infuse_l: 31.2675, for_grain_l: 28.390752, infusions_l: 40.731, boil_l: 87.0649728, top_up_kettle_l: 0, lauter_dead_l: 0,
         infuse_temp_c: 57.0, rest_c: 52.2222, grain_temp_c: 18.3333, tun_temp_c: 22.2222, tun_kg: 14.968536, tun_cal_g_c: 0.12, equip_adjust: true}},
     /* a 10 gal batch set up for this brewery: 21 lb of grain, 8.64 gal of mash water, BeerSmith's strike 163.7 °F for
-       a 152 °F rest, 12.21 gal before the boil */
+       a 152 °F rest, 12.21 gal before the boil. Imported since the update, so it starts with the Heat strike water the
+       import adds: the recipe's strike and water, the rig's HLT, element and Campden choice, and no time yet */
     {file: "goldilocksPaleAle000001", name: "Craftbeerpi Goldilocks Pale Ale", author: "John Doe", imported_from: "BeerXML", modified: at("2026-11-12T19:05:00"),
-      steps: [mashIn(152, {Grain_Kg: 9.525}), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10), sparge(45),
+      steps: [{name: "Heat strike water", type: "BrewStart", props: {Timing: "Ready by", Mode: "Tomorrow", StartDate: "", StartTime: "", Heat_Kettle: HLT, Ready_Temp: 163.7,
+          Volume: 17.7, Volume_Unit: "gal", Grain_Temp: "", Heater_Watts: 6500, Campden_Reminder: "Yes", NotifyBefore: ""}},
+        mashIn(152, {Grain_Kg: 9.525}), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10), sparge(45),
         boil(60, [[60, "0.50 oz Magnum"], [15, "2.00 oz Cascade"], [15, "1 Whirlfloc Tablet"], [5, "1.00 oz Centennial"]]),
         wpHop("Cool down to 170 F. Then add 2.00 oz Citra."), wp(170, 20)],
       mash_numbers: {grain_kg: 9.525432, infuse_l: 32.687031, for_grain_l: 29.81029, infusions_l: 32.687031, boil_l: 46.213835, top_up_kettle_l: 0, lauter_dead_l: 0,
@@ -94,6 +98,8 @@ window.CBPI_RECIPES = (() => {
   return {
     UNIT: "F",
     BREWERY: "EBrews - Simulator",
+    /* the simulator's mash tun runs PID_HERMS, so it is a HERMS brewery: imports and LOAD add Heat strike water */
+    HERMS: true,
     /* the HLT's capacity, in the brewery's volume unit, as the Hardware page gives it on the simulator; no least water
        set there, so CraftBeerPi takes 15% of the capacity */
     KETTLES: [{id: HLT, name: "HLT", capacity: 20, min_water: null}, {id: MT, name: "Mash Tun"}, {id: BK, name: "Boil Kettle"}],

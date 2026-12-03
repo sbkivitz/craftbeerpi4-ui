@@ -175,6 +175,9 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 .bsadd .n{grid-row:1/3;font:700 26px/1 var(--cond);text-align:center;color:var(--text-2)}
 .bsadd b{font:600 20px/1.1 var(--cond);letter-spacing:.02em}
 .bsadd .d{font:500 16px/1.25 var(--cond);letter-spacing:.02em;color:var(--text-2)}
+.bsadd .d .nw{white-space:nowrap}
+.step .amb{font-weight:600;color:var(--prompt)}
+.step[aria-current=true] .amb{color:#ffd27a}
 /* MOVE: the step being moved is marked as where you are, and PUT IT HERE fills each place it can go; the bar over the
    steps says what moves, with FIRST, LAST and CANCEL */
 .mvbar{display:grid;gap:10px;padding:10px;border:2px solid var(--select);border-radius:var(--r);background:#0c1b2c}
@@ -599,6 +602,7 @@ select.fld option{background:#101a23;color:var(--text)}
   .savebar{position:fixed;left:0;right:0;bottom:calc(var(--tabs-h) + env(safe-area-inset-bottom));z-index:31;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px 12px;background:var(--bar);border-top:2px solid var(--select)}
   .savebar[hidden]{display:none}
   .savebar p{margin:0;font:600 16px/1.2 var(--cond);letter-spacing:.04em;color:var(--active-ink)}
+  .savebar p.nd{color:var(--note)}
   .savebar .cmd{min-height:52px;min-width:88px;padding:4px 12px;font-size:17px}
   .tool .sv{display:none}
   .toast{bottom:calc(var(--tabs-h) + 18px)}

@@ -12,7 +12,7 @@ window.CBPI_STEP_CATALOG = (() => {
     /* + STEP's groups, in brewing order */
     GROUPS: [["before", "Before the brew"], ["mash", "Mash"], ["sparge", "Sparge"], ["boil", "Boil"], ["after", "After the boil"], ["any", "Any time"]],
     KINDS: {
-      MashInStep: {n: "Mash in", g: "mash", h: "Heats the strike water, then waits for you to add the malt.",
+      MashInStep: {n: "Mash in", g: "mash", h: "Heats the water until it's ready for the malt, then waits for you to add it.",
         parts: [{rows: ["Kettle", "Sensor", "Temp", "AutoMode"]},
           {h: "When the water is ready", rows: ["Notification", "Stop_Pump_At_Strike"]},
           {h: "Heating more for the cold grain", note: "Leave all three blank to heat to the temperature above only.", rows: ["Grain_Kg", "Grain_Sensor", "Mash_Water"]}],
@@ -80,7 +80,7 @@ window.CBPI_STEP_CATALOG = (() => {
         p: {Timing: {n: "Timing", h: "Ready by: hot by the time, heating starting as early as it needs to. Start at: heating starts at the time. Either way the water is held until you press NEXT.", opts: {"Ready by": "READY BY", "Start at": "START AT"}, blankAs: "Ready by"},
           Mode: {n: "Day", h: "Today and Tomorrow count from when START is pressed.", opts: {Today: "TODAY", Tomorrow: "TOMORROW", Date: "DATE"}, blankAs: "Today"},
           StartDate: {n: "Date"},
-          StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts."},
+          StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts.", hBook: "Blank: set it for each brew, on Brew Day or Brew Steps."},
           Heat_Kettle: {n: "Vessel", h: "The vessel with the element, holding all the strike and sparge water.", blank: "None chosen"},
           Ready_Temp: {n: "Strike temperature", unit: "deg", h: "How hot the water is heated, and held until you press NEXT."},
           Volume: {n: "HLT water", unit: "vol", h: "All the water in the HLT: the strike and sparge water, and what the HLT keeps over its element and coil. Also sets the Campden dose."},
