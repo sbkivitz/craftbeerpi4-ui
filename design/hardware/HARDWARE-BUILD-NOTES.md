@@ -280,3 +280,8 @@ both is said in red and holds SAVE back), then **Swap the probes**, whose SWAP b
 the control probe sits in one press, as changes on the page with their UNDO (greyed with no info-only probe). The list, the nameplate and the drawing mark them CONTROL (solid) and INFO
 ONLY (dashed), each with where it sits. `probe_at` and `info_sensor` are kettle fields, kept as the vessel's figures
 are: saving them leaves AUTO running. No control plugin's settings change. Without the flag the page is as built.
+
+**The mash tun's sheet, in order** (corrected 3 Dec): Kettle, Probes, Vessel, Settings file, then its control's
+settings (PID_HERMS's groups), then Delete. Every other kettle: Kettle, Vessel, Settings file, its control's settings.
+The mockup had put the Settings file before Vessel on the mash tun's sheet, as it placed the file after the first two
+parts; it now goes after Vessel, as built (web UI post89).

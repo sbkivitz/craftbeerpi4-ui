@@ -182,7 +182,7 @@ function partsOf(kind, id) {
   /* the mash tun's probes, next: which one AUTO reads, where it sits, and the one only shown */
   if (kind === "kettle" && isMt(id)) parts.push({h: "Probes", intro: HW_PROBES_INTRO, swap: true, rows: HW_PROBES.map(([k, n, l, tag]) => ({f: k, n, l: k === "info_sensor" ? `Optional. Shown small on Brew Day's drawing, at ${PLACE[placeOf(id) === "coil" ? "tun" : "coil"]}. AUTO, the rest timers and the safety stops never read it, so it can be missing or unplugged.` : l, u: "", tag, tc: k === "sensor" ? "ctl" : "info"}))});
   /* a kettle's vessel, next: what the pot is, before its settings file and its control's settings */
-  if (kind === "kettle") parts.push({h: "Vessel", intro: HW_VESSEL_INTRO, rows: vesselRows(kind, id).map(([k, n, l, u]) => ({f: k, n, l, u}))});
+  if (kind === "kettle") parts.push({h: "Vessel", vessel: true, intro: HW_VESSEL_INTRO, rows: vesselRows(kind, id).map(([k, n, l, u]) => ({f: k, n, l, u}))});
   (c ? c.parts : []).forEach(([h, rows]) => {
     const r = rows.filter(([k]) => shownDefs.some(p => p.label === k)).map(([k, n, l, u]) => { known.add(k); return {f: "props." + k, n, l: pick(l), u}; });
     if (r.length) parts.push({h, rows: r});
@@ -681,9 +681,10 @@ function previewHTML(x) {
 function sheetHTML(kind, id) {
   const x = find(kind, id), k = ik(kind, id), part = partOf(k);
   const word = kind === "kettle" ? "Kettle" : kind === "sensor" ? "Probe" : (() => { const u = usesOf("actor", id).find(r => r.role); return u ? ROLE[u.role] : "Switch"; })();
-  const ps = partsOf(kind, id).map((p, j) => `<div class="part" role="group" aria-labelledby="p-${j}"${p.intro ? ` aria-describedby="pi-${j}"` : ""}><h3 id="p-${j}">${esc(p.h)}${j === 0 && x.type && !x.fresh ? `<span class="pl">${esc(kind === "kettle" ? "" : x.type)}</span>` : ""}</h3>${p.intro ? `<p class="pi" id="pi-${j}">${esc(p.intro)}</p>` : ""}${p.rows.map(r => rowHTML(kind, id, r)).join("")}${p.swap ? swapHTML(id) : ""}</div>`);
-  /* a kettle: its own rows and its vessel, then its settings file, then its control's settings */
-  const parts = kind === "kettle" ? `${ps.slice(0, 2).join("")}${fileHTML(id)}${ps.slice(2).join("")}` : ps.join("");
+  const P = partsOf(kind, id), ps = P.map((p, j) => `<div class="part" role="group" aria-labelledby="p-${j}"${p.intro ? ` aria-describedby="pi-${j}"` : ""}><h3 id="p-${j}">${esc(p.h)}${j === 0 && x.type && !x.fresh ? `<span class="pl">${esc(kind === "kettle" ? "" : x.type)}</span>` : ""}</h3>${p.intro ? `<p class="pi" id="pi-${j}">${esc(p.intro)}</p>` : ""}${p.rows.map(r => rowHTML(kind, id, r)).join("")}${p.swap ? swapHTML(id) : ""}</div>`);
+  /* a kettle: its own rows, the mash tun's probes and its vessel, then its settings file, then its control's settings */
+  const cut = P.findIndex(p => p.vessel) + 1 || 1;
+  const parts = kind === "kettle" ? `${ps.slice(0, cut).join("")}${fileHTML(id)}${ps.slice(cut).join("")}` : ps.join("");
   return `<section class="sheet" id="sheet" data-item="${esc(k)}" aria-labelledby="sh-h"><header class="shd"><button type="button" class="back" data-home>‹ All hardware</button>${part ? `<button type="button" class="mini" data-home aria-label="Back to the brewhouse drawing"><span>‹ Brewhouse</span></button>` : ""}<div class="who"><p class="k">${word}${(() => { const w = !x.fresh && wiring(kind, id); return w ? ` · ${esc(w)}` : ""; })()}</p><h2 id="sh-h">${esc(nameOf(kind, id))}</h2><p class="role">${roleLine(kind, id)}</p></div><div class="live">${liveHTML(kind, id)}</div></header>${parts}<div class="part gone" role="group" aria-labelledby="p-del"><h3 id="p-del">Delete</h3>${delHTML(kind, id)}</div></section>`;
 }
 function waitHTML() {
