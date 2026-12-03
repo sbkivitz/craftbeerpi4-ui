@@ -8327,6 +8327,29 @@ staying at 1440×900 in `?col=new`), `distill/strike_presses` 99. Unchanged and 
 `tm2_col` 41, `clock` 17, `bk` 23, `review_check` 36, `tplace_side` 267, `ph` 128, `ph_measure` 134, `simspeed` 65,
 `give` 93, `wk` 17, `wortask` 15, `probes` 191. `impeccable detect`: 32 findings, as before.
 
+## The SG's "1.0" however it is reached (3 Dec): ready to build
+
+A follow-up to the SG's "1.0", to keep BrewScribe's rule that "1.0" on its own is never a reading. Before, only the
+"1.0" the box gave as the caret went in counted as empty: going back into a box holding 1.040 and deleting back to
+"1.0" read as 1.000. Now "1.0" alone with SG chosen is no reading however it got there (given, deleted back to, or
+typed): SAVE – –, the help line's "SG starts at 1.0: type the rest", and the caret leaving empties the box. Deleted back
+to "1.0", what's typed next goes after it, as when the box gave it ("52" gives 1.052). "1.000" typed in full is a
+reading, 1.000. With °Bx or °P chosen, 1.0 is a reading like any other.
+
+Typed over the whole figure selected, with SG chosen, the box starts again from the "1.0", as an empty box does: 1.040
+selected and "52" typed gives 1.052, and "1.067" typed in full gives 1.067. Before, it added to the figure, as the
+"1.0"'s typing ignored the selection (BrewScribe dev64 too; Porter is fixing it there). Typed over part of it, it is an
+ordinary edit: "52" of 1.052 selected and "48" typed gives 1.048.
+
+In `screen.js`: the "1.0 alone" test is the box's value and the scale chosen, not how the "1.0" came (the mockup's
+`sgChosen` and `sgOnly`); the caret leaving empties a "1.0" alone whether or not the box gave it (`sgLeave`); and the box
+edited back to "1.0" starts the "1.0" rules again (the input handler for `#rdg`); typing over the whole figure starts
+them again too, and typing over part of it is left to the browser (`sgType`, by the input's selection).
+
+Checked: `hsw_presses`, its SG part 28 checks (7 new: back into 1.040 and deleted back to "1.0", then "52", then left
+with "1.0"; "1.000" typed in full; "1.0" a reading in °Bx; the whole figure typed over twice; part of it typed over), and
+`ph_presses` 128 and `ph_measure` 134, on this commit's `brew-day.js`.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

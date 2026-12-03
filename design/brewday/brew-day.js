@@ -6572,7 +6572,10 @@ const rdTxt = (P, k) => k === "v" ? P.txt : k === "t" ? P.ttxt : k === "g" && sg
    place. st.ph.sg is the box given its "1.0": {typed}, what's been typed since, null once edited some other way */
 const SG_START = "1.0";
 const sgText = typed => typed.includes(".") ? typed : SG_START + typed;
-const sgOnly = P => !!P && !!P.sg && P.sg.typed === "" && (P.f || {}).g === SG_START;
+/* "1.0" alone in the gravity box with SG chosen is never a reading, however it got there: given as the caret went in,
+   deleted back to, or typed. With °Bx or °P chosen, 1.0 is a reading like any other */
+const sgChosen = P => { const o = P && (phOffer() || P.o), rd = o && !o.ph ? rdOf(o, "gravity") : null; return !!rd && rdPick(rd, P).scale === "sg"; };
+const sgOnly = P => !!P && !!P.f && P.f.g === SG_START && sgChosen(P);
 /* the gravity's box, empty, as the caret goes in with SG chosen and nothing waiting: its "1.0", the caret after it (a
    click can leave the caret before it, so it is put in again once the click is done) */
 function sgStart(el) {
@@ -6586,16 +6589,22 @@ function sgStart(el) {
 /* the caret leaving with the "1.0" alone in the box: the box empty again */
 function sgLeave(el) {
   const P = st.ph;
-  if (!P || !P.sg) return;
+  if (!P) return;
   const only = sgOnly(P);
   P.sg = null;
   if (only) { el.value = ""; P.f.g = ""; phPatch(); }
 }
 /* a digit or point typed while the box holds the "1.0" and what's typed after it: put in by the box itself, at the end,
-   within the box's six characters */
+   within the box's six characters. Typed over the whole figure selected, with SG chosen, it starts again from the "1.0",
+   as an empty box does ("52" gives 1.052, "1.067" gives 1.067); over part of it, it is an ordinary edit, the
+   browser's, and the figure is the brewer's own */
 function sgType(e) {
   const P = st.ph, el = e.target, d = e.data || "";
-  if (!P || !P.sg || P.sg.typed === null || e.inputType !== "insertText" || !/^[0-9.]+$/.test(d) || !e.cancelable) return;
+  if (!P || e.inputType !== "insertText" || !/^[0-9.]+$/.test(d) || !e.cancelable) return;
+  const a = el.selectionStart, z = el.selectionEnd, sel = a !== z;
+  if (sel && a === 0 && z === el.value.length && sgChosen(P)) P.sg = {typed: ""};
+  else if (sel) { if (P.sg) P.sg.typed = null; return; }
+  if (!P.sg || P.sg.typed === null) return;
   e.preventDefault();
   const typed = P.sg.typed + d;
   if ((d.includes(".") && P.sg.typed.includes(".")) || (d.match(/\./g) || []).length > 1 || sgText(typed).length > (el.maxLength > 0 ? el.maxLength : 6)) return;
@@ -7975,8 +7984,9 @@ document.addEventListener("input", e => {
   if ((e.target.id === "phin" || e.target.id === "phtin") && st.ph) { st.ph[e.target.id === "phin" ? "txt" : "ttxt"] = e.target.value; phPatch(); return; }
   /* the readings box's other figures, the same way */
   if (st.ph && st.ph.f && e.target.dataset && e.target.dataset.k && e.target.closest("#ph-box")) {
-    /* the gravity's box edited some other way than sgType: the figure is the brewer's own, or the "1.0" alone again */
-    if (e.target.id === "rdg" && st.ph.sg) st.ph.sg.typed = e.target.value === SG_START ? "" : null;
+    /* the gravity's box edited some other way than sgType: the figure is the brewer's own; deleted back to "1.0",
+       however the box began, it is the "1.0" alone again, and what's typed next goes after it */
+    if (e.target.id === "rdg") { if (e.target.value === SG_START && sgChosen(st.ph)) st.ph.sg = {typed: ""}; else if (st.ph.sg) st.ph.sg.typed = null; }
     rdPut(st.ph, e.target.dataset.k, e.target.value); phPatch(); return;
   }
   /* BrewStart's time box: kept as typed and read (bsTyped), its words, AM and PM, and SET following it in place
