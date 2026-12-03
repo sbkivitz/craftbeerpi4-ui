@@ -195,6 +195,8 @@ const shown = (k, v) => {
 };
 const mb = b => b >= 1e6 ? (b / 1e6).toFixed(1).replace(/\.0$/, "") + " MB" : Math.round(b / 1e3) + " KB";
 function calc(k) {
+  /* grain absorption in BeerSmith's own unit, as its equipment profile shows it: a gal/lb is 8 fl oz/oz */
+  if (meta(k).calc === "beersmith") { const t = String(val(k) == null ? "" : val(k)).trim(), a = Number(t); return t !== "" && isFinite(a) && a >= 0 ? `In BeerSmith: Grain Absorption ${(a * 8).toFixed(2)} fl oz/oz.` : ""; }
   const max = Number(val("SENSOR_LOG_MAX_BYTES")), n = Number(val("SENSOR_LOG_BACKUP_COUNT"));
   if (meta(k).calc === "size") return max > 0 ? `That is ${mb(max)}.` : "";
   if (!(max > 0) || !(n >= 0)) return "";
