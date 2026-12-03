@@ -1011,9 +1011,37 @@ const SCENES = {
     const s = SCENES["card-moved"](), f = s.then;
     s.t += 6 * 60; s.recipe.wait = WFY; s.a.wortPump = {on: false};
     s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
-    s.then = () => { f(); st.v.mt.pv = +(st.v.mt.sv + 3.4).toFixed(1); st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]); };
+    s.then = () => {
+      f();
+      /* the HERMS outlet reads the water left in the HLT's coil, with nothing flowing through it; the tun's outlet the
+         water in the tun. PV is whichever the control probe is (MT_AT); an info-only probe shows the other */
+      const coil = +(st.v.mt.sv + 3.4).toFixed(1), tun = +(st.v.mt.sv - 0.2).toFixed(1);
+      st.v.mt.pv = MT_AT === "tun" ? tun : coil;
+      if (INFO_AT) st.v.mt.info = INFO_AT === "coil" ? coil : tun;
+      st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+    };
     return s;
   },
+  /* the rest's 149 °F first read at the HERMS outlet, at 14:16:40, with the mash, at the tun's outlet, 2 °F under
+     it and the HLT about 4 °F over it. With the control probe at the HERMS outlet (as today) that is PV, so the rest's
+     timer started at 14:16:19, and an info-only probe at the tun's outlet shows the mash; with it at the tun's outlet PV
+     is the mash, so the timer waits for it, and an info-only probe at the HERMS outlet shows 149.1 */
+  "mt2-rest": () => {
+    const s = mash(), tun = MT_AT === "tun";
+    s.t = 14 * 3600 + 16 * 60 + 40;
+    s.v.hlt = {pv: 153.3, sv: 154.4, own: 168.0, mode: "manual"};
+    s.v.mt = {pv: tun ? 147.1 : 149.1, sv: 149.0, mode: "auto"};
+    if (INFO_AT) s.v.mt.info = INFO_AT === "coil" ? 149.1 : 147.1;
+    s.a = {hltEl: {on: true, pct: 100}, hltPump: {on: false}, wortPump: {on: true}, bkEl: {on: false, pct: 0}};
+    s.recipe = tun ? {state: "running", cur: 2, left: 40 * 60, adds: [], wait: true} : {state: "running", cur: 2, left: 40 * 60 - 21, adds: []};
+    s.events = s.events.filter(e => e[0] < "14:16:40" && !(tun && / reached,/.test(e[1])));
+    return s;
+  },
+  /* the info-only probe giving no reading (unplugged, say): nothing else changes */
+  "mt2-none": () => { const s = mash(); s.v.mt.info = null; return s; },
+  /* the control probe giving no reading while the info-only probe still reads: PV "– –", and CraftBeerPi as today (its
+     frozen or missing reading's own handling); it never switches to the info-only probe */
+  "mt2-pvnone": () => { const s = mash(); s.v.mt.pv = null; if (INFO_AT) s.v.mt.info = INFO_AT === "coil" ? 151.7 : 146.6; return Object.assign(s, {gap: {mt: 90}}); },
   "sw-noprobe": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.v.bk.pv = null; s.pb.none.bk = 300; return Object.assign(s, {pbLast: {bk: 61.4}, gap: {bk: 300}}); },
   "sw-grain-bad": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.sw.grain = 150; return s; },
   /* the strike water's temperature (BrewStart's, or with ?sws=step the strike water step's) typed on Brew Steps as
@@ -2257,7 +2285,7 @@ function plateHTML(v) {
       ${LAYOUT === "b" ? auxHTML(v) : ""}
       ${GRAPHS ? graphHTML(v, "f") : ""}
     </div>
-    <p class="dev">${devHTML(v)}</p>${v === "bk" && slayer() ? `<p class="ssline">${slayerLine()}</p>` : ""}${lvMode() ? `<p class="ssline lvline">${lvLine(v)}</p>` : ""}
+    <p class="dev">${devHTML(v)}</p>${v === "mt" && INFO_AT ? `<p class="ssline ipline" data-s="${infoState()}">${infoLine()}</p>` : ""}${v === "bk" && slayer() ? `<p class="ssline">${slayerLine()}</p>` : ""}${lvMode() ? `<p class="ssline lvline">${lvLine(v)}</p>` : ""}
     <div class="ctrls${nudge && !own ? " bkpow" : ""}">${lamps}</div>
     ${st.edit && st.edit.v === v ? editorHTML(v) : v === "hlt" && st.v.mt.mode === "auto" ? hermsRowHTML() : own ? `<div class="mstack">${mode}<div class="bksteps" role="group" aria-label="Boil power steps">${steps()}</div></div>` : keep ? `<div class="mstack">${mode}<div class="bkspace"></div></div>` : mode}
     <p class="note">${st.notes[v] || ""}</p>
@@ -2461,7 +2489,9 @@ const VWHOSE = {hlt: "the hot liquor tank's", mt: "the mash tun's", bk: "the boi
 const VTHE = v => VWHOSE[v].slice(0, -2);
 /* a part of the check CraftBeerPi couldn't work out (its "error"): that part says so, and the other two still answer */
 const PB_ERR = {probes: "<b>The probes weren't checked:</b> CraftBeerPi ran into a problem.", clock: "<b>The clock wasn't checked:</b> CraftBeerPi ran into a problem.", adds: "<b>The reminders weren't checked:</b> CraftBeerPi ran into a problem."};
-const PROBE = {hlt: "HLT Temp", mt: "Mash Temp", bk: "Boil Temp"}; // the probes' names in CraftBeerPi, as the Hardware page shows them
+/* the probes' names in CraftBeerPi, as the Hardware page shows them; the Mash Tun's is its control probe, with ?probes=
+   the demo's "Mash Outlet" at the tun's outlet, or "HERMS Outlet" at the coil's beside an info-only probe */
+const PROBE = {hlt: "HLT Temp", get mt() { return MT_AT === "tun" ? "Mash Outlet" : INFO_AT ? "HERMS Outlet" : "Mash Temp"; }, bk: "Boil Temp"};
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const andList = a => (a.length < 3 ? a.join(" and ") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 const pbFor = s => s >= 60 ? `${Math.round(s / 60)}&nbsp;min` : `${s}&nbsp;s`;
@@ -3823,9 +3853,9 @@ function stallMalt() {
   });
 }
 /* the dough-in, on MashIn's row: with the pump stopped, a Mash Tun reading more than 3 °F over where the mash lands is
-   the water left in the HLT's coil, where its probe sits */
+   the water left in the HLT's coil, where its probe sits. Not with the control probe at the tun's outlet (MT_AT) */
 function coilNote(i) {
-  if (!bssOn() || i !== swSteps().mi || swPhase() !== "moved") return "";
+  if (MT_AT !== "coil" || !bssOn() || i !== swSteps().mi || swPhase() !== "moved") return "";
   const N = swIn(), K = bssK(N), mt = st.v.mt, L = K.land(N.plan, N.grain);
   return N.probe === "coil" && !st.a.wortPump.on && mt.pv != null && L != null && mt.pv > L + 3 ? `The Mash Tun's ${Math.round(mt.pv)}&nbsp;°F is coil water, not the mash.` : "";
 }
@@ -4792,6 +4822,118 @@ function rigDesc(ro, held, setNow, post) {
   return head + (spLine ? "The HLT pump sends hot water through the coil inside the hot liquor tank, flushing the wort out of it, and on into the top of the mash tun for the sparge. " : "The HLT pump circulates hot water around the hot liquor tank. ")
     + `The wort pump moves wort from the mash tun down and across to the boil kettle. The valves are set by hand and CraftBeerPi can't see them: they are shown as step ${ro + 1}, ${RECIPE.steps[ro].n}, needs them.`;
 }
+/* ---------- the mash tun's info-only probe (?probes=) ----------
+   CraftBeerPi reads nothing from it: AUTO, the rest timers and the safety stops keep the control probe, PV. Its reading
+   is on the drawing where it sits (rig.js infoProbeSVG), under the Mash Tun's faceplate, and on a phone, which has no
+   drawing, one quiet line under the Mash Tun's window. The faceplate and its graph keep the control probe alone. While
+   nothing flows past it the probe reads liquid standing in the pipe, so the reading drops to the words' size and grey
+   and says NO FLOW. With no reading it shows "– –" and nothing else changes */
+/* what flows through the coil, as the drawing lights its line: the wort ("wrt") while the wort pump recirculates
+   through it, the HLT's water ("liq") while the HLT pump sparges through it, or nothing. After the boil starts the wort
+   pump's hoses are on the boil kettle (renderRig's post) */
+function coilFlow() {
+  const ro = runoffStep(), r = st.recipe, held = ro >= 0 && RECIPE.steps[ro].type === "SpargeStep" && r.cur === ro && !r.started;
+  const out = ro >= 0 && !held, post = WP !== "today" && LAYOUT === "b" && boilStarted() && st.v.mt.mode !== "auto";
+  if (st.a.wortPump.on && !post && !out) return "wrt";
+  if (st.a.hltPump.on && out && LAYOUT === "b") return "liq";
+  return "";
+}
+/* whether anything flows past the info-only probe: at the HERMS outlet, whatever runs through the coil; at the tun's
+   outlet, the wort while the wort pump draws from the mash tun, recirculating or running off to the boil kettle */
+function infoFlow() {
+  if (INFO_AT === "coil") return !!coilFlow();
+  return st.a.wortPump.on && !(WP !== "today" && LAYOUT === "b" && boilStarted() && st.v.mt.mode !== "auto");
+}
+/* its reading: a moment's own (v.mt.info; null for no reading); else, for the demo, at the HERMS outlet the wort 0.55
+   of the way from the mash (PV) to the HLT (the rig's readings: mash 150.0, coil's outlet 152.0, HLT 153.7 °F), the
+   sparge water a little under the HLT, or still wort a third of the way; at the tun's outlet the mash, 2 °F under the
+   coil's outlet (PV) */
+function infoRead() {
+  const mt = st.v.mt, h = st.v.hlt.pv;
+  if (mt.info !== undefined) return mt.info;
+  if (mt.pv == null) return null;
+  if (INFO_AT === "tun") return +(mt.pv - 2).toFixed(1);
+  const f = coilFlow();
+  if (h == null) return mt.pv;
+  return +(f === "liq" ? h - 0.6 : mt.pv + (f ? 0.55 : 0.3) * (h - mt.pv)).toFixed(1);
+}
+/* "lost": no connection; "none": no reading; "still": nothing flowing past it; "live" */
+function infoState() {
+  if (st.link === "lost") return "lost";
+  if (infoRead() == null) return "none";
+  return infoFlow() ? "live" : "still";
+}
+const INFO_WORD = () => (INFO_AT === "coil" ? "HERMS out" : "Tun out");
+const infoLine = () => { const s = infoState(); return `${INFO_WORD()} ${s === "none" ? "– –" : `${f1(infoRead())}&nbsp;°F`}${s === "still" ? " · no flow" : ""}`; };
+function infoDesc() {
+  if (!INFO_AT) return "";
+  const s = infoState(), at = INFO_AT === "coil" ? "the HERMS outlet" : "the mash tun's outlet";
+  return s === "none" ? ` The info-only probe at ${at} gives no reading.`
+    : ` The info-only probe at ${at} reads ${f1(infoRead())} °F${s === "still" ? ", but nothing is flowing past it, so that's the liquid standing in the pipe" : s === "lost" ? ", its last reading" : ""}.`;
+}
+/* the reading on the drawing, in screen pixels, as the drawing's own words shrink with it: the digits 22 to 30 px by the
+   drawing's height, with °F beside them at 0.42 of that (never under 10 px), raised as on the faceplate; the words 13
+   to 15 px. With nothing flowing past the probe the reading is a note, not a measurement: "135.9 °F" at the words'
+   size, in Dim Steel like them, with NO FLOW. With no connection or no reading it keeps its size in Dim Steel
+   (brew-day.css). At the HERMS outlet the dot sits on the coil's line 6 px short of the mash tun's wall, and the words
+   hang under it, ending where the dot does, narrowed to fit between the coil's riser and the wall (as wide as "188.8"
+   at 1.93 times its size with its °F at 0.82, "HERMS OUT" 4.48 and "NO FLOW" 3.55; on the narrowest drawings "HERMS OUT"
+   goes above the pipe). At the tun's outlet the dot sits on
+   the outlet's pipe under the tun and the words run in one line to its right, their capitals 8 units under the tun's feet, above the line
+   to the boil kettle, made smaller as needed to end short of the boil kettle's riser */
+function renderInfo() {
+  const gp = $("#infop"), svg = $("#rigsvg");
+  if (!gp || !svg) return;
+  const vb = svg.viewBox.baseVal, R = svg.getBoundingClientRect(), k = Math.min(R.width / vb.width, R.height / vb.height);
+  if (!(k > 0)) return;
+  const G = rigGeom(vb.width), u = 1 / k, s = infoState(), num = s === "none" ? "– –" : f1(infoRead());
+  const tT = $("#ip-t"), tV = $("#ip-v"), tS = $("#ip-s"), dot = $(".ip-dot", gp);
+  const size = (t, px) => { t.style.fontSize = r1(px * u) + "px"; };
+  const value = (V, U) => {
+    const key = `${s}|${num}|${r1(V * u)}`;
+    if (tV.dataset.k === key) return;
+    tV.dataset.k = key;
+    tV.innerHTML = s === "none" ? num : s === "still" ? `${num} °F` : `${num}<tspan class="ip-u" dx="${r1(0.06 * V * u)}" dy="${r1(-(0.7 * V - 0.7 * U) * u)}" style="font-size:${r1(U * u)}px">°F</tspan>`;
+  };
+  const V0 = Math.max(15, Math.min(30, Math.max(22, 0.105 * RIG_H * k)));
+  tS.textContent = s === "still" ? "NO FLOW" : "";
+  if (INFO_AT === "coil") {
+    const xr = G.m - 112 - 6 * u, avail = (G.m - 112 - G.coilTopRiser) * k - 16;
+    const fit = avail / 2.331 >= 10 / 0.42 ? avail / 2.331 : (avail - 8.2) / 1.987, Vf = Math.min(V0, fit);
+    /* "HERMS OUT" is 4.48 times its size: where it would be under 13 px between the riser and the wall, it goes above the
+       pipe instead, right-aligned at the dot, clear of the moving arrows, where the sparge line's riser is the limit */
+    const T0 = Math.min(15, Math.max(13, Vf / 2)), up = avail / 4.478 < 13;
+    const T = up ? Math.min(T0, ((xr - G.coilRiser) * k - 10) / 4.478) : Math.min(T0, avail / 4.478), V = s === "still" ? Math.min(T, avail / 3.4) : Math.max(15, Vf), U = Math.max(10, 0.42 * V);
+    const yT = up ? G.yTop - 5.5 - 8 * u : G.yTop + 2.5 + (9 + 0.7 * T) * u, yV = up ? G.yTop + 2.5 + (9 + 0.7 * V) * u : yT + (0.5 * T + 0.7 * V) * u, yS = yV + 1.25 * T * u;
+    gp.toggleAttribute("data-up", up);
+    [[tT, yT, T], [tV, yV, V], [tS, yS, T]].forEach(([t, y, px]) => { t.setAttribute("x", r1(xr)); t.setAttribute("y", r1(y)); size(t, px); });
+    value(V, U);
+    dot.setAttribute("cx", r1(xr - 4.5 * u)); dot.setAttribute("cy", G.yTop);
+  } else {
+    /* one line where it fits; otherwise two, left-aligned under the tun, TUN OUT over the reading (and NO FLOW beside it),
+       clear of the wort pump's name below, narrowed to fit, never under 12 px */
+    const x0 = G.mtValve + 12 * u, room = (G.xferRiser - G.mtValve) * k - 22;
+    const lay = (T, V) => { size(tT, T); value(V, Math.max(10, 0.42 * V)); size(tV, V); size(tS, T); return {gap: 0.5 * T * u, wT: tT.getComputedTextLength(), wV: tV.getComputedTextLength(), wS: s === "still" ? tS.getComputedTextLength() : 0}; };
+    let T = Math.min(15, Math.max(13, V0 / 2)), V = s === "still" ? T : V0, m = lay(T, V);
+    const one = (m.wT + m.gap + m.wV + (m.wS ? m.gap + m.wS : 0)) * k <= room;
+    let y1;
+    if (one) {
+      y1 = 324 + 0.7 * V * u;
+      tT.setAttribute("x", r1(x0)); tV.setAttribute("x", r1(x0 + m.wT + m.gap)); tS.setAttribute("x", r1(x0 + m.wT + m.wV + 2 * m.gap));
+      [tT, tV, tS].forEach(t => t.setAttribute("y", r1(y1)));
+    } else {
+      const wide = Math.max(m.wT, m.wV + (m.wS ? m.gap + m.wS : 0)) * k;
+      if (wide > room) { const f = room / wide; T = Math.max(12, T * f); V = s === "still" ? T : Math.max(15, V * f); m = lay(T, V); }
+      y1 = 324 + 0.7 * T * u;
+      const yV = y1 + (0.5 * T + 0.7 * V) * u;
+      [[tT, y1, x0], [tV, yV, x0], [tS, yV, x0 + m.wV + m.gap]].forEach(([t, y, x]) => { t.setAttribute("x", r1(x)); t.setAttribute("y", r1(y)); });
+    }
+    gp.toggleAttribute("data-stack", !one);
+    dot.setAttribute("cx", r1(G.mtValve)); dot.setAttribute("cy", r1(Math.min(344, Math.max(338, y1 - 0.35 * (one ? (s === "still" ? T : V) : T) * u))));
+  }
+  dot.setAttribute("r", r1(4.5 * u));
+  gp.dataset.s = s;
+}
 /* change: the valve is drawn where it is now and marked, in Prompt Amber, with where it has to go (a SpargeStep's prompt).
    The HLT return's run is too short for SET CLOSED, so that tag moves left of the riser, level with its valve */
 function setValve(id, open, flowing, change) {
@@ -4834,7 +4976,7 @@ function renderRig() {
   const wp = live && a.wortPump.on, hp = live && a.hltPump.on, mtw = wp && !post;
   /* the coil, its inlet stub and its line on to the mash tun carry the wort while the wort pump recirculates, or the
      sparge water, in the liquor's colour, while the HLT pump sparges through it */
-  const coilW = mtw && !out, coilL = hp && sp;
+  const cf = live ? coilFlow() : "", coilW = cf === "wrt", coilL = cf === "liq";
   on("#ln-wort-in", mtw); on("#ln-wort-out", mtw); on("#ln-wort-coil", coilW); on("#ln-xfer", mtw && out);
   for (const s of ["#ln-coil-in", "#ln-coil-out", "#coil"]) {
     const n = $(s);
@@ -4855,9 +4997,10 @@ function renderRig() {
   const vn = $("#vnote-2");
   vn.textContent = setNow ? `SET THEM FOR STEP ${ro + 1} (${RECIPE.steps[ro].n.toUpperCase()})` : out ? `SHOWN FOR STEP ${ro + 1} (${RECIPE.steps[ro].n.toUpperCase()})` : "SHOWN FOR RECIRCULATING";
   vn.classList.toggle("set", setNow);
-  $("#rig-d").textContent = rigDesc(ro, held, setNow, post) + slayerDesc() + lvDesc();
+  $("#rig-d").textContent = rigDesc(ro, held, setNow, post) + slayerDesc() + lvDesc() + infoDesc();
   renderSlayer(live);
   renderLevels();
+  renderInfo();
   on("#el-hlt", live && a.hltEl.on); on("#el-bk", live && a.bkEl.on);
   ["hlt", "mt", "bk"].forEach(v => { const n = $("#needle-" + v); if (n) n.setAttribute("transform", `rotate(${needleAngle(st.v[v].pv).toFixed(1)})`); });
 }
@@ -5236,9 +5379,9 @@ function drawRig() {
   const W = Math.max(1200, Math.round(RIG_H * w / h));
   /* with graphs in the faceplates the drawing gets shorter, so its labels grow to stay readable (up to 1.3 times) */
   const rs = GRAPHS === "face" ? Math.round(Math.min(1.3, Math.max(1, 0.68 / Math.min(h / RIG_H, w / 1200))) * 100) / 100 : 1;
-  if (Math.abs(W - rigW) < 4 && rs === rigRs && slayer() === rigSs && lvMode() === rigLv && $("#rigsvg")) return;
+  if (Math.abs(W - rigW) < 4 && rs === rigRs && slayer() === rigSs && lvMode() === rigLv && $("#rigsvg")) { renderInfo(); return; }
   rigW = W; rigRs = rs; rigSs = slayer(); rigLv = lvMode();
-  box.innerHTML = rigSVG(LAYOUT === "b" ? "line" : "kettle", W, rs, WP, rigSs, rigLv);
+  box.innerHTML = rigSVG(LAYOUT === "b" ? "line" : "kettle", W, rs, WP, rigSs, rigLv, INFO_AT);
   renderRig();
   if (TPLACE) tsideCorner();
 }
@@ -7968,6 +8111,14 @@ function load(name) {
   /* a moment can open an editor (open) and borrow another moment's graph history (base) */
   const open = st.open, base = st.base || key;
   delete st.open; delete st.base;
+  /* with the control probe at the tun's outlet the Mash Tun's probe has no offset for a place at the HERMS outlet: its
+     own reading, as COMPARE PROBES reads it, is the same */
+  if (MT_AT === "tun" && st.poff && st.poff.mt) {
+    const o = st.poff.mt;
+    if (st.v.mt.pv != null) st.v.mt.pv = +(st.v.mt.pv - o).toFixed(1);
+    if (st.pbLast && st.pbLast.mt != null) st.pbLast.mt = +(st.pbLast.mt - o).toFixed(1);
+    st.poff = Object.assign({}, st.poff, {mt: 0});
+  }
   Object.assign(st, {scene: key, pend: {}, notes: {}, edit: null, confirmNext: false, confirmReset: false, confirmUnload: false, confirmLoad: null, logOpen: false, pbOpen: false, cmpOpen: false, swOpen: false, swVol: null, swGrain: null, swRec: null, bsOpen: false, bs: null, mwOpen: false, spdOpen: false, spdPend: null, svAsk: false, svPend: {}, svIn: {}}, open);
   /* with the levels, the kettles' Hardware page figures are the mockup's examples (LV_HW) under any the moment gives */
   if (lvMode()) st.vessels = Object.fromEntries(Object.keys(LV_HW).map(v => [v, Object.assign({}, LV_HW[v], (st.vessels || {})[v])]));
@@ -8177,6 +8328,16 @@ if (TPLACE) document.documentElement.dataset.tplace = TPLACE;
    ?wp=today is the released build's drawing, which goes back to recirculating after the boil, through the coil.
    whirlpool.html compares them */
 const WP = ["today", "move", "swirl"].includes(QS.get("wp")) ? QS.get("wp") : "chill";
+/* the mash tun's probes (?probes=, drawn for review). Its control probe is the kettle's own probe, the one AUTO, the
+   recipe's rest timers and the safety stops read, as today; Brew Day's PV is always that one. MT_AT: where it sits,
+   "coil" (the HERMS outlet, as on the rig today) or "tun" (the tun's outlet, before the pump), a kettle field
+   set on the Hardware page. INFO_AT: where the info-only probe sits, the other place, or "" with none: a kettle field
+   too, shown on Brew Day and read by nothing (infoRead). two: control at the tun's outlet, info at the coil's;
+   two-coil: control at the HERMS outlet, as today, info at the tun's; tun: one probe, at the tun's outlet; one (or
+   none): one probe at the HERMS outlet, as today */
+const PROBES_Q = QS.get("probes");
+const MT_AT = ["two", "tun"].includes(PROBES_Q) ? "tun" : "coil";
+const INFO_AT = LAYOUT !== "b" ? "" : PROBES_Q === "two" ? "coil" : PROBES_Q === "two-coil" ? "tun" : "";
 /* the strike water moments' recipe: by default the brewer's own, BrewStart (1.3.0, Ready by) heating the HLT itself at
    its heating start and holding the strike water until it has been moved, then MashIn on the Mash Tun. ?sws=step is
    the older shape, kept for comparison: a strike water step on the HLT (a MashInStep) after BrewStart, which BrewStart

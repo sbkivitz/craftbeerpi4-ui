@@ -16,8 +16,22 @@ const blankish = v => v == null || String(v).trim() === "";
 const same = (a, b) => String(a == null ? "" : a).trim() === String(b == null ? "" : b).trim();
 const KINDS = ["kettle", "sensor", "actor"];
 const LINKS = [["sensor", "sensor"], ["heater", "actor"], ["agitator", "actor"]];
-const ROLE = {sensor: "Probe", heater: "Element", agitator: "Pump"};
+const ROLE = {sensor: "Probe", heater: "Element", agitator: "Pump", info: "Info only"};
 const ROLE_OF = {sensor: "probe", heater: "heating element", agitator: "pump"};
+/* the mash tun's probes (?probes=, design/brewday, drawn for review; hardware-catalog.js HW_PROBES): with the flag the
+   mash tun's probe is its control probe, with where it sits and an optional info-only probe in a group of their own.
+   two: a new probe at the tun's outlet controls, and the one the rig has, at the HERMS outlet, is info-only;
+   two-coil: the HERMS outlet controls, as today, and the new one at the tun's outlet is info-only; tun: one probe, at
+   the tun's outlet; one: one probe, at the HERMS outlet, as today */
+const PROBES_Q = new URLSearchParams(location.search).get("probes") || "";
+const HWP = ["one", "two", "two-coil", "tun"].includes(PROBES_Q);
+const MT_FIELDS = ["probe_at", "info_sensor"];
+/* the kettle fields that leave AUTO running when saved: the vessel's, and where the control probe sits and the
+   info-only probe */
+const quiet = f => isVessel(f) || MT_FIELDS.includes(f);
+const isMt = id => HWP && id === D.mashTun;
+const placeOf = id => (val("kettle", id, "probe_at") === "tun_outlet" ? "tun" : "coil");
+const PLACE = {coil: "the HERMS outlet", tun: "the tun's outlet"};
 const ICON_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.5 3.5 7-8" fill="none" stroke="#0a1016" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PAUSED = "No connection. Switches wait until CraftBeerPi is back.";
 
@@ -29,9 +43,27 @@ function fresh(set) {
      its weight not given; the Mash Tun holds 20 gal and weighs 33 lb, stainless steel; the Boil Kettle has none */
   const fig = {HLT: {capacity: 20, material: "stainless_steel"}, "Mash Tun": {capacity: 20, empty_weight: 33, material: "stainless_steel"}};
   D.kettle.forEach(k => Object.assign(k, fig[k.name] || {}));
+  if (HWP) twoProbes(set);
   st = {set, open: null, draft: {}, row: {}, q: "", saving: false, link: "ok", leave: null, del: null, menu: false,
     file: null, fileSay: null, wait: null, view: "index", busy: {}, more: {}, fail: null, adding: 0, aside: {}, ask: null, left: {},
     events: [["14:32:05", "Connected to CraftBeerPi", "", ""]]};
+}
+/* the demo's probes by the flag: the Mash Tun's probe, at the HERMS outlet, and for two and two-coil a new one at the
+   tun's outlet, reading the mash a little under it; the names are the demo's */
+function twoProbes(set) {
+  const mt = D.kettle.find(k => k.id === D.mashTun), old = mt && D.sensor.find(x => x.id === mt.sensor), rig = set === "rig";
+  if (!old) return;
+  if (PROBES_Q === "one") { mt.probe_at = "herms_outlet"; return; }
+  if (PROBES_Q === "tun") { old.name = rig ? "Temp_MashOut" : "Mash Outlet"; mt.probe_at = "tun_outlet"; return; }
+  const id = rig ? "rs-mto" : "mtOutletProbe00000001", nu = JSON.parse(JSON.stringify(old));
+  Object.assign(nu, {id, name: rig ? "Temp_MashOut" : "Mash Outlet"});
+  if (rig) nu.props.Sensor = "28-0517a3c48dff";
+  D.sensor.push(nu);
+  old.name = rig ? "Temp_HERMS" : "HERMS Outlet";
+  if (PROBES_Q === "two") Object.assign(mt, {sensor: id, probe_at: "tun_outlet", info_sensor: old.id});
+  else Object.assign(mt, {probe_at: "herms_outlet", info_sensor: id});
+  D.readings = D.readings || {};
+  if (D.readings[old.id] != null) D.readings[id] = +(D.readings[old.id] - 0.2).toFixed(1);
 }
 const ik = (kind, id) => kind + ":" + id;
 const split = k => { const i = k.indexOf(":"); return [k.slice(0, i), k.slice(i + 1)]; };
@@ -85,6 +117,8 @@ const failed = () => Object.keys(st.row).filter(k => st.row[k].s === "bad");
 const invalid = (kind, id, f) => {
   const v = val(kind, id, f);
   if (f === "name") return blankish(v) ? "Needs a name" : "";
+  if (kind === "kettle" && f === "info_sensor" && !blankish(v) && same(v, val(kind, id, "sensor"))) return "It's the control probe too: choose another, or None.";
+  if (kind === "kettle" && f === "sensor" && isMt(id) && !blankish(v) && same(v, val(kind, id, "info_sensor"))) return "It's the info-only probe too: choose another, or set the info-only probe to None.";
   /* a vessel's figure: empty is usual and fine; one that can't be right (0 or less) is said at its row once the box is
      left, or at SAVE, never while it is typed, so "0.12" doesn't flash red on its way. It holds back SAVE, as a box
      that needs a number does, and changes nothing anywhere else */
@@ -123,6 +157,7 @@ const vesselRows = (kind, id) => HW_VESSEL.filter(([k]) => (k !== "specific_heat
    for the control), or what the control does when it's empty (HW_EMPTY); a setting with neither is only empty */
 const builtIn = (kind, id, f) => (kind === "kettle" && f.startsWith("props.") ? ((HW.blank_defaults || {})[val(kind, id, "type")] || {})[f.slice(6)] : undefined);
 function emptyText(kind, id, f) {
+  if (kind === "kettle" && f === "info_sensor" && blankish(val(kind, id, f))) return "None: Brew Day shows the control probe alone.";
   if (kind !== "kettle" || !f.startsWith("props.") || !blankish(val(kind, id, f))) return "";
   const b = builtIn(kind, id, f), u = unitText(rowMeta(kind, id, f).u), e = HW_EMPTY[f.slice(6)];
   if (b != null) return `Empty: ${val(kind, id, "type")} uses ${ownText(b)}${u ? " " + u : ""}`;
@@ -143,7 +178,9 @@ function partsOf(kind, id) {
   const type = val(kind, id, "type"), defs = typeDefs(kind, type), c = cat(kind, type), data = propsNow(kind, id);
   const shownDefs = defs.filter(p => isShown(p, data));
   const known = new Set();
-  const parts = [{h: {kettle: "Kettle", sensor: "Probe", actor: "Switch"}[kind], rows: HW_OWN[kind].map(([k, n, l, u]) => ({f: k, n, l, u}))}];
+  const parts = [{h: {kettle: "Kettle", sensor: "Probe", actor: "Switch"}[kind], rows: HW_OWN[kind].filter(([k]) => !(kind === "kettle" && isMt(id) && k === "sensor")).map(([k, n, l, u]) => ({f: k, n, l, u}))}];
+  /* the mash tun's probes, next: which one AUTO reads, where it sits, and the one only shown */
+  if (kind === "kettle" && isMt(id)) parts.push({h: "Probes", intro: HW_PROBES_INTRO, rows: HW_PROBES.map(([k, n, l, tag]) => ({f: k, n, l: k === "info_sensor" ? `Optional. Shown small on Brew Day's drawing, at ${PLACE[placeOf(id) === "coil" ? "tun" : "coil"]}. AUTO, the rest timers and the safety stops never read it, so it can be missing or unplugged.` : l, u: "", tag, tc: k === "sensor" ? "ctl" : "info"}))});
   /* a kettle's vessel, next: what the pot is, before its settings file and its control's settings */
   if (kind === "kettle") parts.push({h: "Vessel", intro: HW_VESSEL_INTRO, rows: vesselRows(kind, id).map(([k, n, l, u]) => ({f: k, n, l, u}))});
   (c ? c.parts : []).forEach(([h, rows]) => {
@@ -188,6 +225,10 @@ function arrange() {
       const key = ik(kind, id);
       parts.push(owner[key] ? {kind, id, role: f, with: owner[key]} : {kind, id, role: f});
       owner[key] = owner[key] || k.id;
+      parts[parts.length - 1].k = k.id;
+      /* the mash tun's info-only probe comes under its control probe */
+      const is = f === "sensor" && isMt(k.id) ? saved("kettle", k.id, "info_sensor") : "";
+      if (is && find("sensor", is)) { const ck = ik("sensor", is); parts.push(owner[ck] ? {kind: "sensor", id: is, role: "info", k: k.id, with: owner[ck]} : {kind: "sensor", id: is, role: "info", k: k.id}); owner[ck] = owner[ck] || k.id; }
     });
     return {k, parts};
   });
@@ -198,7 +239,8 @@ function arrange() {
 function usesOf(kind, id) {
   const out = [];
   D.kettle.filter(k => !k.fresh).forEach(k => {
-    LINKS.forEach(([f, kd]) => { if (kd === kind && saved("kettle", k.id, f) === id) out.push({by: ik("kettle", k.id), name: k.name, how: `its ${ROLE_OF[f]}`, role: f, auto: k.auto, herms: k.type === "PID_HERMS"}); });
+    LINKS.forEach(([f, kd]) => { if (kd === kind && saved("kettle", k.id, f) === id) out.push({by: ik("kettle", k.id), name: k.name, how: f === "sensor" && isMt(k.id) ? "its control probe: AUTO reads it" : `its ${ROLE_OF[f]}`, role: f, auto: k.auto, herms: k.type === "PID_HERMS"}); });
+    if (kind === "sensor" && isMt(k.id) && same(saved("kettle", k.id, "info_sensor"), id)) out.push({by: ik("kettle", k.id), name: k.name, how: "its info-only probe, shown on Brew Day: nothing reads it", role: "info"});
     typeDefs("kettle", k.type).forEach(p => { if (p.type === kind && same((k.props || {})[p.label], id)) out.push({by: ik("kettle", k.id), name: k.name, how: `its ${k.type}'s ${rowMeta("kettle", k.id, "props." + p.label).n}`, auto: k.auto}); });
   });
   D.sensor.filter(s => !s.fresh && s.id !== id).forEach(s => typeDefs("sensor", s.type).forEach(p => { if (p.type === kind && same((s.props || {})[p.label], id)) out.push({by: ik("sensor", s.id), name: s.name, how: `its ${rowMeta("sensor", s.id, "props." + p.label).n.toLowerCase()}`}); }));
@@ -229,6 +271,7 @@ function partOf(k) {
   for (let i = 0; i < 3; i++) {
     const kk = v[i];
     if (kind === "sensor" && kk.sensor === id) return `probe-${i}`;
+    if (kind === "sensor" && i === 1 && isMt(kk.id) && same(kk.info_sensor, id)) return "probe-info";
     if (kind === "actor" && kk.heater === id && i !== 1) return i === 0 ? "el-hlt" : "el-bk";
     if (kind === "actor" && kk.agitator === id && i < 2) return i === 0 ? "pump-hlt" : "pump-wort";
   }
@@ -284,10 +327,11 @@ function marked(text) {
 
 /* ---------- what a value reads as ---------- */
 function shown(kind, id, f, v) {
+  if (f === "probe_at") return v === "tun_outlet" ? "the tun's outlet" : "the HERMS outlet";
   if (blankish(v)) return f === "type" ? "none" : "blank";
   if (f === "material") { const m = HW_MATERIALS.find(([k]) => k === v); return m ? m[1] : String(v); }
   if (f === "condenser") return v === "fitted" ? "Fitted" : String(v);
-  const link = f === "sensor" ? "sensor" : f === "heater" || f === "agitator" ? "actor" : null;
+  const link = f === "sensor" || f === "info_sensor" ? "sensor" : f === "heater" || f === "agitator" ? "actor" : null;
   const p = propDef(kind, id, f), lk = link || (p && ["sensor", "actor", "kettle"].includes(p.type) ? p.type : null);
   if (lk) { const x = find(lk, v); return x ? x.name : `an unknown one (${v})`; }
   const u = unitText(rowMeta(kind, id, f).u);
@@ -308,7 +352,10 @@ function partRowHTML(p, n) {
     return `<li class="hp gap"><a href="#/kettle/${esc(p.k)}" data-open="${esc(kk)}"><span class="k">${ROLE[p.role]}</span><span class="t">${p.id ? "Not found" : "None chosen"}<small>${p.id ? `CraftBeerPi has no ${p.kind === "sensor" ? "probe" : "switch"} ${esc(p.id)}` : "choose one in the kettle"}</small></span><span class="v"></span></a></li>`;
   }
   const k = ik(p.kind, p.id), x = find(p.kind, p.id), cur = st.open === k;
-  const word = p.role ? ROLE[p.role] : p.kind === "sensor" ? "Probe" : "Switch";
+  /* the mash tun's probes say which one AUTO reads: CONTROL, solid, and INFO ONLY, dashed, each with where it sits */
+  const mtp = p.k && isMt(p.k) && p.kind === "sensor", ctl = mtp && p.role === "sensor", inf = p.role === "info";
+  const word = ctl ? "Control" : p.role ? ROLE[p.role] : p.kind === "sensor" ? "Probe" : "Switch";
+  const place = mtp ? ` · at ${PLACE[ctl ? placeOf(p.k) : placeOf(p.k) === "coil" ? "tun" : "coil"]}` : "";
   const h = hitsOf(p.kind, p.id), q = words().length;
   if (q && !h.item && !h.rows.length) return "";
   const [lv, lc] = liveText(p.kind, p.id), chip = stateChip(k);
@@ -316,12 +363,12 @@ function partRowHTML(p, n) {
   /* under the name and its reading or pin, across the line: its kind, a probe's OneWire address and CraftBeerPi's
      Sensor ID */
   const kindLine = x && !x.fresh ? (p.kind === "sensor" && x.type === "OneWire" && (x.props || {}).Sensor ? `${x.type} · ${x.props.Sensor}` : x.type || "") : "";
-  const sub = p.with ? `with the ${esc(find("kettle", p.with).name)}${pin ? ` · GPIO ${esc(pin)}` : ""}` : `${esc(kindLine)}${sw0 ? ` <span class="pin2">· ${pin ? `GPIO ${esc(pin)}` : "no pin"}</span>` : ""}${mates.length ? ` · <span class="dup">${esc(andList(mates.map(m => m.name)))} ${mates.length === 1 ? "has" : "have"} GPIO ${esc(pin)} too</span>` : ""}`;
-  const sid = p.kind === "sensor" && x && !x.fresh ? `<small class="sid">Sensor ID ${esc(p.id)}</small>` : "";
+  const sub = p.with ? `with the ${esc(find("kettle", p.with).name)}${pin ? ` · GPIO ${esc(pin)}` : ""}` : `${esc(kindLine)}${esc(place)}${sw0 ? ` <span class="pin2">· ${pin ? `GPIO ${esc(pin)}` : "no pin"}</span>` : ""}${mates.length ? ` · <span class="dup">${esc(andList(mates.map(m => m.name)))} ${mates.length === 1 ? "has" : "have"} GPIO ${esc(pin)} too</span>` : ""}`;
+  const sid = (mtp ? `<small class="rl">${ctl ? "AUTO reads it" : "Shown on Brew Day: nothing reads it"}</small>` : "") + (p.kind === "sensor" && x && !x.fresh ? `<small class="sid">Sensor ID ${esc(p.id)}</small>` : "");
   const pinCol = `<span class="pin${!pin ? " none" : mates.length ? " dup" : ""}">${pin ? `GPIO ${esc(pin)}` : "no pin"}</span>`;
   const hits = h.rows.length ? `<ul class="hits">${h.rows.slice(0, 4).map(r => `<li><button type="button" data-hit="${esc(k)}|${esc(r.f)}"><b>${marked(r.n)}</b> ${esc(shown(p.kind, p.id, r.f, val(p.kind, p.id, r.f)))}</button></li>`).join("")}${h.rows.length > 4 ? `<li><button type="button" data-open="${esc(k)}">and ${h.rows.length - 4} more</button></li>` : ""}</ul>` : "";
   const sw = sw0 ? swHTML(p.id) : "";
-  return `<li class="hp${p.with ? " ref" : ""}"><a href="#/${p.kind}/${esc(p.id)}" data-open="${esc(k)}" data-hot="${esc(k)}" aria-current="${cur}"><span class="k">${word}</span><span class="t">${marked(x ? nameOf(p.kind, p.id) : "")}${sw0 && chip ? ` ${chip}` : ""}</span><span class="v ${sw0 || chip ? "" : lc}">${sw0 ? pinCol : chip || esc(lv)}</span>${sub || sid ? `<span class="sub">${sub ? `<small>${sub}</small>` : ""}${sid}</span>` : ""}</a>${sw}</li>${hits ? `<li class="hp-hits">${hits}</li>` : ""}`;
+  return `<li class="hp${p.with ? " ref" : ""}${ctl ? " ctl" : ""}${inf ? " info" : ""}"><a href="#/${p.kind}/${esc(p.id)}" data-open="${esc(k)}" data-hot="${esc(k)}" aria-current="${cur}"><span class="k">${word}</span><span class="t">${marked(x ? nameOf(p.kind, p.id) : "")}${sw0 && chip ? ` ${chip}` : ""}</span><span class="v ${sw0 || chip ? "" : lc}">${sw0 ? pinCol : chip || esc(lv)}</span>${sub || sid ? `<span class="sub">${sub ? `<small>${sub}</small>` : ""}${sid}</span>` : ""}</a>${sw}</li>${hits ? `<li class="hp-hits">${hits}</li>` : ""}`;
 }
 function groupHTML(g, i) {
   const k = ik("kettle", g.k.id), q = words().length, h = hitsOf("kettle", g.k.id);
@@ -379,7 +426,7 @@ function effects() {
   return dirty().map(k => {
     const [kind, id] = split(k), x = find(kind, id);
     if (!x || x.fresh) return "";
-    if (kind === "kettle" && x.auto && changedFields(k).some(f => !isVessel(f))) return `Saving <b>${esc(x.name)}</b> switches its AUTO off, as CraftBeerPi does whenever a kettle's settings are saved. Switch it on again on Brew Day.`;
+    if (kind === "kettle" && x.auto && changedFields(k).some(f => !quiet(f))) return `Saving <b>${esc(x.name)}</b> switches its AUTO off, as CraftBeerPi does whenever a kettle's settings are saved. Switch it on again on Brew Day.`;
     if (kind === "actor" && x.on) return `Saving <b>${esc(x.name)}</b> switches it off first.`;
     return "";
   }).filter(Boolean);
@@ -405,18 +452,22 @@ function noteHTML() {
 }
 
 /* ---------- rendering: the brewhouse, x-rayed ---------- */
-function npLineHTML(kind, id, word, withK) {
+function npLineHTML(kind, id, word, withK, cls = "", place = "") {
   const k = ik(kind, id), x = find(kind, id);
   if (!x) return "";
   const [lv, lc] = liveText(kind, id), mates = kind === "actor" ? pinMates(id) : [];
-  const sub = withK ? `with the ${esc(withK.name)}` : mates.length ? `<span class="dup">${esc(wiring(kind, id))} · also ${esc(mates.map(m => m.name).join(", "))}</span>` : esc(kind === "kettle" ? `AUTO runs ${x.type}` : wiring(kind, id) || x.type);
-  return `<button type="button" class="${withK ? "ref" : ""}" data-open="${esc(k)}" data-hot="${esc(k)}"><span class="k">${word}</span><span class="t">${esc(x.name)}<small>${sub}</small></span><span class="${lc}">${esc(lv)}</span></button>`;
+  const sub = withK ? `with the ${esc(withK.name)}` : mates.length ? `<span class="dup">${esc(wiring(kind, id))} · also ${esc(mates.map(m => m.name).join(", "))}</span>` : esc(kind === "kettle" ? `AUTO runs ${x.type}` : (wiring(kind, id) || x.type) + place);
+  return `<button type="button" class="${[withK ? "ref" : "", cls].filter(Boolean).join(" ")}" data-open="${esc(k)}" data-hot="${esc(k)}"><span class="k">${word}</span><span class="t">${esc(x.name)}<small>${sub}</small></span><span class="${lc}">${esc(lv)}</span></button>`;
 }
 function xrHTML() {
   const v = vessels(), {groups, loose} = arrange();
   const nps = v ? v.map((kk, i) => {
     const g = groups.find(x => x.k.id === kk.id);
-    const lines = [npLineHTML("kettle", kk.id, "Kettle")].concat(g.parts.filter(p => !p.gap).map(p => npLineHTML(p.kind, p.id, ROLE[p.role], p.with ? find("kettle", p.with) : null)));
+    const mtp = isMt(kk.id), at = mtp ? placeOf(kk.id) : "";
+    const lines = [npLineHTML("kettle", kk.id, "Kettle")].concat(g.parts.filter(p => !p.gap).map(p => {
+      const ctl = mtp && p.role === "sensor", inf = p.role === "info";
+      return npLineHTML(p.kind, p.id, ctl ? "Control" : ROLE[p.role], p.with ? find("kettle", p.with) : null, ctl ? "ctl" : inf ? "info" : "", ctl ? ` · at ${PLACE[at]}` : inf ? ` · at ${PLACE[at === "coil" ? "tun" : "coil"]}` : "");
+    }));
     return `<section class="np" aria-label="${esc(kk.name)}"><h3>${esc(["HLT", "Mash tun", "Boil kettle"][i])}</h3>${lines.join("")}</section>`;
   }).join("") : "";
   const extra = groups.filter(g => !v || !v.includes(g.k)).map(g => g.k.name);
@@ -438,13 +489,29 @@ function drawRig(box, sel, mini) {
   svg.removeAttribute("aria-labelledby");
   const NS = "http://www.w3.org/2000/svg", vs = $$(".vessel", svg);
   vs.forEach((el, i) => el.setAttribute("data-part", `vessel-${i}`));
+  /* the mash tun's probes where they sit (with ?probes=): its control probe, solid and marked CONTROL, and its info-only
+     probe, dashed and marked INFO ONLY, at the HERMS outlet on the coil's line into the tun (rig.js cpX), or at the
+     tun's outlet on its pipe before the pump (cpY), where Brew Day draws the info-only probe's reading */
+  const mtp = isMt(v[1].id), mAt = mtp ? placeOf(v[1].id) : "", is = mtp ? val("kettle", v[1].id, "info_sensor") : "", info = !!(is && find("sensor", is));
+  const ring = (place, tag) => {
+    const c = place === "coil", x = r1(c ? g.cpX : g.mtValve), y = c ? g.yTop : g.cpY;
+    return `<circle cx="${x}" cy="${y}" r="6"/>${c ? `<path d="M${x} ${y + 6} V${y + 30}"/><text class="ptag" x="${r1(x - 12)}" y="${y + 36}" text-anchor="end">${tag}</text>` : `<path d="M${r1(+x + 6)} ${y} H${r1(+x + 30)}"/><text class="ptag" x="${r1(+x + 38)}" y="${y + 9}">${tag}</text>`}`;
+  };
   g.x.forEach((x, i) => {
     const p = document.createElementNS(NS, "g");
-    p.setAttribute("class", "probe");
+    p.setAttribute("class", mtp && i === 1 ? "probe ctl" : "probe");
     p.setAttribute("data-part", `probe-${i}`);
-    p.innerHTML = `<path d="M${r1(x + 112)} 200 H${r1(x + 86)}"/><circle cx="${r1(x + 80)}" cy="200" r="6"/>`;
+    p.innerHTML = mtp && i === 1 ? ring(mAt, "CONTROL") : `<path d="M${r1(x + 112)} 200 H${r1(x + 86)}"/><circle cx="${r1(x + 80)}" cy="200" r="6"/>`;
     svg.appendChild(p);
   });
+  if (info) {
+    const p = document.createElementNS(NS, "g");
+    p.setAttribute("class", "probe info");
+    p.setAttribute("data-part", "probe-info");
+    p.setAttribute("data-key", ik("sensor", is));
+    p.innerHTML = ring(mAt === "coil" ? "tun" : "coil", "INFO ONLY");
+    svg.appendChild(p);
+  }
   [["el-hlt", "el-hlt"], ["el-bk", "el-bk"], ["pump-hlt", "pump-hlt"], ["pump-wort", "pump-wort"]].forEach(([elId, part]) => { const el = $("#" + elId, svg); if (el) { el.setAttribute("data-part", part); el.removeAttribute("id"); } });
   $$("[id]", svg).forEach(el => el.removeAttribute("id"));
   /* the pumps' labels name what CraftBeerPi switches there; the elements and pumps show whether they are on */
@@ -509,10 +576,16 @@ function ctlHTML(kind, id, f) {
     const u = unitText(rowMeta(kind, id, f).u);
     return `<div class="numf"><input id="${fid}" data-f="${f}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${esc(v)}" placeholder="empty" ${d}>${u ? `<span aria-hidden="true">${esc(u)}</span>` : ""}</div>`;
   }
-  const linkKind = f === "sensor" ? "sensor" : f === "heater" || f === "agitator" ? "actor" : null;
+  /* where the mash tun's control probe sits: two buttons, the HERMS outlet when empty, as on the rig today */
+  if (kind === "kettle" && f === "probe_at") {
+    const cur = placeOf(id) === "tun" ? "tun_outlet" : "herms_outlet";
+    return `<div class="seg wide" role="radiogroup" aria-labelledby="n-probe_at" ${d}>${HW_PLACES.map(([x, n]) => `<button type="button" role="radio" aria-checked="${x === cur}" tabindex="${x === cur ? 0 : -1}" data-set="${x}" data-f="probe_at">${n}</button>`).join("")}</div>`;
+  }
+  const linkKind = f === "sensor" || f === "info_sensor" ? "sensor" : f === "heater" || f === "agitator" ? "actor" : null;
   const p = propDef(kind, id, f), lk = linkKind || (p && ["sensor", "actor", "kettle", "fermenter"].includes(p.type) ? p.type : null);
   if (lk) {
-    const list = lk === "fermenter" ? [] : D[lk].filter(x => !x.fresh && !(lk === kind && x.id === id));
+    /* the info-only probe's menu leaves out the control probe, unless it's chosen already (then said, in red) */
+    const list = lk === "fermenter" ? [] : D[lk].filter(x => !x.fresh && !(lk === kind && x.id === id) && !(f === "info_sensor" && same(x.id, val(kind, id, "sensor")) && !same(x.id, v)));
     const live = lk === "sensor" && !blankish(v) && find("sensor", v) ? `<p class="fx">Reads ${esc(fmtR(v))} now.</p>` : "";
     return `<select class="fld" id="${fid}" data-f="${esc(f)}" ${d}><option value=""${blankish(v) ? " selected" : ""}>None</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}${!blankish(v) && !list.some(x => x.id === v) && lk !== "fermenter" ? `<option value="${esc(v)}" selected>An unknown one (${esc(v)})</option>` : ""}</select>${live}`;
   }
@@ -548,8 +621,9 @@ function pinClash(kind, id, f) {
 }
 function rowHTML(kind, id, r) {
   const f = r.f, s = f.replace(/\W/g, "-"), p = propDef(kind, id, f), full = p && p.description && String(p.description).length > (r.l || "").length + 12 ? p.description : "";
-  const labelled = p && p.type === "select" && (p.options || []).length <= 4 && (p.options || []).every(x => String(x).length <= 4);
-  const nm = labelled ? `<p class="nm" id="n-${s}">${marked(r.n)}</p>` : `<label class="nm" id="n-${s}" for="${f === "name" ? "name" : "f-" + s}">${marked(r.n)}</label>`;
+  const labelled = f === "probe_at" || (p && p.type === "select" && (p.options || []).length <= 4 && (p.options || []).every(x => String(x).length <= 4));
+  const tag = r.tag ? ` <span class="rtag ${r.tc}">${esc(r.tag)}</span>` : "";
+  const nm = labelled ? `<p class="nm" id="n-${s}">${marked(r.n)}${tag}</p>` : `<label class="nm" id="n-${s}" for="${f === "name" ? "name" : "f-" + s}">${marked(r.n)}${tag}</label>`;
   const key = f.startsWith("props.") ? f.slice(6) : f === "type" ? (kind === "kettle" ? "logic" : "type") : f;
   const [cls, html] = stHTML(kind, id, f), k = ik(kind, id), rs = st.row[k + "|" + f] || {};
   const rowCls = ["row", isChanged(kind, id, f) && !isNew(k) ? "chg" : "", rs.s === "wait" ? "wait" : "", rs.s === "bad" ? "bad" : ""].filter(Boolean).join(" ");
@@ -706,7 +780,7 @@ function setDraft(f, v) {
   if (!Object.keys(st.draft[k]).length && !isNew(k)) delete st.draft[k];
   /* a kettle's material brings Specific heat in or takes it away, and the boil kettle's steam condenser its name, so the
      item is drawn again */
-  if (f === "type" || f === "material" || f === "condenser") return render();
+  if (f === "type" || f === "material" || f === "condenser" || (isMt(id) && ["sensor", ...MT_FIELDS].includes(f))) return render();
   paintRow(f);
   paintChrome();
 }
@@ -1005,7 +1079,9 @@ const SCENES = {
   vesselauto() { heating(); const h = byName("kettle", "HLT"); st.open = ik("kettle", h.id); st.draft[st.open] = {capacity: "18"}; },
   vesselother() { const m = byName("kettle", "Mash Tun"); st.open = ik("kettle", m.id); st.draft[st.open] = {material: "other", specific_heat: "0.09"}; },
   /* the boil kettle's steam condenser on its lid (design/brewday STEAM-SLAYER.md), Fitted, with its name */
-  vesselslayer() { const b = byName("kettle", "Boil Kettle"); st.open = ik("kettle", b.id); st.draft[st.open] = {condenser: "fitted", condenser_name: "Steam Slayer"}; }
+  vesselslayer() { const b = byName("kettle", "Boil Kettle"); st.open = ik("kettle", b.id); st.draft[st.open] = {condenser: "fitted", condenser_name: "Steam Slayer"}; },
+  /* the mash tun's probes (?probes=): its settings, at its control probe */
+  twoprobes() { st.open = ik("kettle", byName("kettle", "Mash Tun").id); }
 };
 /* the HLT heating in AUTO, as on a brew day: its element on, and its probe climbing */
 function heating() { const h = byName("kettle", "HLT"); h.auto = true; h.target_temp = 168; const a = find("actor", h.heater); if (a) a.on = true; D.readings[h.sensor] = 152.3; }
@@ -1022,7 +1098,7 @@ function scene() {
   $("#clock").innerHTML = clockHTML();
   render();
   $("#pane").scrollTop = 0;
-  if (st.open) { const f = name === "saved" ? "props.DeltaTemp" : name === "changes" || name === "leave" ? "props.P" : name === "pin" ? "props.GPIO" : name.startsWith("vessel") ? (name === "vesselother" ? "specific_heat" : "capacity") : ""; if (f) { const el = $("#r-" + f.replace(/\W/g, "-")); if (el) el.scrollIntoView({block: "center"}); } }
+  if (st.open) { const f = name === "saved" ? "props.DeltaTemp" : name === "changes" || name === "leave" ? "props.P" : name === "pin" ? "props.GPIO" : name.startsWith("vessel") ? (name === "vesselother" ? "specific_heat" : "capacity") : name === "twoprobes" ? "sensor" : ""; if (f) { const el = $("#r-" + f.replace(/\W/g, "-")); if (el) el.scrollIntoView({block: "center"}); } }
   if (st.del) { const a = $("#ask"); if (a) a.scrollIntoView({block: "center"}); }
   if (st.file) { const p = $('[data-kettle-file="preview"]'); if (p) p.scrollIntoView({block: "start"}); }
   if (adding) { const n = $("#name"); if (n) n.focus(); }

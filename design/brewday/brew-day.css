@@ -1160,6 +1160,16 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .rig-line .lv-mtick{stroke:#7d8fa2;stroke-width:2}
 .rig-line .lv-mt{font:600 15px var(--cond);letter-spacing:.06em;fill:var(--text-3);text-anchor:end}
 .ssline{display:none;margin:-4px 0 0;font:500 15px/1.3 var(--cond);letter-spacing:.04em;color:var(--text-2)}
+/* the mash tun's info-only probe on the drawing (?probes=): sizes and places set in screen pixels by renderInfo. The
+   reading in Process Red, a measured temperature, while liquid flows past it; otherwise (no flow, no connection, "– –")
+   in Dim Steel, as the words are: Stale Grey would be under 4.5:1 at the words' size, and under the lost connection's
+   half-strength drawing. On a phone its line under the Mash Tun's window goes Dim Steel the same way */
+.rig-line .ip-dot{fill:#b9c6d2}
+.rig-line .ip-t,.rig-line .ip-s{font-family:var(--cond);font-weight:600;letter-spacing:.06em;fill:var(--text-3)}
+.rig-line .ip-v{font-family:var(--cond);font-weight:700;letter-spacing:.02em;fill:var(--pv)}
+.rig-line .infop:not([data-s=live]) .ip-v{fill:var(--text-3)}
+.rig-line .infop[data-s=still] .ip-v{font-weight:600;letter-spacing:.06em}
+.ipline:not([data-s=live]){color:var(--text-3)}
 .rig-line #ln-swirl:not(.on){display:none}
 .rig-line #ln-swirl .pf{stroke-width:3.5}
 .rig-line #ln-swirl .ch{transform-box:view-box}

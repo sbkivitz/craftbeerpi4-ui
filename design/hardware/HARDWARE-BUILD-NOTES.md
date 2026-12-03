@@ -269,3 +269,13 @@ A menu under it: Kettle ("A vessel's controller: what AUTO runs, and its probe, 
 5. A kettle can be saved to a file from its line in the list, as well as from its page.
 6. The design stays as it is, the list and a page for each item, and each switch's GPIO pin shows on its line in the list (third look; he said yes to it after seeing the comparison).
 7. Empty settings: shown as empty with what they use, and SAVE and LOAD offer to fill them in (his earlier request, through you; part of the mockup he said yes to).
+
+## The mash tun's probes: drawn for review (2 Dec), behind `?probes=`
+
+design/brewday BUILD-NOTES.md, "The mash tun's probes, a control probe and an info-only one", has the whole design. On
+this page, for the mash tun only: a "Probes" group after its Kettle group (which loses its Probe row) with **Control
+probe** (tag AUTO READS THIS, red on the PID window's black), **Control probe sits at** (HERMS OUTLET | TUN'S OUTLET),
+and **Info-only probe** (dashed tag NOTHING READS THIS; its menu leaves out the control probe; the same probe chosen for
+both is said in red and holds SAVE back). The list, the nameplate and the drawing mark them CONTROL (solid) and INFO
+ONLY (dashed), each with where it sits. `probe_at` and `info_sensor` are kettle fields, kept as the vessel's figures
+are: saving them leaves AUTO running. No control plugin's settings change. Without the flag the page is as built.

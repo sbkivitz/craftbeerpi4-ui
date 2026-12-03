@@ -234,6 +234,13 @@ function gDemo(scene) {
     mt: {pv: [[hms(8, 30), 66.0], [hms(9, 25), 66.0, "h"], [hms(9, 26), 156.0, "s"], [hms(9, 28), 156.0, "h"], [hms(9, 30), 150.9, "s"], [hms(10, 4, 20), 150.2, "l"]]},
     bk: {pv: [[hms(8, 30), 71.6]], out: [[hms(8, 30), E, 0]]}
   };
+  /* #mt2-rest with the control probe at the tun's outlet (?probes=two or tun): the #mash day to 14:16:40, the Mash Tun's
+     line the mash, which climbs to the rest about 2 °F behind the HERMS outlet, the line it follows as today */
+  if (scene === "mt2-rest" && MT_AT === "tun") {
+    const d = gDemo("mash");
+    d.mt.pv = mtMash.filter(k => k[0] <= hms(14, 9, 40)).concat([[hms(14, 15, 30), 145.4, "l"], [hms(14, 16, 40), 147.1, "e"]]);
+    return d;
+  }
   /* #stopped, #reset, #reset-done: STOP at 14:32:31 took the mash tun's AUTO off, and its HERMS with it: no SV from then,
      and the HLT element off */
   const end = ["stopped", "reset", "reset-done"].includes(scene) ? hms(14, 32, 31) : E;

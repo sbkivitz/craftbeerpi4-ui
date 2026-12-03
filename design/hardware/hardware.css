@@ -342,6 +342,25 @@ mark{padding:0 1px;border-radius:2px;background:var(--mark);color:var(--mark-ink
 .rig-line .pump.hot .p-ring,.rig-line .pump.sel .p-ring{stroke:var(--active-edge);stroke-width:5}
 .probe.hot path,.probe.sel path,.probe.hot circle,.probe.sel circle{stroke:var(--active-edge)}
 .probe.hot circle,.probe.sel circle{fill:var(--active)}
+/* the mash tun's probes (?probes=, design/brewday): the one AUTO reads and the one only shown must never be mistaken.
+   The control probe: solid, its word CONTROL in Panel White, and a tag in the PID window's black with Process Red, the
+   colour of the number it becomes on Brew Day: AUTO READS THIS. The info-only probe: dashed, quieter, its tag dashed in
+   Dim Steel: NOTHING READS THIS. Said in words as well as by line and colour, in the list, the nameplates, the settings
+   and the drawing */
+.rtag{display:inline-block;margin-left:10px;padding:5px 8px;border-radius:4px;font:700 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;vertical-align:3px}
+.rtag.ctl{background:var(--face);box-shadow:var(--sunk);color:var(--pv)}
+.rtag.info{border:1px dashed var(--edge);color:var(--text-3)}
+.hp.ctl .k,.np button.ctl .k{color:var(--text);font-weight:700}
+.hp.info{border-style:dashed;background:transparent}
+.hp.info .t{font-weight:500;color:var(--text-2)}
+.hp .sub small.rl{color:var(--text-2)}
+.hp.info .sub small.rl{color:var(--text-3)}
+.np button.info{background:transparent;box-shadow:none;border:1px dashed var(--edge)}
+.np button.info .t{font-weight:500;color:var(--text-2)}
+.probe.info circle{stroke-dasharray:4 3}
+.probe .ptag{font:700 24px var(--cond);letter-spacing:.08em;fill:var(--text)}
+.probe.info .ptag{fill:var(--text-3)}
+.seg.wide{grid-auto-columns:minmax(150px,auto)}
 
 /* an item open: its plate, headed by where it is in the brewhouse, what it is and its state now */
 .sheet{padding:14px 18px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
