@@ -35,6 +35,7 @@ const M = {
 
   HLT_PUMP_WITH_HEAT: {n: "Run the HLT pump while BrewStart heats the strike water", h: "So the water doesn't settle into hot and cool layers while nobody is there. When anything else heats the HLT before the sparge, you're asked to start the pump instead, once a step. Heating by hand never starts it or asks: the pump may not be primed, or its hoses may not be in place. It keeps running when the heat stops, and you can still stop it. No: nothing starts the HLT pump or asks for it.", syn: "recirc agitator stir layers manual brewstart ask prompt"},
   AddStrikeWaterStep: {n: "Add Heat strike water as step 1", h: "On a HERMS, where the mash is heated through the HLT: a BrewStart that heats the strike water in the HLT and holds it until you press NEXT. Imports add it, and LOAD adds it to a recipe with nothing heating its strike water. Its time is left for you to set on Brew Day.", syn: "brewstart strike water heat hlt herms step first import load"},
+  GRAIN_ABSORPTION: {n: "Grain absorption", unit: F ? "gal/lb" : "L/kg", calc: F ? "beersmith" : "", h: F ? "The water each pound of grain soaks up and keeps. Heat strike water adds it to the water it heats in the HLT. About 0.12 is usual; USE on Figures sets it from your past brews." : "The water each kilogram of grain soaks up and keeps. Heat strike water adds it to the water it heats in the HLT. About 1.0 is usual; USE on Figures sets it from your past brews.", syn: "grain absorption absorbed soaked kept retained water hlt strike sparge heat strike water figures use beersmith fl oz"},
   AddMashInStep: {n: "Add a mash-in step if the recipe has none"},
   steps_mashin: {n: "Mash-in step type", blank: "Standard: MashInStep"},
   steps_mash: {n: "Mash step type", blank: "Standard: MashStep"},
@@ -107,7 +108,7 @@ const G = [
   {id: "recipes", name: "Recipes", sum: "Bringing recipes in, from Brewfather or a file",
     parts: [{rows: ["AUTHOR", "AutoMode", "brewfather_user_id", "brewfather_api_key", "brewfather_list_length", "RECIPE_CREATION_PATH"]}]},
   {id: "mash", name: "Mash and sparge", sum: "Mash in, the mash, mash out and the sparge", see: "MASH_TUN",
-    parts: [{h: "While you brew", rows: ["HLT_PUMP_WITH_HEAT"]}, {h: "In imported recipes", rows: ["AddStrikeWaterStep", "AddMashInStep", "steps_mashin", "steps_mash", "AddMashOutStep", "steps_mashout", "steps_sparge"]}]},
+    parts: [{h: "While you brew", rows: ["HLT_PUMP_WITH_HEAT"]}, {h: "In imported recipes", rows: ["AddStrikeWaterStep", "GRAIN_ABSORPTION", "AddMashInStep", "steps_mashin", "steps_mash", "AddMashOutStep", "steps_mashout", "steps_sparge"]}]},
   {id: "boil", name: "Boil", sum: "Heating to the boil, the boil timer and the lid alert", see: "BoilKettle",
     parts: [{h: "While you brew", rows: ["CONFIRM_BEFORE_BOIL", "BoilAutoTimer", "steps_boil_lid_alert", "steps_boil_actor"]}, {h: "In imported recipes", rows: ["steps_boil", "steps_boil_temp"]}]},
   {id: "cool", name: "Whirlpool and cooling", sum: "The whirlpool hops and cooling the wort",
@@ -271,6 +272,8 @@ const shown = (k, v) => {
 };
 const mb = b => b >= 1e6 ? (b / 1e6).toFixed(1).replace(/\.0$/, "") + " MB" : Math.round(b / 1e3) + " KB";
 function calc(k) {
+  /* grain absorption in BeerSmith's own unit, as its equipment profile shows it: a gal/lb is 8 fl oz/oz */
+  if (meta(k).calc === "beersmith") { const t = String(val(k) == null ? "" : val(k)).trim(), a = Number(t); return t !== "" && isFinite(a) && a >= 0 ? `In BeerSmith: Grain Absorption ${(a * 8).toFixed(2)} fl oz/oz.` : ""; }
   const max = Number(val("SENSOR_LOG_MAX_BYTES")), n = Number(val("SENSOR_LOG_BACKUP_COUNT"));
   if (meta(k).calc === "size") return max > 0 ? `That is ${mb(max)}.` : "";
   if (!(max > 0) || !(n >= 0)) return "";

@@ -1,8 +1,8 @@
 /* A snapshot of the simulator's settings (CBPI_CONFIG) from http://127.0.0.1:8000/config/ (cbpi4 4.7.7.post36), with
    AddMashOutStep and BREWDAY_ALARM_SOUND as port 8012 serves them at cbpi4 4.7.7.post37, the phone alerts' twelve
    settings and the plugin's hidden version as it serves them at cbpi4 4.7.7.post47 with cbpi4-PushOver 0.0.10.post2,
-   BREWDAY_LEVELS as cbpi4 4.7.7.post93 adds it, WATER_LEVEL_WARNINGS as cbpi4 4.7.7.post96 adds it, and AddStrikeWaterStep as
-   cbpi4 4.7.7.post101 adds it (each of these
+   BREWDAY_LEVELS as cbpi4 4.7.7.post93 adds it, WATER_LEVEL_WARNINGS as cbpi4 4.7.7.post96 adds it, AddStrikeWaterStep as
+   cbpi4 4.7.7.post101 adds it, and GRAIN_ABSORPTION as the simulator serves it (each of these
    marked new: true), and the simulator's kettles, switches, probes and step types (CBPI_THINGS).
    Generated; do not edit by hand. */
 window.CBPI_CONFIG = {
@@ -242,6 +242,14 @@ window.CBPI_CONFIG = {
 "s": "craftbeerpi",
 "t": "select",
 "v": "Yes"
+},
+"GRAIN_ABSORPTION": {
+"d": "Water the grain keeps, in gallons per pound of grain: 0.12 to start with. With a recipe's volume before the boil, from its BeerSmith file, it gives the HLT's water for a new BrewStart. BeerSmith keeps yours in its equipment profile, as Grain Absorption in fl oz per oz: divide that by 8.",
+"new": true,
+"o": null,
+"s": "steps",
+"t": "number",
+"v": 0.12
 },
 "HLT_PUMP_WITH_HEAT": {
 "d": "While BrewStart heats the strike water, start the HLT pump (the HLT kettle's agitator) with the heat, so the water does not settle into hot and cool layers; nobody may be there, so starting a BrewStart step asks you to check the pump and its valves. When anything else starts heating the HLT before the sparge - its AUTO under another step, or the mash tun's HERMS - you are asked to start the HLT pump instead, once a step. Never for the HLT element switched on by hand: the pump may not be primed, or its hoses in place. It is left running when the heating stops, and you can still stop it. No: nothing starts the HLT pump or asks for it.",

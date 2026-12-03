@@ -422,8 +422,7 @@ including "strike" and "brewstart". It is the first row of Mash and sparge's "In
 AddMashInStep, because it is the first step an import adds. `settings-data.js` has the core's own description,
 Yes / No, Yes. To build: run `port.mjs`, which regenerates `catalog.js` and `demo-data.js`.
 
-GRAIN_ABSORPTION has no entry either, so the build shows it under "Not sorted yet" too. It isn't in the mockup yet;
-it needs a name, a place and a line of help before it can be built.
+GRAIN_ABSORPTION had no entry either: see the next section.
 
 **The title bar.** The mockup's clock now matches Brew Day's: the time, 14:32, and beside it the day and date, FRI
 20 NOV, which goes when there isn't room, with Brew Day's phone rules. Nothing to build: the built Settings page is
@@ -434,3 +433,36 @@ the time, the new row first in its part, nothing under "Not sorted yet", FIND "s
 
 Changed: `settings.html`, `settings.css`, `settings.js` (the entry, the group's row, the clock's room),
 `settings-data.js`, `GROUPING.md` and this file.
+
+## Grain absorption (3 Dec): ready to build
+
+GRAIN_ABSORPTION, the water the grain keeps, in gal/lb on a °F brewery and L/kg on °C (0.12 and 1.0 to start with),
+has no entry in the build's catalog, so it shows under "Not sorted yet". Heat strike water adds it to the water it
+heats in the HLT (`cbpi/controller/strike_water_step.py` `hlt_water`, and `recipeWater` on the recipe pages and Brew
+Day), and USE on Figures writes it from measured brews.
+
+The mockup's entry:
+- `n` "Grain absorption": the keyword first, and the name BeerSmith uses for it.
+- `unit` "gal/lb" on °F, "L/kg" on °C, as Brew Day writes "qt/lb".
+- `h` on °F: "The water each pound of grain soaks up and keeps. Heat strike water adds it to the water it heats in the
+  HLT. About 0.12 is usual; USE on Figures sets it from your past brews." On °C: "each kilogram" and "About 1.0".
+- `calc` "beersmith", on °F only: a line under the box, "In BeerSmith: Grain Absorption 0.96 fl oz/oz.", following
+  what is typed (a gal/lb is 8 fl oz/oz). It saves the brewer dividing his BeerSmith equipment profile's figure by 8,
+  which is what CraftBeerPi's own description asks. None on °C: BeerSmith's metric unit for it wasn't checked.
+- `syn`: "grain absorption absorbed soaked kept retained water hlt strike sparge heat strike water figures use
+  beersmith fl oz".
+- Its place: the second row of Mash and sparge's "In imported recipes", under Add Heat strike water as step 1, the
+  step whose water it sets (GROUPING.md, Placement calls).
+- Blank, like any number, isn't saved: "Type a number, like 0.12." CraftBeerPi works out no water without it. No range
+  is enforced, as for every number on the page.
+
+To build: run `port.mjs` (`catalog.js` and `demo-data.js`), and add the "beersmith" branch to `calc` in `page.js`, as
+the mockup's `calc` in `settings.js` has it; `port.mjs` doesn't carry `calc`.
+
+Checked: `hsw_presses` (at 1920×1080, 1440×900, 1100×800, 390×844 and 360×740: its place, name, unit, figure, BeerSmith
+line and help, nothing over the edge, the box 48 px tall; 0.125 typed gives 1.00 fl oz/oz; blank gives no BeerSmith
+line and "Type a number, like 0.12."; FIND "absorption", "beersmith", "fl oz" and "kept water" find it; nothing under
+"Not sorted yet"). A °C brewery checked by hand: L/kg, the kilogram help, no BeerSmith line. `impeccable detect`: 5
+findings and 1 advisory note, as before.
+
+Changed: `settings.js` (the entry, the group's row, `calc`), `settings-data.js`, `GROUPING.md` and this file.

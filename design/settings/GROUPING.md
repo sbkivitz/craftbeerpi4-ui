@@ -57,12 +57,13 @@ Counts below are the simulator's 51 visible settings plus Brett's two new ones (
 | 1 | Start the HLT pump when AUTO or the HERMS heats the HLT | HLT_PUMP_WITH_HEAT | yes / no |
 | | **In imported recipes** | | |
 | 2 | Add Heat strike water as step 1 *new* | AddStrikeWaterStep | yes / no |
-| 3 | Add a mash-in step if the recipe has none | AddMashInStep | yes / no |
-| 4 | Mash-in step type | steps_mashin | step type (blank: MashInStep) |
-| 5 | Mash step type | steps_mash | step type (blank: MashStep) |
-| 6 | Add a mash out if the recipe has none *new* | AddMashOutStep | yes / no |
-| 7 | Lautering stop after the mash | steps_mashout | step type (only NotificationStep adds one) |
-| 8 | Sparge step type | steps_sparge | SpargeStep / MashStep |
+| 3 | Grain absorption *new* | GRAIN_ABSORPTION | number, gal/lb (L/kg on °C), with BeerSmith's fl oz/oz under it on °F |
+| 4 | Add a mash-in step if the recipe has none | AddMashInStep | yes / no |
+| 5 | Mash-in step type | steps_mashin | step type (blank: MashInStep) |
+| 6 | Mash step type | steps_mash | step type (blank: MashStep) |
+| 7 | Add a mash out if the recipe has none *new* | AddMashOutStep | yes / no |
+| 8 | Lautering stop after the mash | steps_mashout | step type (only NotificationStep adds one) |
+| 9 | Sparge step type | steps_sparge | SpargeStep / MashStep |
 
 ## 4. Boil
 
@@ -172,6 +173,12 @@ A plugin this page doesn't know gets its own heading here, named after the plugi
 
 - **Mash tun and Boil kettle** sit in Brewhouse, not in Mash or Boil, because the brew-day screen and the HLT pump also use them to tell the kettles apart. Mash and sparge, and Boil, each show a line such as "Boil kettle: Boil Kettle, chosen in Brewhouse" with a CHANGE IT IN BREWHOUSE button.
 - **Start the HLT pump when AUTO or the HERMS heats the HLT** sits in Mash and sparge because it starts the pump only until the sparge.
+- **Grain absorption** sits under Add Heat strike water as step 1, in Mash and sparge's "In imported recipes", because
+  its job is that step's water: the HLT's water a new Heat strike water heats. It also counts on the recipe pages,
+  for an import's "more than the HLT holds" warning and in Brew Day's liquid levels, but never on its own. The part's
+  heading is near enough: the water is worked out when the step goes in, by an import or LOAD. It isn't in Plugins
+  beside BrewStart efficiency, the other figure USE on Figures sets: that group is for plugins, and this is
+  CraftBeerPi's own.
 - **Override switch** sits in Brewhouse because it describes how the rig is wired (Recirc_PUMP's own switch), even though its key starts BREWDAY_.
 - **Recipe step defaults** sit in the stage they make, with "In imported recipes" over them, so "sparge step type" is under Sparge rather than in a block of 15 import settings.
 - **Phone alerts** (approved 20 Nov) get a group of their own, right after Timers and alerts, rather than a second part inside it: the list on the left then says "Phone alerts" by name, and the setup steps and the test get a plate to themselves. Inside Timers and alerts it would have grown from 4 settings to 16, and the list wouldn't show the word "phone". The cost is ten groups: on a 1366×768 laptop the list's rows sit 2 px apart instead of 5, so all ten still fit.
