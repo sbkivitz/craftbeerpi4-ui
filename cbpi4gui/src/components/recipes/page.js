@@ -3,8 +3,8 @@
 // A recipe is shown as Brew Day's recipe column shows it, in the same place; the book, a step's settings and importing
 // sit beside it. LOAD puts a recipe on Brew Day: one tap, unless a brew has begun or the recipe it replaces isn't in the
 // Recipe Book (then it asks), or a step runs (then it says why not). A new step goes in where its kind belongs in a brew;
-// MOVE, then PUT IT HERE, moves a step any distance in two taps; a recipe without BrewStart offers it as step 1, filled
-// in from the rig. The recipe pages' mockup (design/recipes) is this page: this is its recipes.js, the same functions
+// MOVE, then PUT IT HERE, moves a step any distance in two taps; a recipe without BrewStart offers Heat strike water, a
+// BrewStart, as step 1, filled in from the rig, as CraftBeerPi adds it to every import and LOAD on a HERMS. The recipe pages' mockup (design/recipes) is this page: this is its recipes.js, the same functions
 // writing the same markup, styled by its own stylesheet (recipes.css, made from the mockup's by design/recipes/port.mjs).
 // What the page knows about each kind of step - plain names, lines, units, parts - is catalog.js, made from the mockup's
 // recipes-catalog.js by the same script. A step reads as Brew Day reads it (brewday/live.js stepModel and bookLine).
@@ -46,7 +46,7 @@
 //   reader for every screen, where the mockup has its own timeOfDay, boxText and readTime.
 import { GROUPS, KINDS, TYPES, START } from "./catalog";
 import { call, why as callWhy } from "../brewday/api";
-import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText } from "../brewday/live";
+import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText, hltWater } from "../brewday/live";
 import { settingsClockFormat, formatTimeOfDay, formatDayTime, parseTypedTime, halfOfDay, NBSP, TWELVE_HOUR } from "../util/timefmt";
 import { clearKeyboard } from "../util/keyboard";
 import { MASH_WATER, waterRatio, ratioWarning, leastWater, hltFill, leastFrom, volText, ratioText } from "../util/mashwater";
@@ -174,17 +174,22 @@ function atWords(ep) {
   return ` at ${formatDayTime(d, {day: week ? "weekday" : "date", format: clockFmt()})}`;
 }
 /* a step as Brew Day's recipe column lists it (live.js stepModel): its name, its temperature and minutes, a note, the
-   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much there
-   is, with the weekday where its day is a date ("ready by 7:00 AM Sat", "start at 5:30 AM Sat"); the dough-in MashIn
-   its pre-heat (pre), where it has one over its rest, as Brew Day's row says it */
-function stepView(s, pre) {
+   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much water
+   the HLT holds, named as the HLT's (hltWater): the strike and sparge water together, with the weekday where its day is
+   a date ("ready by 7:00 AM Sat", "start at 5:30 AM Sat"); on Brew Steps (live), still to come, "no time set" in amber
+   where it has no time, as Brew Day's row says it: it can't start without one (ph, the same words with the amber in
+   place); the dough-in MashIn its pre-heat (pre), where it has one over its rest, as Brew Day's row says it */
+const NO_TIME = "no time set";
+function stepView(s, pre, live) {
   const p = s.props || {}, m = stepModel({...s, props: p}, D.roles, U()), v = {n: s.name || kindName(s.type)};
   if (s.type === "BrewStart") {
     const on = norm(p.Mode) === "Date" && ymd(p.StartDate) ? WEEK[new Date(`${ymd(p.StartDate)}T12:00:00`).getDay()] : "", at = m.ready || m.start;
-    v.p = [m.temp != null ? `${fmt(m.temp)} ${U()}` : "", at ? `${m.ready ? "ready by" : "start at"} ${tod(at)}${on ? NBSP + on : ""}` : "", m.vol ? `${fmt(m.vol)} ${m.volU}` : ""].filter(Boolean).join(" · ");
+    const parts = [m.temp != null ? `${fmt(m.temp)} ${U()}` : "", at ? `${m.ready ? "ready by" : "start at"} ${tod(at)}${on ? NBSP + on : ""}` : live ? NO_TIME : "", m.vol ? hltWater(fmt(m.vol), m.volU) : ""].filter(Boolean);
+    v.p = parts.join(" · ");
+    if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(" · ");
   } else v.p = [m.temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${fmt(m.temp)} ${U()}` : "", m.min ? `${fmt(m.min)} min` : ""].filter(Boolean).join(" · ");
   if (m.note) v.note = m.note;
-  // the malt is asked for at the pre-heat, so "160.6 °F, then malt" takes the place of "Add the malt when…"
+  // the malt is asked for at the pre-heat, so "161.3 °F, then malt" takes the place of "Add the malt when…"
   if (s.type === "MashInStep" && pre != null) { v.p = [`${pre.toFixed(1)} ${U()}, then malt`, m.min ? `${fmt(m.min)} min` : ""].filter(Boolean).join(" · "); delete v.note; }
   if (m.adds) v.adds = m.adds;
   return v;
@@ -240,7 +245,7 @@ function fresh() {
     dragOver: false,
     stepsSig: ""
   };
-  D = {unit: "C", kettles: [], sensors: [], actors: [], config: {}, types: {}, version: "", connected: false, loaded: false, steps: [], basic: {}, bf: [], roles: {}};
+  D = {unit: "C", kettles: [], sensors: [], actors: [], config: {}, types: {}, version: "", connected: false, loaded: false, steps: [], basic: {}, bf: [], roles: {}, herms: false, hlt: ""};
 }
 const book = file => st.book.find(r => r.file === file);
 const sorted = () => [...st.book].sort((p, q) => (q.modified || 0) - (p.modified || 0) || String(p.name).localeCompare(String(q.name), undefined, {sensitivity: "base"}));
@@ -261,6 +266,10 @@ function coreFrom(post) {
 const orders = () => coreFrom(58);
 /* an import's UPDATE and ADD AS A NEW RECIPE (POST /upload/xml with update or new): 4.7.7.post72 and later */
 const updates = () => coreFrom(72) === true;
+/* a HERMS brewery on a CraftBeerPi that puts Heat strike water first in what it imports and loads (4.7.7.post101 and
+   later, strike_water_step.herms), and whether it does: AddStrikeWaterStep not No */
+const strikeKnown = () => D.herms && coreFrom(101) === true;
+const strikeAdds = () => strikeKnown() && norm(C("AddStrikeWaterStep")) !== "No";
 /* the recipe on Brew Day, from CraftBeerPi's brew steps: where it came from in the book, when, and how far it has got */
 function refreshLoaded() {
   const S = D.steps, B = D.basic || {};
@@ -426,10 +435,10 @@ function hltOf(steps) {
   return (other || D.kettles.find(k => /\bHLT\b|hot liquor/i.test(k.name)) || {}).id || "";
 }
 // a new step of a kind: CraftBeerPi's own starting values, and the vessel its kind belongs to. A BrewStart is filled in
-// from the rig (brewStartProps), and says from where
+// from the rig (brewStartProps), says from where, and is named as the one CraftBeerPi adds to imports and at LOAD
 function newStep(type) {
   const g = (CAT.KINDS[type] || {}).g, ed = E(), props = {...(CAT.START[type] || {})};
-  const s = {_k: "n" + (KEY++), name: kindName(type), type, props, status: st.page === "steps" ? "I" : undefined};
+  const s = {_k: "n" + (KEY++), name: type === "BrewStart" ? STRIKE_STEP : kindName(type), type, props, status: st.page === "steps" ? "I" : undefined};
   if (type === "BrewStart") { const f = brewStartProps(ed); s.props = f.props; s._fill = f.fill; return s; }
   if (!CAT.KINDS[type]) ((D.types[type] || {}).properties || []).forEach(p => { if (p && p.label && p.default_value != null && !(p.label in props)) props[p.label] = p.default_value; });
   const labels = labelsOf(type), kettleish = l => typeOf(type, l) === "kettle";
@@ -439,7 +448,22 @@ function newStep(type) {
   if (type === "BoilStep" && num(C("steps_boil_temp")) != null) props.Temp = C("steps_boil_temp");
   return s;
 }
-const hasBrewStart = steps => steps.some(s => s.type === "BrewStart" && !s._removed);
+/* whether steps heat the strike water already, as CraftBeerPi tells it (strike_water_step.has_one): a BrewStart, or a
+   MashIn on the HLT. One removed and not saved yet counts, as UNDO brings it back */
+const mashInTypes = () => ["MashInStep", norm(C("steps_mashin"))].filter(Boolean);
+const heatsStrike = steps => { const hlt = D.hlt || hltOf(steps); return steps.some(s => s.type === "BrewStart" || (mashInTypes().includes(s.type) && !!hlt && norm((s.props || {}).Kettle) === hlt)); };
+// whether steps mash in the mash tun (strike_water_step.mashes_in): a MashIn or a mash rest on it
+const mashesIn = steps => { const mt = norm(C("MASH_TUN")), kinds = [...mashInTypes(), "MashStep", norm(C("steps_mash"))].filter(Boolean); return !!mt && steps.some(s => kinds.includes(s.type) && norm((s.props || {}).Kettle) === mt); };
+/* the steps Heat strike water goes first in (strike_water_step.needs_one), and the ones + Heat strike water is offered
+   on: they mash in the mash tun, and nothing listed heats their strike water */
+const wantsStrike = steps => mashesIn(steps) && !heatsStrike(steps);
+/* the step that heats the strike water. On a HERMS brewery (D.herms) CraftBeerPi puts one first in every recipe it
+   imports, in a recipe LOAD puts on Brew Day, that wants one (wantsStrike), and once in every Recipe Book recipe that
+   wants one (core 4.7.7.post101, AddStrikeWaterStep): a BrewStart filled in as + Heat strike water fills one, its time
+   left blank */
+const STRIKE_STEP = "Heat strike water";
+/* Brew Day's copy of a book recipe starting with the Heat strike water LOAD put first, which the book's copy wants */
+const addedOnDay = r => !!r && isLoaded(r.file) && Array.isArray(r.steps) && strikeAdds() && wantsStrike(r.steps) && (st.loaded.steps[0] || {}).type === "BrewStart";
 /* the first place a step can go: on Brew Steps, after the last step that has begun (done, running, stopped or
    failed), since CraftBeerPi runs the steps still to come in order; in the book, anywhere */
 function firstFree(ed) {
@@ -539,15 +563,16 @@ function recipeNumbers() {
    recipe needs and the least the HLT keeps over its element and coil (hltFill), else the water of the newest past
    brew that recorded it (labelled with that brew), else none, saying so, and as its strike temperature the recipe's
    strike, else the temperature of its mash in.
-   The time is left for the brewer: it is the one thing only he knows,
-   and SAVE waits for it. The day is Tomorrow from noon by CraftBeerPi's clock (the night before), Today before; every
-   way of adding one waits for that clock (bsWhy) */
+   The time is left for the brewer: it is the one thing only he knows. On Brew Steps SAVE waits for it, and the day is
+   Tomorrow from noon by CraftBeerPi's clock (the night before), Today before; every way of adding one waits for that
+   clock (bsWhy). In the Recipe Book a recipe's BrewStart may keep its time blank until the night before, and its day is
+   Tomorrow, as the book keeps a BrewStart's day */
 function brewStartProps(ed) {
   const L = ed ? live(ed) : [], src = newestBrewStart(), q = src ? src.s.props || {} : {}, mi = L.find(s => s.type === "MashInStep");
   const numbers = recipeNumbers(), w = recipeWater(numbers, C("GRAIN_ABSORPTION"), D.unit), unit = volUnit(), now = cbNow();
   const past = !w && st.past && st.past !== "wait" ? st.past : null;
   const kettle = q.Heat_Kettle || hltOf(L), least = w ? leastWater((D.kettleData || []).find(x => x && x.id === kettle) || null, D.unit, w.unit) : null;
-  const props = {Timing: "Ready by", Mode: now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
+  const props = {Timing: "Ready by", Mode: st.page !== "steps" ? "Tomorrow" : now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
     Heat_Kettle: kettle, Ready_Temp: recipeStrike(numbers) ?? (mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? ""),
     Volume: w ? hltFill(w, least) : past ? Math.round(past.vol * 10) / 10 : "", Volume_Unit: w ? w.unit : past ? past.unit : unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
     Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
@@ -849,13 +874,14 @@ function cbClockHTML() {
   return `<div class="cbbar"><p class="cbclk"><span class="seen" aria-hidden="true">${esc(seen)}</span><span class="sr">${esc(said)}</span></p></div>`;
 }
 /* what a BrewStart still needs before it can be saved, for a setting (said under it) or for the whole step (said by
-   SAVE): the time always; the vessel, which both timings heat, where its row shows; the element's watts for Ready by,
-   which works out from them when to heat. A time typed that can't be read is said once its box is left, not while it
-   is being typed */
+   SAVE): the time on Brew Steps, as BrewStart can't start without one (in the Recipe Book a recipe's time can stay blank
+   until the night before, as an import leaves it); the vessel, which both timings heat, where its row shows; the
+   element's watts for Ready by, which works out from them when to heat. A time typed that can't be read is said once its
+   box is left, not while it is being typed */
 function needOf(s, label) {
   if (s.type !== "BrewStart" || s._removed) return "";
   const p = s.props || {}, ready = readyBy(p);
-  if (label === "StartTime" && !hm(p.StartTime)) return !norm(s._tt ?? p.StartTime) ? "Needed: without a time, BrewStart can't start." : s._typing ? ""
+  if (label === "StartTime" && !hm(p.StartTime)) return !norm(s._tt ?? p.StartTime) ? (st.page === "steps" ? "Needed: without a time, BrewStart can't start." : "") : s._typing ? ""
     : twelve() ? "That isn't a time: type it as 7, 7:30 or 730, and tap AM or PM." : "That isn't a time: type it as 7, 7:30 or 19:30.";
   if (label === "Ready_Temp") return num(p.Ready_Temp) == null ? "Needed: how hot to heat the water." : "";
   if (label === "StartDate" && p.Mode === "Date" && !ymd(p.StartDate)) return "Needed with DATE.";
@@ -876,15 +902,37 @@ function needsWhy(ed) {
   if (!ed) return "";
   const x = blockedOf(ed);
   if (x) return blockedWords(x);
-  const words = {StartTime: "Set BrewStart's time first.", StartDate: "Give BrewStart its date first.", Heat_Kettle: "Choose BrewStart's vessel first.", Heater_Watts: "Give BrewStart the element's watts first.", Ready_Temp: "Give BrewStart's strike temperature first."};
   for (const s of live(ed)) {
     if (s.type !== "BrewStart" || !stepChange(ed, s).tag) continue;
     if (bsFixed(ed, s)) return "Put BrewStart's name and kind back first: they can't change while it runs.";
+    // the step by the name the column shows it by
+    const nm = nameIn(s), words = {StartTime: `Set the time for ${nm} first.`, StartDate: `Give ${nm} its date first.`, Heat_Kettle: `Choose the vessel for ${nm} first.`, Heater_Watts: `Give ${nm} the element's watts first.`, Ready_Temp: `Give ${nm} its strike temperature first.`};
     for (const l of Object.keys(words)) if (needOf(s, l)) return words[l];
   }
   return "";
 }
-// SAVE's second line for what it waits for: "set BrewStart's time first", "move BrewStart below MashIn first"
+/* a tap on SAVE while it waits for a BrewStart's setting: the first one it waits for, in needsWhy's order, its plate
+   open and its box ready, its "Needed" line saying why, and a screen reader told the same. False where SAVE waits for
+   something else (a step that has to move, a running BrewStart's name), which is said under SAVE */
+const NEEDS = ["StartTime", "StartDate", "Heat_Kettle", "Heater_Watts", "Ready_Temp"];
+function goToNeed(ed) {
+  if (!ed || blockedOf(ed)) return false;
+  for (const s of live(ed)) {
+    if (s.type !== "BrewStart" || !stepChange(ed, s).tag) continue;
+    if (bsFixed(ed, s)) return false;
+    const l = NEEDS.find(x => needOf(s, x));
+    if (!l) continue;
+    say(needsWhy(ed));
+    if (l === "StartTime") { showWhen(s._k); return true; }
+    jump(s._k);
+    const r = $(`#r-${CSS.escape(s._k)}-${l}`), f = $(`#i-${CSS.escape(s._k)}-${l}`) || (r && r.querySelector("input, select, textarea, button"));
+    if (r) r.scrollIntoView({block: "center"});
+    if (f) f.focus({preventScroll: true});
+    return true;
+  }
+  return false;
+}
+// SAVE's second line for what it waits for: "set the time for Heat strike water first", "move BrewStart below MashIn first"
 function needsSmall(ed) {
   const x = blockedOf(ed);
   if (x) return `move ${nameIn(x.s)} below ${nameIn(x.begun)} first`;
@@ -937,7 +985,7 @@ function stepsListHTML(steps, o = {}) {
     return `<li class="slot"><button type="button" class="put" data-put="${g}" aria-label="Put ${esc(nameIn(mv))} here, as step ${n}">PUT IT HERE<small>as step ${n}</small></button></li>`;
   };
   const rows = steps.map((s, i) => {
-    const v = stepView(s, o.pre && o.pre.mi === s ? o.pre.t : null), ch = ed ? stepChange(ed, s) : {tag: ""};
+    const v = stepView(s, o.pre && o.pre.mi === s ? o.pre.t : null, !!o.run && !s._removed && (!s.status || s.status === "I")), ch = ed ? stepChange(ed, s) : {tag: ""};
     let right;
     if (o.run) {
       const isCur = b && b.state === "running" && st.loaded && st.loaded.steps[b.cur] && st.loaded.steps[b.cur].id === s.id;
@@ -948,14 +996,15 @@ function stepsListHTML(steps, o = {}) {
     else if (ch.tag) right += `<span class="tag${ch.tag === "removed" ? " gone" : ""}">${ch.tag === "new" ? "NEW" : ch.tag === "removed" ? "REMOVED" : ch.tag === "moved" ? "MOVED" : "CHANGED"}</span>`;
     const cur = !mv && o.cur && s._k && o.cur === s._k ? ' aria-current="true"' : "";
     const cls = `step${s.status === "D" && o.run ? " done" : ""}${ch.tag === "removed" ? " removed" : ""}${s === mv ? " moving" : ""}`;
-    const inner = `<span class="n">${i + 1}</span><span class="t">${esc(v.n)}</span>${v.p ? `<span class="p">${esc(v.p)}</span>` : ""}${v.note ? `<span class="p">${esc(v.note)}</span>` : ""}<span class="s">${right}</span>${v.adds ? `<span class="adds">${v.adds.map(a => `<span>${typeof a[0] === "number" ? `${fmt(a[0])} min` : esc(a[0])}</span><span>${esc(a[1])}</span><span>${esc(a[2])}</span>`).join("")}</span>` : ""}`;
+    const inner = `<span class="n">${i + 1}</span><span class="t">${esc(v.n)}</span>${v.ph ? `<span class="p">${v.ph}</span>` : v.p ? `<span class="p">${esc(v.p)}</span>` : ""}${v.note ? `<span class="p">${esc(v.note)}</span>` : ""}<span class="s">${right}</span>${v.adds ? `<span class="adds">${v.adds.map(a => `<span>${typeof a[0] === "number" ? `${fmt(a[0])} min` : esc(a[0])}</span><span>${esc(a[1])}</span><span>${esc(a[2])}</span>`).join("")}</span>` : ""}`;
     const go = s._k || "i" + i, before = mv && !s._removed ? slot(L.indexOf(s)) : "";
     if (mv) return `${before}<li id="c-${esc(go)}"><div class="${cls}">${inner}</div></li>`;
     return `<li id="c-${esc(go)}"><button type="button" class="${cls}" data-go="${esc(go)}"${cur} aria-label="Step ${i + 1}, ${esc(v.n)}${v.p ? ", " + esc(v.p) : ""}. Open its settings">${inner}</button></li>`;
   }).join("") + slot(L.length);
   const offers = o.bsadd && !mv && hasKind("BrewStart"), bw = offers ? bsWhy() : "", bsWait = bw ? ` aria-disabled="true" data-why="${esc(bw)}"` : "";
   const at = (ed ? firstFree(ed) : 0) + 1;
-  const offer = offers ? `<li class="bsrow"><button type="button" class="bsadd" data-bsadd aria-label="Add BrewStart: hot water by a set time, goes in as step ${at}"${bsWait}><span class="n" aria-hidden="true">+</span><b>BrewStart</b><span class="d">Hot water by a set time · goes in as step ${at}</span></button></li>` : "";
+  // named for the step it adds; each part of its line kept whole, so it breaks only between them and never leaves "1" alone
+  const offer = offers ? `<li class="bsrow"><button type="button" class="bsadd" data-bsadd aria-label="Add ${STRIKE_STEP}: a BrewStart, hot by a set time, goes in as step ${at}"${bsWait}><span class="n" aria-hidden="true">+</span><b>${STRIKE_STEP}</b><span class="d">${["BrewStart", "hot by a set time", `goes in as step ${at}`].map(x => `<span class="nw">${x}</span>`).join(" · ")}</span></button></li>` : "";
   return `<ol class="steps${mv ? " moving" : ""}" id="steps" aria-label="Steps">${offer}${rows}</ol>`;
 }
 /* MOVE's bar, over the steps while one is moved: what moves, FIRST and LAST for the far moves that are the usual ones
@@ -978,15 +1027,18 @@ function colHTML() {
       <p class="rmeta">Changing the Recipe Book's copy${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
       <div class="rctl">${cmd("", "+ STEP", "add one", {data: " data-addstep"})}${cmd("", "NAME", "and notes", {data: ' data-go="r"'})}${cmd("", "CLOSE", "back to the book", {data: " data-close"})}</div>
       ${st.ask && st.ask.kind === "leave" && narrow() ? leaveHTML() : ""}
-      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: !hasBrewStart(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
+      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: wantsStrike(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
   }
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished", bad = r.bad ? "CraftBeerPi couldn't read this recipe." : "";
-  const meta = on ? `<span class="on${b.state === "running" ? " run" : ""}">On Brew Day · ${statusWords(b).toLowerCase()}</span>`
+  // Brew Day's copy with the Heat strike water LOAD put first counts one step more than the book's lists, so it says so;
+  // each part of Brew Day's status stays whole where the longer line wraps: "step 1 of 8", never "step" and "1 of 8"
+  const plus = on && addedOnDay(r) ? `, with ${esc(nameIn(st.loaded.steps[0]))} added` : "";
+  const meta = on ? `<span class="on${b.state === "running" ? " run" : ""}">On Brew Day${plus} · ${statusWords(b).toLowerCase().split(" · ").map(x => x.replace(/ /g, NBSP)).join(" · ")}</span>`
     : `Recipe Book${r.imported_from ? ` · imported from ${esc(r.imported_from)}, ${dateWords(r.modified, true)}` : ` · changed ${dateWords(r.modified, true)}`}`;
   const first = on ? cmd("", "BREW DAY", b.state === "running" ? "running there" : b.state === "ready" && !b.begun ? "start it there" : "where it is", {data: " data-tabgo=\"Brew Day\""})
     : bad ? cmd("", "LOAD", "onto Brew Day", {why: bad}) : loadBtn(r.file, "col");
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "col" ? loadAskHTML(st.ask.file) : "";
-  const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: !hasBrewStart(r.steps), pre: preheatIn(strikeIn(r.steps, mnOf(r), null))});
+  const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), pre: preheatIn(strikeIn(r.steps, mnOf(r), null))});
   return `${back}<h2>${esc(r.name)}</h2>
     <p class="rmeta">${meta}</p>
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}${noFig(r) ? `<p class="nofig">${nofigSays(r)}</p>` : ""}
@@ -1033,7 +1085,7 @@ function colStepsHTML() {
     ${L && L.author ? `<p class="by">by ${esc(L.author)}</p>` : ""}${L && L.desc ? `<p class="desc">${esc(L.desc)}</p>` : ""}
     <div class="rctl">${cmd("", "BREW DAY", b.state === "running" ? "running there" : "start it there", {data: ' data-tabgo="Brew Day"'})}${cmd("", pendB ? "SAVING…" : "SAVE TO BOOK", pendB ? "waiting for CraftBeerPi" : "keep for next time", {busy: pendB, data: " data-tobook", why: pendB ? WAIT : n ? "SAVE your changes to the brew steps first, then keep them in the book." : !L ? "SAVE the steps first, then keep them in the book." : "", live: true})}${cmd("", pendU ? "UNLOADING…" : "UNLOAD", pendU ? "waiting for CraftBeerPi" : "brew by hand", {busy: pendU, data: " data-unload", why: pendU ? WAIT : un.why || ""})}</div>
     ${ask || ""}<p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>
-    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: (b.state === "none" || (b.state === "ready" && !b.begun)) && !hasBrewStart(ed.doc.steps) && !lastOnly(), pre: preheatIn(strikeOf(ed))})}
+    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: (b.state === "none" || (b.state === "ready" && !b.begun)) && wantsStrike(ed.doc.steps) && !lastOnly(), pre: preheatIn(strikeOf(ed))})}
     ${ed.mv ? "" : cmd("addstep", "+ STEP", "add one to this brew", {data: " data-addstep"})}`;
 }
 function unloadRule() {
@@ -1089,9 +1141,15 @@ function toolHTML() {
   return `<div class="find fi"><label for="q">Find a recipe</label><input id="q" type="search" autocomplete="off" spellcheck="false" value="${esc(st.q)}"><button type="button" class="clr" data-clear aria-label="Clear the search"${st.q ? "" : " hidden"}>CLEAR</button></div>
     <div class="btns">${cmd("", "+ NEW", "write one", {data: " data-new", live: true})}${cmd("", "IMPORT", "from a file or Brewfather", {data: " data-import"})}</div>`;
 }
-function saveBtns(n, where) {
-  const s = st.pend.save, ed = E(), need = !s && n ? needsWhy(ed) : "";
-  return `<div class="btns ed sv">${cmd("", "UNDO", n ? `all ${n}` : "nothing yet", {data: " data-undoall", why: s ? WAIT : n ? "" : "Nothing to undo."})}${cmd("go", s ? "SAVING…" : "SAVE", s ? "waiting for CraftBeerPi" : need ? needsSmall(ed) : n ? `${n} ${n === 1 ? "change" : "changes"}, ${where}` : "nothing to save yet", {busy: s, data: " data-save", why: s ? WAIT : !n ? "Nothing has changed yet: change a step, then SAVE." : need, live: true})}</div>`;
+// bar: a phone's save bar, where what SAVE waits for is the bar's own line (saveBarHTML), so SAVE keeps a short one
+function saveBtns(n, where, bar) {
+  const s = st.pend.save, ed = E(), need = !s && n ? needsWhy(ed) : "", count = `${n} ${n === 1 ? "change" : "changes"}`;
+  return `<div class="btns ed sv">${cmd("", "UNDO", n ? `all ${n}` : "nothing yet", {data: " data-undoall", why: s ? WAIT : n ? "" : "Nothing to undo."})}${cmd("go", s ? "SAVING…" : "SAVE", s ? "waiting for CraftBeerPi" : need ? (bar ? count : needsSmall(ed)) : n ? `${count}, ${where}` : "nothing to save yet", {busy: s, data: " data-save", why: s ? WAIT : !n ? "Nothing has changed yet: change a step, then SAVE." : need, live: true})}</div>`;
+}
+/* a phone's save bar: how many changes aren't saved, or while SAVE waits, what it waits for, in the note colour */
+function saveBarHTML(n) {
+  const s = st.pend.save, need = !s && n ? needsWhy(E()) : "", said = !s && st.notes.save;
+  return `<p${need && !said ? ' class="nd"' : ""}>${s ? "Saving…" : said ? esc(st.notes.save) : need ? esc(need) : `${n} ${n === 1 ? "change" : "changes"} not saved`}</p>${saveBtns(n, st.page === "steps" ? "for this brew" : "in the book", true)}`;
 }
 /* what SAVE has to say, under it: CraftBeerPi's refusal for six seconds, or that the brew steps were changed elsewhere */
 function saveNoteHTML() {
@@ -1211,7 +1269,7 @@ function cmpParts(s, pre) {
     const rt = num(p.Ready_Temp), vol = num(p.Volume), tm = hm(p.StartTime);
     if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U()}`});
     if (tm) out.push({k: "time", t: `${readyBy(p) ? "ready by" : "start at"} ${tod(tm)}`});
-    if (vol != null && vol > 0) out.push({k: "vol", t: `${fmt(vol)}${NB}${p.Volume_Unit === "L" ? "L" : "gal"}`});
+    if (vol != null && vol > 0) out.push({k: "vol", t: hltWater(fmt(vol), p.Volume_Unit === "L" ? "L" : "gal")});
     return out;
   }
   const temp = num(p.Temp), t = num(p.Timer);
@@ -1251,7 +1309,7 @@ function cmpFigsOf(r) {
     water: w == null ? null : {parts: [{k: "v", t: volText(w, vu)}, ...(q != null ? [{k: "q", t: ratioText(q, D.unit)}] : [])], w: ""},
     strike: S == null ? null : {parts: [{k: "v", t: `${fmt(S)}${NB}${U()}`}], w: ""},
     boil: boil == null ? null : {parts: [{k: "v", t: `${boil.toFixed(1)}${NB}${vu}`}], w: ""},
-    hlt: hlt == null ? null : {parts: [{k: "v", t: `${fmt(hlt)}${NB}${bs.props.Volume_Unit === "L" ? "L" : "gal"}`}], w: `${nameIn(bs)}'s`}}};
+    hlt: hlt == null ? null : {parts: [{k: "v", t: `${fmt(hlt)}${NB}${bs.props.Volume_Unit === "L" ? "L" : "gal"}`}], w: ""}}};
 }
 /* a recipe's boil additions, from its boil steps, as the column lists them */
 function cmpAddsOf(r) {
@@ -1509,9 +1567,10 @@ function rowHTML(ed, s, label, locked) {
   const changed = !!o && !same(v, ov);
   const key = isName ? "name" : isType ? `type · ${s.type}` : label;
   const was = !changed ? null : isType ? kindName(ov) : isName ? ov : shownValue(s, label, ov);
-  // a time box says how to type a time, as it is typed now rather than picked
-  const timed = !isName && !isType && typeOf(s.type, label) === "time";
-  const help = timed ? [m.h, twelve() ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."].filter(Boolean).join(" ") : m.h;
+  // a time box says how to type a time, as it is typed now rather than picked. hBook: help only the Recipe Book needs,
+  // where a setting may stay blank that Brew Steps needs
+  const timed = !isName && !isType && typeOf(s.type, label) === "time", mh = m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
+  const help = timed ? [mh, twelve() ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."].filter(Boolean).join(" ") : mh;
   return `<div class="row${changed ? " chg" : ""}" id="r-${k}-${label}" data-s="${k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${k}-${label}" id="n-${k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
     <div class="ct">${ctlHTML(s, label, v, locked)}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${stHTML(changed, ov, s._k, label, was, m.n)}<p class="why" id="need-${k}-${label}" role="status">${esc(needOf(s, label) || bsSaveSays(ed, s, label) || warnOf(s, label))}</p></div></div>`;
 }
@@ -1548,13 +1607,14 @@ function ctlHTML(s, label, v, locked) {
 }
 /* a time of day, typed in a box and read by util/timefmt.js's parseTypedTime: not the browser's time box, whose 12- or
    24-hour look follows the browser's language rather than CLOCK_FORMAT. With 12-hour times, AM and PM are two buttons
-   beside it, as a phone's number keys have no letters, and the box shows "7:00". A box with no time yet shows AM:
-   BrewStart's water is nearly always for the morning. What can't be read stays in the box as typed (_tt), and the step
-   has no time until it can be read */
+   beside it, as a phone's number keys have no letters. A box with no time yet shows AM: BrewStart's water is nearly
+   always for the morning. It has no example time in it, which would read as a time set; its help line says how to type
+   one, and the box is described by that line and by what's needed under it. What can't be read stays in the box as
+   typed (_tt), and the step has no time until it can be read */
 function timeCtl(s, label, v, locked) {
   const k = esc(s._k), id = `i-${k}-${label}`, t = hm(v), half = t ? halfOfDay(t) : s._half || "am", tw = twelve();
   const shown = (t && formatTimeOfDay(t, {format: clockFmt(), ampm: false})) || norm(s._tt ?? v);
-  const box = `<input class="fld tmbox" id="${id}" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${tw ? "7:00" : "07:00"}" value="${esc(shown)}" data-s="${k}" data-p="${label}" aria-describedby="wh-${k}-${label}"${locked ? " disabled" : ""}>`;
+  const box = `<input class="fld tmbox" id="${id}" inputmode="numeric" autocomplete="off" maxlength="8" value="${esc(shown)}" data-s="${k}" data-p="${label}" aria-describedby="wh-${k}-${label} need-${k}-${label}"${locked ? " disabled" : ""}>`;
   // the same box in a .tmf either way, so a change of CLOCK_FORMAT while it has the focus keeps it, and what's typed
   if (!tw) return `<div class="tmf" role="group" aria-labelledby="n-${k}-${label}">${box}</div>`;
   const why = locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : "";
@@ -1635,7 +1695,8 @@ function importHTML() {
       <dt>Boil temperature<small>The recipe file doesn't give one.</small></dt><dd>${t(C("steps_boil_temp"))}<small>steps_boil_temp</small></dd>
       <dt>Whirlpool temperature<small>A BeerXML file never gives one. Set it before importing a recipe that wants another.</small></dt><dd>${t(C("steps_whirlpool_temp"))}<small>steps_whirlpool_temp</small></dd>
       <dt>The sparge<small>Heats the sparge water and leaves the pumps to you.</small></dt><dd>${sparge ? (sparge === "SpargeStep" ? "A sparge step" : esc(kindName(sparge))) : "Not set"}<small>steps_sparge</small></dd>
-      <dt>Mash in and mash out<small>Added when the recipe has none.</small></dt><dd>${inOut}<small>AddMashInStep, AddMashOutStep</small></dd></dl>
+      <dt>Mash in and mash out<small>Added when the recipe has none.</small></dt><dd>${inOut}<small>AddMashInStep, AddMashOutStep</small></dd>
+      ${strikeKnown() ? `<dt>${STRIKE_STEP}<small>${strikeAdds() ? "Added as step 1: a" : "A"} recipe file never has the step that heats the strike water.</small></dt><dd>${strikeAdds() ? `BrewStart, on the ${esc(nameOf(D.kettles, D.hlt) || "HLT")}` : "Not added"}<small>AddStrikeWaterStep</small></dd>` : ""}</dl>
       <p class="addf">${cmd("", "SETTINGS", "change them", {data: ' data-tabgo="Settings"'})}</p>`;
   const over = st.dragOver ? " over" : "", up = st.pend.upload;
   const left = I.sent && I.lists ? (I.lists[I.sent.kind] || []).some(x => !I.sent.done[x.value]) : false;
@@ -1676,8 +1737,11 @@ function resultHTML(R) {
   if (!R.ok) return `<div class="fail" role="alert"><b>${R.update ? "Not updated" : "Not imported"}</b><p>${esc(R.why)}</p><div class="acts">${cmd("", "SETTINGS", "Brewhouse", {data: ' data-tabgo="Settings"'})}</div></div>`;
   const r = book(R.file);
   if (!r) return `<div class="impok" role="status">${ICON.tick}<p><b>${R.updated ? "Updated" : "Imported"} ${esc(R.name)}.</b> It's in your Recipe Book.</p></div>`;
-  const said = R.updated ? `${R.steps === "file" ? "Its steps, mash figures and file are this file's: you hadn't changed it here." : "It has this file's mash figures and the file now, and its steps are as you left them."}${R.loaded ? " Brew Day's copy has the mash figures too, and its steps are as they were." : ""}`
-    : R.replaced ? "Its earlier import in the Recipe Book was replaced." : "It's in your Recipe Book, at the top.";
+  /* CraftBeerPi's answer has strike_water, the step's settings, only where the import put Heat strike water first */
+  const first = stepsOf(r)[0];
+  const added = R.strike ? ` CraftBeerPi added ${esc(first && first.type === "BrewStart" ? nameIn(first) : STRIKE_STEP)} as step 1.` : "";
+  const said = R.updated ? `${R.steps === "file" ? "Its steps, mash figures and file are this file's: you hadn't changed it here." : "It has this file's mash figures and the file now, and its steps are as you left them."}${added}${R.loaded ? " Brew Day's copy has the mash figures too, and its steps are as they were." : ""}`
+    : `${R.replaced ? "Its earlier import in the Recipe Book was replaced." : "It's in your Recipe Book, at the top."}${added}`;
   return `<div class="impok" role="status">${ICON.tick}<p><b>${R.updated ? "Updated" : "Imported"} ${esc(r.name)}.</b> ${said} ${narrow() ? "Open it to check its steps before you brew it." : "Check its steps on the left before you brew it."}</p><ul class="bkl">${bookRowHTML(r)}</ul></div>
     ${(R.warnings || []).map(w => `<div class="warn" role="note"><b>${esc(w.title)}</b><p>${esc(w.text)}</p></div>`).join("")}`;
 }
@@ -1741,7 +1805,7 @@ function render() {
   $("#pane").setAttribute("aria-label", st.page === "steps" ? "This brew's steps" : st.pane === "edit" ? "The recipe's settings" : st.pane === "import" ? "Import a recipe" : comparing() ? "Two recipes compared" : "Recipe Book");
   const ed = E(), n = ed ? changes(ed) : 0, bar = $("#savebar"), editing = st.page === "steps" ? !!(st.loaded || (ed && ed.doc.steps.length)) : st.pane === "edit";
   bar.hidden = !(editing && (n || st.pend.save));
-  morph(bar, bar.hidden ? "" : `<p>${st.pend.save ? "Saving…" : st.notes.save ? esc(st.notes.save) : `${n} ${n === 1 ? "change" : "changes"} not saved`}</p>${saveBtns(n, st.page === "steps" ? "for this brew" : "in the book")}`);
+  morph(bar, bar.hidden ? "" : saveBarHTML(n));
   const app = host && host.closest(".app");
   if (app) app.toggleAttribute("data-dirty", !bar.hidden);
   const m = $("#main");
@@ -2033,19 +2097,24 @@ function intake(d) {
   const c = {};
   for (const k of Object.keys(d.config || {})) c[k] = cfgOf(d.config, k);
   // which kettle is the HLT, the mash tun and the boil kettle, as Brew Day works it out: a step's line can depend on it
-  const K = kettleRoles(d.kettles, d.config, hermsLogics(d.logic)), roles = {};
+  const hl = hermsLogics(d.logic), K = kettleRoles(d.kettles, d.config, hl), roles = {};
   for (const v of ROLES) if (K[v]) roles[K[v].id] = v;
+  /* a HERMS brewery, as CraftBeerPi decides where it puts Heat strike water first (strike_water_step.herms): the mash
+     tun's logic works the HLT (one with an HLT sensor setting, as PID_HERMS has, or one named for it), or the two share
+     an element */
+  const mt = K.mt, herms = !!(mt && K.hlt && K.hlt !== mt && (hl.has(mt.type) || /herms/i.test(String(mt.type || "")) || (mt.heater && mt.heater === K.hlt.heater)));
   const steps = (Array.isArray(d.steps) ? d.steps : []).filter(x => x && typeof x === "object");
   const basic = d.basic && typeof d.basic === "object" && !Array.isArray(d.basic) ? d.basic : {};
   const bf = Array.isArray(d.bf) && Array.isArray(d.bf[0]) ? d.bf[0] : [];
   // each kettle's water figures from Hardware, which the least an HLT keeps comes from
   const kettleData = (d.kettles || []).filter(x => x && x.id).map(x => ({id: x.id, capacity: x.capacity ?? null, min_water: x.min_water ?? null}));
-  const sig = JSON.stringify([c, listOf(d.kettles), listOf(d.sensors), listOf(d.actors), Object.keys(typesOf(d.stepTypes)), d.version, !!d.connected, !!d.loaded, steps, basic, bf, roles, kettleData]);
+  const sig = JSON.stringify([c, listOf(d.kettles), listOf(d.sensors), listOf(d.actors), Object.keys(typesOf(d.stepTypes)), d.version, !!d.connected, !!d.loaded, steps, basic, bf, roles, kettleData, herms]);
   if (sig === st.sig) return;
   st.sig = sig;
   const wasLink = st.link;
   D.config = c;
   D.roles = roles;
+  D.herms = herms; D.hlt = K.hlt ? K.hlt.id : "";
   D.unit = String(c.TEMP_UNIT || "C").toUpperCase().startsWith("F") ? "F" : "C";
   D.kettles = listOf(d.kettles); D.sensors = listOf(d.sensors); D.actors = listOf(d.actors); D.kettleData = kettleData;
   D.types = typesOf(d.stepTypes);
@@ -2054,7 +2123,7 @@ function intake(d) {
   st.link = d.connected ? "ok" : "lost";
   const stepsSig = JSON.stringify([steps, basic]);
   D.steps = steps; D.basic = basic;
-  if (stepsSig !== st.stepsSig) { st.stepsSig = stepsSig; refreshLoaded(); onSteps(); if (st.bookRead && st.page === "book" && st.autoOpen) defaultOpen(); }
+  if (stepsSig !== st.stepsSig) { st.stepsSig = stepsSig; refreshLoaded(); sayLoaded(); onSteps(); if (st.bookRead && st.page === "book" && st.autoOpen) defaultOpen(); }
   if (wasLink === "lost" && st.link === "ok") readBook();
   if (st.wantPick) tryPick();
   schedule();
@@ -2123,14 +2192,18 @@ function pressLoad(file, from) {
 async function doLoad(file, from) {
   const r = book(file);
   if (!r || st.pend.load) return;
+  const was = st.loaded ? {file: st.loaded.file, at: st.loaded.at} : null;
   st.ask = null; st.pend.load = file; render();
   const g = gen, res = await call("POST", `/recipe/${enc(file)}/brew`);
   if (g !== gen || !st) return;
   delete st.pend.load;
   if (res.ok) {
     st.offer = null; st.bs = null;
-    log(`${r.name} loaded`, "confirmed", "ok");
-    say(`${r.name} loaded onto Brew Day, ready to start.`);
+    /* said once the steps CraftBeerPi loaded have come, so it can say when it put Heat strike water first; at most
+       LOAD_SAY_MS later, as loaded */
+    st.loadSay = {file, name: r.name, was, until: Date.now() + LOAD_SAY_MS};
+    later(sayLoaded, LOAD_SAY_MS + 20);
+    sayLoaded();
     render();
     return;
   }
@@ -2138,6 +2211,21 @@ async function doLoad(file, from) {
   if (res.status === 409 && d) return sayAt(from || "col", file, d);
   log(`Loading ${r.name}`, `failed: ${callWhy(res)}`, "bad");
   sayAt(from || "col", file, `Not loaded: ${callWhy(res)}.`);
+}
+/* LOAD's event line and what a screen reader hears: "Craftbeerpi Test Recipe v4 loaded, with Heat strike water added as
+   step 1" where Brew Day's copy starts with the BrewStart LOAD put first and the book's copy has none (addedOnDay).
+   Waits for the brew steps of this LOAD: the recipe's, loaded at another time than before (loaded_at), or, from a
+   CraftBeerPi that doesn't say when, any change of the steps */
+const LOAD_SAY_MS = 3000;
+function sayLoaded() {
+  const w = st && st.loadSay;
+  if (!w) return;
+  const L = st.loaded, fresh = !!L && L.file === w.file && (!w.was || w.was.file !== L.file || L.at == null || L.at !== w.was.at);
+  if (!fresh && Date.now() < w.until) return;
+  st.loadSay = null;
+  const added = fresh && addedOnDay(book(w.file)) ? `, with ${nameIn(L.steps[0])} added as step 1` : "";
+  log(`${w.name} loaded${added}`, "confirmed", "ok");
+  say(`${w.name} loaded onto Brew Day${added}, ready to start.`);
 }
 function pressUnload() {
   const rule = unloadRule();
@@ -2165,7 +2253,8 @@ function save(then) {
   // a time still being typed counts as left: what can't be read stops SAVE, and is said
   ed.doc.steps.forEach(s => { s._typing = false; });
   const need = needsWhy(ed);
-  if (need) { render(); return sayAt("save", null, need); }
+  // waiting for a BrewStart's setting, SAVE goes to it, where its "Needed" line says why; anything else is said under SAVE
+  if (need) { render(); return goToNeed(ed) || sayAt("save", null, need); }
   if (st.page === "steps") {
     const v = vesselMove(ed);
     if (v && !st.vesselOk) { st.ask = {kind: "vessel", ...v, then}; render(); return focusVessel(); }
@@ -2203,6 +2292,15 @@ function vesselAnswer(move) {
   say(`BrewStart keeps heating the ${a.from}.`);
 }
 const tidy = steps => steps.filter(s => !s._removed).map(s => { const c = {...s, props: clone(s.props || {})}; delete c._moved; delete c._where; delete c._fill; return c; });
+/* a removed step has no plate once SAVE has saved the removal: a phone showing it goes back to the steps, where + Heat
+   strike water shows where it was the BrewStart */
+function leaveGone(ed) {
+  const k = ed.pick;
+  if (!k || ["o", "r", "kinds", "del"].includes(k) || ed.doc.steps.some(s => s._k === k)) return;
+  ed.pick = null;
+  if (ed.cur === k) ed.cur = st.page === "steps" ? "o" : "r";
+  if (narrow() && st.view === "plate") { st.view = "recipe"; goBack(); }
+}
 async function saveBook(then) {
   const ed = st.ed, r = book(ed.file);
   if (!r) return;
@@ -2224,6 +2322,7 @@ async function saveBook(then) {
     return;
   }
   ed.doc.steps = tidy(ed.doc.steps);
+  leaveGone(ed);
   ed.doc.figs = {}; st.figTxt = null;
   steps.forEach((s, i) => { if (ed.doc.steps[i]) ed.doc.steps[i].props = clone(s.props); });
   ed.orig = clone(ed.doc);
@@ -2282,6 +2381,7 @@ async function saveSteps(then) {
   if (!failed) {
     log(`${name}: brew steps saved for this brew`, "confirmed", "ok");
     say(`${name}: brew steps saved for this brew.`);
+    leaveGone(ed);
     render();
     /* from Brew Day's BrewStart box: the way back next, in view and focused */
     if (!then && st.fromDay) requestAnimationFrame(() => { const d = $("#dayback"), x = d && d.querySelector("button"); if (d) d.scrollIntoView({block: "nearest"}); if (x) x.focus({preventScroll: true}); });
@@ -2402,10 +2502,13 @@ async function doImport(kind, id, label, how) {
   let file = R.file && book(R.file) ? R.file : null;
   if (!file) { const r = sorted().find(x => x.name === name && x.imported_from) || sorted().find(x => x.name === name); file = r ? r.file : null; }
   I.result = {ok: true, from, kind, id, file, name, replaced: "replaced" in R ? !!R.replaced : before,
-    updated: !!R.updated, steps: R.steps === "file" ? "file" : "kept", loaded: !!R.loaded,
+    updated: !!R.updated, steps: R.steps === "file" ? "file" : "kept", loaded: !!R.loaded, strike: !!R.strike_water,
     warnings: Array.isArray(R.warnings) ? R.warnings.filter(w => w && (w.title || w.text)) : []};
   if (sent) sent.done[id] = R.updated ? "Updated" : "Imported";
   if (file) st.open = file;
+  // the recipe on Brew Day imported again with the file's steps: Brew Day keeps the copy it loaded, so its column
+  // offers LOAD AGAIN, as after SAVE (offerHTML; where CraftBeerPi says when it was loaded, by the file's time)
+  if (file && isLoaded(file) && (!R.updated || R.steps === "file")) st.offer = file;
   render();
 }
 async function refreshBf() {
@@ -2486,7 +2589,11 @@ function onClick(e) {
     e.preventDefault();
     if (ds.load) return sayAt(ds.from, ds.load, ds.why);
     if ("unload" in ds || "tobook" in ds) return sayAt("col", null, ds.why);
-    if ("save" in ds) return sayAt("save", null, ds.why);
+    if ("save" in ds) {
+      // SAVE waiting for a BrewStart's setting goes to it, where its "Needed" line says why
+      if (!st.pend.save && st.link !== "lost" && needsWhy(E()) && goToNeed(E())) return;
+      return sayAt("save", null, ds.why);
+    }
     return toast(ds.why || "Not now.");
   }
   // moving a step lasts for one placing: any other command ends it first, as CANCEL would
@@ -2574,6 +2681,9 @@ function onClick(e) {
       return requestAnimationFrame(() => jump(k));
     }
     if (st.page === "steps") ensureBs();
+    // on Brew Steps, a BrewStart still to come with no time opens at its time box, as + Heat strike water does
+    const gs = st.page === "steps" ? stepByKey(ds.go) : null;
+    if (gs && gs.type === "BrewStart" && !gs._removed && !hm((gs.props || {}).StartTime) && (!gs.status || gs.status === "I")) return showWhen(ds.go);
     return jump(ds.go);
   }
   if ("close" in ds) return closeEdit();

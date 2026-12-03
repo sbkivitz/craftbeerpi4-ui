@@ -186,6 +186,10 @@ function brewStartModel(p, U, kname) {
   m.campden = p.Campden_Reminder === "Yes";
   return m;
 }
+/* a BrewStart's water as its row says it, on Brew Day, Brew Steps and the Recipe Book, and in a compare box: all the
+   water in the HLT, strike and sparge together, so it is named as the HLT's and can't be taken for the strike water:
+   "HLT 17.7 gal", with no-break spaces, so it never splits. `vol` as the caller rounds it */
+export const hltWater = (vol, unit) => `HLT\u00a0${vol}\u00a0${unit}`;
 
 /* BrewStart's question while it holds the strike water, for either timing, in BrewStart's own words (1.3.0.post9):
    short enough to read at a glance, in the title bar and as the current step's note line. The row always says it in
