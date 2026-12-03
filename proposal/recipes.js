@@ -118,28 +118,35 @@ function additions(p) {
   return out;
 }
 /* a step as Brew Day's recipe column lists it (live.js stepModel): its name, its temperature and minutes, a note, the
-   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much water
+   boil's additions; the strike water step gives what the HLT heats the water to (hot), where that is under its strike; a
+   BrewStart gives the water's temperature, when it's ready by or starts heating and how much water
    the HLT holds, named as the HLT's (hltWater): the strike and sparge water together; and on the loaded recipe (live), still to come, "no time set" in amber where it has no time, as Brew Day's row says it:
    it can't start without one (ph, the same words with the amber in place); the dough-in MashIn its pre-heat (pre), where
    it has one over its rest, as Brew Day's row says it */
 const NO_TIME = "no time set";
+// how far under the strike the HLT heats, for a screen reader, to 0.1 as the cut is: ", 4.0 °F under the recipe's strike"
+const underWords = hot => `, ${hot.d.toFixed(1)}${NB}${U} under the ${hot.own ? "recipe's " : ""}strike`;
 // a BrewStart's water, all the HLT holds: "HLT 17.7 gal", never split across lines
 const hltWater = (vol, unit) => `HLT${NB}${fmt(vol)}${NB}${unit}`;
-function stepView(s, pre, live) {
-  const p = s.props || {}, temp = num(p.Temp), t = num(p.Timer), v = {n: s.name || kindName(s.type)};
+function stepView(s, pre, live, hot) {
+  const h = hot ? hot.t : null, p = s.props || {}, temp = h != null ? h : num(p.Temp), t = num(p.Timer), v = {n: s.name || kindName(s.type)};
+  // what the HLT heats to is worked out, so it is said to 0.1, as the pre-heat is
+  const deg = x => h != null ? h.toFixed(1) : fmt(x);
   if (s.type === "BrewStart") {
-    const rt = num(p.Ready_Temp), vol = num(p.Volume), at = hm(p.StartTime), kw = readyBy(p) ? "ready by" : "start at";
+    const rt = h != null ? h : num(p.Ready_Temp), vol = num(p.Volume), at = hm(p.StartTime), kw = readyBy(p) ? "ready by" : "start at";
     // a date's weekday stays with its time, as on Brew Day's row: "ready by 7:00 AM Sat"
     const on = norm(p.Mode) === "Date" && ymd(p.StartDate) ? WEEK[dateAt(ymd(p.StartDate)).getDay()] : "";
-    const parts = [rt != null ? `${fmt(rt)}${NB}${U}` : "", at ? `${kw} ${timeOfDay(at)}${on ? NB + on : ""}` : live ? NO_TIME : "", vol != null && vol > 0 ? hltWater(vol, p.Volume_Unit === "L" || p.Volume_Unit === "gal" ? p.Volume_Unit : D.UNIT === "C" ? "L" : "gal") : ""].filter(Boolean);
+    const parts = [rt != null ? `${deg(rt)}${NB}${U}` : "", at ? `${kw} ${timeOfDay(at)}${on ? NB + on : ""}` : live ? NO_TIME : "", vol != null && vol > 0 ? hltWater(vol, p.Volume_Unit === "L" || p.Volume_Unit === "gal" ? p.Volume_Unit : D.UNIT === "C" ? "L" : "gal") : ""].filter(Boolean);
     v.p = parts.join(`${NB}· `);
     if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(`${NB}· `);
-  } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${fmt(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
-  // the malt is asked for at the pre-heat, so "133.0 °F, then malt" takes the place of "Add the malt when…"
+  } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${deg(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
+  // the malt is asked for at the pre-heat, so "158.6 °F, then malt" takes the place of "Add the malt when…"
   if (s.type === "MashInStep" && pre != null) v.p = [`${pre.toFixed(1)}${NB}${U}, then malt`, t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
-  else if (s.type === "MashInStep") v.note = temp != null ? `Add the malt when it reaches ${fmt(temp)} ${U}` : "Add the malt when it is up to temperature";
+  else if (s.type === "MashInStep") v.note = temp != null ? `Add the malt when it reaches ${deg(temp)} ${U}` : "Add the malt when it is up to temperature";
   else if (s.type === "NotificationStep" && p.Notification) v.note = unitText(p.Notification);
   if (s.type === "BoilStep") { const a = additions(p); if (a.length) v.adds = a; }
+  // for a screen reader, how far under the strike the HLT heats, as Brew Day's row says it
+  if (hot && v.p) v.sr = v.p.replace(`${h.toFixed(1)}${NB}${U}`, `${h.toFixed(1)}${NB}${U}${underWords(hot)}`);
   return v;
 }
 /* the book's numbers: the mash temperatures (mash in and rests, each once, in order) and the boil's minutes */
@@ -226,9 +233,11 @@ function loadRule() {
 }
 function runningWhy() {
   const L = st.loaded, s = L.steps[brew().cur], p = s.props || {};
+  // the temperature BrewStart heats to: the strike less its cut, where it heats the strike water
+  const hot = s.type === "BrewStart" ? hltIn(strikeIn(L.steps, L.mash_numbers, null)) : null, to = hot && hot.si === s ? hot.t.toFixed(1) : fmt(num(p.Ready_Temp));
   const what = s.type !== "BrewStart" ? `${s.name}${L.left != null ? `, ${mmss(L.left)} left` : ""}`
-    : readyBy(p) ? `BrewStart is waiting to have the ${nameOf(D.KETTLES, p.Heat_Kettle) || "water"} at ${fmt(num(p.Ready_Temp))} ${U} by ${timeOfDay(hm(p.StartTime))}`
-    : `BrewStart is waiting until ${timeOfDay(hm(p.StartTime))} to start heating the ${nameOf(D.KETTLES, p.Heat_Kettle) || "water"} to ${fmt(num(p.Ready_Temp))} ${U}`;
+    : readyBy(p) ? `BrewStart is waiting to have the ${nameOf(D.KETTLES, p.Heat_Kettle) || "water"} at ${to} ${U} by ${timeOfDay(hm(p.StartTime))}`
+    : `BrewStart is waiting until ${timeOfDay(hm(p.StartTime))} to start heating the ${nameOf(D.KETTLES, p.Heat_Kettle) || "water"} to ${to} ${U}`;
   return `${L.name} is running: ${what}. Stop it on Brew Day first.`;
 }
 // where the brew stopped, for a question: "stopped at step 3, Saccharification, after 16 of its 40 min"
@@ -447,6 +456,17 @@ const RATIO = D.UNIT === "F" ? {u: "qt/lb", lo: 0.75, hi: 3} : {u: "L/kg", lo: 1
 const RISE = D.UNIT === "F" ? 27 : 15, CEIL = D.UNIT === "F" ? 179.6 : 82, MALT_HEAT = 0.38;
 // the room a kilogram of grain takes in the mash, in litres: BeerSmith's 0.625 fl oz an ounce
 const GRAIN_VOLUME = 0.625 * 29.5735295625 / 28.349523125;
+/* how far under the strike CraftBeerPi heats the HLT (cbpi.strike.cut), so the heat the HLT keeps once the strike
+   water has moved brings the mash up to its rest rather than past it: six-tenths of the strike's lead over the rest,
+   times the share of the HLT's water that stays behind, (V - M) / V, rounded up to 0.1. V is the HLT's fill and M the
+   mash water, both in litres. None where nothing is left above the rest (S at or under it, or V no more than M),
+   without a fill or a mash water, or where it would be under 0.1 */
+const CUT = 0.6;
+function strikeCut(S, rest, V, M) {
+  if (S == null || rest == null || !(V > 0) || !(M > 0) || S <= rest || V <= M) return 0;
+  const d = CUT * (S - rest) * (V - M) / V;
+  return d < 0.1 ? 0 : Math.ceil(d * 10 - 1e-9) / 10;
+}
 const toUnit = c => D.UNIT === "F" ? c * 1.8 + 32 : c;
 const toShown = (k, si, vu) => si == null ? null : k === "grain" ? (MU === "lb" ? si / LB_KG : si) : (vu === "gal" ? si / GAL_L : si);
 const toSi = (k, v, vu) => k === "grain" ? (MU === "lb" ? v * LB_KG : v) : (vu === "gal" ? v * GAL_L : v);
@@ -616,32 +636,60 @@ function doughIn(S, mn, rest, waterL) {
 }
 /* the strike in a recipe's steps L, as CraftBeerPi's strike water helper finds it: the strike water step (si) and its
    setting (prop), the dough-in MashIn (mi) and its rest, the range its pre-heat is held in (lim), the recipe file's
-   strike (bs), the strike now (S), and the pre-heat for a strike (pre), for the mash water in force (waterL, litres;
-   else the recipe's) */
+   strike (bs), the strike now (S), what the HLT heats to for a strike (hlt: the strike less its cut, for the HLT's fill
+   and the mash water in force), and the pre-heat for a strike (pre), worked out from what the HLT heats to, for the
+   mash water in force (waterL, litres; else the recipe's) */
 function strikeIn(L, mn, waterL) {
   const at = L.findIndex(s => norm((s.props || {}).Kettle) === D.CONFIG.MASH_TUN), mi = at >= 0 && L[at].type === "MashInStep" ? L[at] : null;
   const before = mi ? L.slice(0, at) : [], hlt = hltOf(L), m = mn || {};
   let si = before.find(s => s.type === "MashInStep" && norm(s.props.Kettle) === hlt) || null, prop = si ? "Temp" : null;
   if (!si) { const b = before.find(s => s.type === "BrewStart"); if (b && norm(b.props.Heat_Kettle) === hlt) { si = b; prop = "Ready_Temp"; } }
   const rest = mi ? num(mi.props.Temp) : null, lim = rest == null ? null : [rest, Math.min(rest + RISE, CEIL)];
-  return {mi, si, prop, rest, lim, bs: beerSmithStrike(m), S: si ? num(si.props[prop]) : null, pre: v => mi && lim && v != null ? doughIn(v, m, rest, waterL) : null};
+  // the HLT's fill is BrewStart's water; a MashIn on the HLT has none, so its strike isn't cut
+  const vol = si && si.type === "BrewStart" ? num(si.props.Volume) : null, vu = si && si.props.Volume_Unit === "L" ? "L" : si && si.props.Volume_Unit === "gal" ? "gal" : D.UNIT === "C" ? "L" : "gal";
+  const V = vol == null ? null : vu === "L" ? vol : vol * GAL_L, M = waterL != null ? waterL : num(m.infuse_l);
+  const hot = v => roundTo(v - strikeCut(v, rest, V, M), 1);
+  return {mi, si, prop, rest, lim, bs: beerSmithStrike(m), S: si ? num(si.props[prop]) : null, hlt: v => v != null ? hot(v) : null,
+    pre: v => mi && lim && v != null ? doughIn(hot(v), m, rest, waterL) : null};
 }
-/* the same for the recipe being changed, with its mash water as typed */
-const strikeOf = ed => { const F = figsOf(ed); return {...strikeIn(live(ed), F.numbers, F.water.now != null ? toSi("water", F.water.now, F.vu) : null), F}; };
+/* the same for the recipe being changed: its mash water as typed, or a MashIn's own; else the recipe's own figure, unrounded,
+   as CraftBeerPi has it */
+const strikeOf = ed => {
+  const F = figsOf(ed), w = F.water;
+  const waterL = w.edit != null ? toSi("water", w.edit, F.vu) : w.from === "step" && w.now != null ? toSi("water", w.now, F.vu) : null;
+  return {...strikeIn(live(ed), F.numbers, waterL), F};
+};
 /* the dough-in MashIn's pre-heat where it is over the rest: {mi, t}, or null */
 function preheatIn(K) {
   const t = K.S != null ? K.pre(K.S) : null;
   return t != null && t > K.rest + 0.05 ? {mi: K.mi, t} : null;
 }
-/* what the strike does, under its box, as it's typed: the dough-in MashIn's pre-heat, or that it heats to the rest.
-   Nothing while it is blank, nor where it can't be worked out here: a strike other than the rest on a recipe without
-   its file's mash figures, which Brew Day works out from the Hardware page's mash tun */
+/* what the HLT heats the strike water step's water to, where it is under its strike: {si, t, the cut d, and whether the
+   strike is the recipe's own (own)}, or null */
+function hltIn(K) {
+  const t = K.si && K.S != null ? K.hlt(K.S) : null;
+  return t != null && t < K.S - 0.05 ? {si: K.si, t, d: roundTo(K.S - t, 1), own: K.bs != null && Math.abs(K.S - K.bs) < 0.05} : null;
+}
+/* the figures a step list shows for the strike: what the HLT heats to on the strike water step's row, the pre-heat on
+   the dough-in MashIn's */
+const listFigs = K => ({pre: preheatIn(K), hot: hltIn(K)});
+/* what the strike does, under its box, as it's typed, each on its own line: what the HLT heats to, where that is under
+   the strike; then the dough-in MashIn's pre-heat, or that it heats to the rest. Nothing while it is blank; no pre-heat
+   where it can't be worked out here: a strike other than the rest on a recipe without its file's mash figures, which
+   Brew Day works out from the Hardware page's mash tun */
 function strikeLineHTML(ed, s, label) {
   const K = strikeOf(ed), v = num(s.props[label]), id = `sl-${s._k}`;
   if (K.si !== s || !K.mi || v == null) return `<p class="figl" id="${id}"></p>`;
-  const t = K.pre(v), nm = nameIn(K.mi), atRest = K.rest != null && Math.abs(v - K.rest) < 0.05;
+  const h = K.hlt(v), t = K.pre(v), nm = nameIn(K.mi), atRest = K.rest != null && Math.abs(v - K.rest) < 0.05;
+  const hot = h != null && h < v - 0.05 ? `The HLT heats to ${h.toFixed(1)}${NB}${U}, ${roundTo(v - h, 1).toFixed(1)}${NB}${U} under.` : "";
   const does = t != null && t > K.rest + 0.05 ? `${nm} heats to ${t.toFixed(1)}${NB}${U} before the malt.` : t != null || atRest ? `${nm} heats to the ${fmt(K.rest)}${NB}${U} rest.` : "";
-  return `<p class="figl" id="${id}">${esc(does)}</p>`;
+  return `<p class="figl" id="${id}">${[hot, does].filter(Boolean).map(x => `<span class="fl">${esc(x)}</span>`).join("")}</p>`;
+}
+/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's
+   strike, where the HLT heats under it (hltIn), why it does (under). K: the recipe's strike, for the strike's row */
+function helpOf(s, label, m, K) {
+  if (K && K.si === s && K.prop === label && m.under && hltIn(K)) return m.under.h;
+  return m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
 }
 /* the dough-in MashIn's pre-heat, under its rest, where it is over it: worked out from the strike, the mash water and
    the rest as they are typed */
@@ -664,7 +712,11 @@ function paintFigs() {
   // a line is redrawn only where it says something else, so a button in it that is being pressed stays
   const put = (id, html) => { const n = document.getElementById(id); if (n && n.outerHTML !== html.replace(/\u00a0/g, "&nbsp;")) n.outerHTML = html; };
   const K = strikeOf(ed), F = K.F;
-  if (K.si) put(`sl-${K.si._k}`, strikeLineHTML(ed, K.si, K.prop));
+  if (K.si) {
+    put(`sl-${K.si._k}`, strikeLineHTML(ed, K.si, K.prop));
+    const wh = $(`#wh-${K.si._k}-${K.prop}`), h = helpOf(K.si, K.prop, meta(K.si.type, K.prop), K);
+    if (wh && wh.textContent !== h) wh.textContent = h;
+  }
   if (K.mi) { put(`pre-${K.mi._k}`, preLineHTML(ed, K.mi)); const gn = $(`#gn-${K.mi._k}`); if (gn) gn.textContent = grainNote(ed, K.mi, K); }
   for (const f of FIG_KEYS) {
     const row = $(`#r-fig-${f}`);
@@ -865,7 +917,7 @@ function stepsListHTML(steps, o = {}) {
     return `<li class="slot"><button type="button" class="put" data-put="${g}" aria-label="Put ${esc(nameIn(mv))} here, as step ${n}">PUT IT HERE<small>as step ${n}</small></button></li>`;
   };
   const rows = steps.map((s, i) => {
-    const v = stepView(s, o.pre && o.pre.mi === s ? o.pre.t : null, !!o.run && !s._removed && (!s.status || s.status === "I")), ch = ed ? stepChange(ed, s) : {tag: ""};
+    const v = stepView(s, o.pre && o.pre.mi === s ? o.pre.t : null, !!o.run && !s._removed && (!s.status || s.status === "I"), o.hot && o.hot.si === s ? o.hot : null), ch = ed ? stepChange(ed, s) : {tag: ""};
     let right;
     if (o.run) {
       right = s.status === "D" ? "✓ DONE" : s.status === "A" ? `<span class="run"><i aria-hidden="true"></i>RUNNING</span>${st.loaded.left != null && i === b.cur ? `<span class="left">${mmss(st.loaded.left)} LEFT</span>` : ""}`
@@ -878,7 +930,7 @@ function stepsListHTML(steps, o = {}) {
     const inner = `<span class="n">${i + 1}</span><span class="t">${esc(v.n)}</span>${v.ph ? `<span class="p">${v.ph}</span>` : v.p ? `<span class="p">${esc(v.p)}</span>` : ""}${v.note ? `<span class="p">${esc(v.note)}</span>` : ""}<span class="s">${right}</span>${v.adds ? `<span class="adds">${v.adds.map(a => `<span>${typeof a[0] === "number" ? `${fmt(a[0])} min` : esc(a[0])}</span><span>${esc(a[1])}</span><span>${esc(a[2])}</span>`).join("")}</span>` : ""}`;
     const go = s._k || "i" + i, before = mv && !s._removed ? slot(L.indexOf(s)) : "";
     if (mv) return `${before}<li id="c-${go}"><div class="${cls}">${inner}</div></li>`;
-    return `<li id="c-${go}"><button type="button" class="${cls}" data-go="${go}"${cur} aria-label="Step ${i + 1}, ${esc(v.n)}${v.p ? ", " + esc(v.p) : ""}. Open its settings">${inner}</button></li>`;
+    return `<li id="c-${go}"><button type="button" class="${cls}" data-go="${go}"${cur} aria-label="Step ${i + 1}, ${esc(v.n)}${v.sr || v.p ? ", " + esc(v.sr || v.p) : ""}. Open its settings">${inner}</button></li>`;
   }).join("") + slot(L.length);
   const offer = o.bsadd && !mv ? `<li class="bsrow"><button type="button" class="bsadd" data-bsadd aria-label="Add ${STRIKE_STEP}: a BrewStart, hot by a set time, goes in as step 1"><span class="n" aria-hidden="true">+</span><b>${STRIKE_STEP}</b><span class="d">${["BrewStart", "hot by a set time", "goes in as step 1"].map(x => `<span class="nw">${x}</span>`).join(" · ")}</span></button></li>` : "";
   return `<ol class="steps${mv ? " moving" : ""}" id="steps" aria-label="Steps">${offer}${rows}</ol>`;
@@ -901,7 +953,7 @@ function colHTML() {
       <p class="rmeta">Changing the Recipe Book's copy${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
       <div class="rctl">${cmd("", "+ STEP", "add one", {data: " data-addstep"})}${cmd("", "NAME", "and notes", {data: ' data-go="r"'})}${cmd("", "CLOSE", "back to the book", {data: " data-close"})}</div>
       ${st.ask && st.ask.kind === "leave" && narrow() ? leaveHTML() : ""}
-      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: wantsStrike(d.steps), pre: preheatIn(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
+      ${ed.mv ? moveBarHTML(ed) : ""}${d.steps.length ? stepsListHTML(d.steps, {ed, cur: ed.cur, bsadd: wantsStrike(d.steps), ...listFigs(strikeOf(ed))}) : `<p class="empty"><b>No steps yet</b>+ STEP adds the first.</p>`}`;
   }
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished";
   const plus = on && addedOnDay(r) ? `, with ${esc(nameIn(st.loaded.steps[0]))} added` : "";
@@ -915,7 +967,7 @@ function colHTML() {
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}
     <div class="rctl four">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit"})}${cmd("", "COPY", "as a new recipe", {data: " data-copy"})}${cmd("", "COMPARE", "with another", {data: " data-compare", why: st.book.length < 2 ? "There's no other recipe to compare it with." : ""})}</div>
     ${ask}${offerHTML(r.file)}<p class="note" id="col-note">${esc(st.notes.col || "")}</p>
-    ${stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), pre: preheatIn(strikeIn(r.steps, r.mash_numbers, null))})}`;
+    ${stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), ...listFigs(strikeIn(r.steps, r.mash_numbers, null))})}`;
 }
 /* after SAVE on the recipe that is on Brew Day: Brew Day keeps the copy it loaded, so the page says so, and LOAD AGAIN
    brings the change across, by LOAD's own rules */
@@ -948,7 +1000,7 @@ function colStepsHTML() {
     <p class="rmeta"><span class="on${b.state === "running" ? " run" : ""}">On Brew Day · ${statusWords(b).toLowerCase()}</span>${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
     <div class="rctl">${cmd("", "BREW DAY", b.state === "running" ? "running there" : "start it there", {data: ' data-tabgo="Brew Day"'})}${cmd("", pendB ? "SAVING…" : "SAVE TO BOOK", pendB ? "waiting for CraftBeerPi" : "keep for next time", {busy: pendB, data: " data-tobook", why: pendB ? WAIT : n ? "SAVE your changes to the brew steps first, then keep them in the book." : "", live: true})}${cmd("", pendU ? "UNLOADING…" : "UNLOAD", pendU ? "waiting for CraftBeerPi" : "brew by hand", {busy: pendU, data: " data-unload", why: pendU ? WAIT : un.why || ""})}</div>
     ${ask || ""}<p class="note" id="col-note">${esc(st.notes.col || "")}</p>
-    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: b.state === "ready" && !b.begun && wantsStrike(ed.doc.steps), pre: preheatIn(strikeOf(ed))})}
+    ${ed.mv ? moveBarHTML(ed) : ""}${stepsListHTML(ed.doc.steps, {ed, cur: ed.cur, run: true, bsadd: b.state === "ready" && !b.begun && wantsStrike(ed.doc.steps), ...listFigs(strikeOf(ed))})}
     ${ed.mv ? "" : cmd("addstep", "+ STEP", "add one to this brew", {data: " data-addstep"})}`;
 }
 function unloadRule() {
@@ -1117,17 +1169,19 @@ function alignSteps(A, B) {
   return out;
 }
 /* what a step's box says, part by part, so each part can be marked on its own: its figures, as the column says them */
-function cmpParts(s, pre) {
+function cmpParts(s, pre, hot) {
   const p = s.props || {}, out = [];
   if (s.type === "BrewStart") {
     const rt = num(p.Ready_Temp), vol = num(p.Volume), tm = hm(p.StartTime);
-    if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U}`});
+    if (hot) out.push({k: "temp", t: `${hot.t.toFixed(1)}${NB}${U}`, sr: underWords(hot)});
+    else if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U}`});
     if (tm) out.push({k: "time", t: `${readyBy(p) ? "ready by" : "start at"} ${timeOfDay(tm)}`});
     if (vol != null && vol > 0) out.push({k: "vol", t: hltWater(vol, p.Volume_Unit === "L" ? "L" : "gal")});
     return out;
   }
   const temp = num(p.Temp), t = num(p.Timer);
   if (s.type === "MashInStep" && pre != null) out.push({k: "temp", t: `${pre.toFixed(1)}${NB}${U}, then malt`});
+  else if (hot) out.push({k: "temp", t: `${hot.t.toFixed(1)}${NB}${U}`, sr: underWords(hot)});
   else if (temp != null) out.push({k: "temp", t: `${s.type === "SpargeStep" ? "water " : ""}${fmt(temp)}${NB}${U}`});
   if (t) out.push({k: "min", t: `${fmt(t)}${NB}min`});
   return out;
@@ -1208,9 +1262,11 @@ function cmpModel(A, B) {
     water.push({kind: "fig", label, a: x, b: y, xa: x ? x.parts : [], xb: y ? y.parts : [], da, db, dif: !!(x && y) && (da.size + db.size > 0), unk: !x || !y});
   }
   groups.push({id: "water", h: "The water", rows: water, noun: ["figure", "figures"], note: lacksNote([!fa.mn && A, !fb.mn && B].filter(Boolean))});
-  const pa = preheatIn(strikeIn(A.steps, A.mash_numbers, null)), pb = preheatIn(strikeIn(B.steps, B.mash_numbers, null));
+  const KA = strikeIn(A.steps, A.mash_numbers, null), KB = strikeIn(B.steps, B.mash_numbers, null);
+  const pa = preheatIn(KA), pb = preheatIn(KB), ha = hltIn(KA), hb = hltIn(KB);
   groups.push({id: "steps", h: "The steps", noun: ["step", "steps"], rows: alignSteps(A.steps, B.steps).map(([a, b]) => {
-    const xa = a ? cmpParts(a, pa && pa.mi === a ? pa.t : null) : [], xb = b ? cmpParts(b, pb && pb.mi === b ? pb.t : null) : [];
+    const xa = a ? cmpParts(a, pa && pa.mi === a ? pa.t : null, ha && ha.si === a ? ha : null) : [];
+    const xb = b ? cmpParts(b, pb && pb.mi === b ? pb.t : null, hb && hb.si === b ? hb : null) : [];
     const [da, db] = a && b ? partDiffs(xa, xb) : [new Set(), new Set()];
     const name = !!(a && b) && nameKey(a.name) !== nameKey(b.name);
     const msg = !!(a && b) && a.type === "NotificationStep" && norm(a.props.Notification) !== norm(b.props.Notification);
@@ -1227,7 +1283,7 @@ function cmpModel(A, B) {
 }
 const cmpSays = M => M.count ? `${M.count} ${M.count === 1 ? "difference" : "differences"}, marked in blue.` : "No differences in their water figures, steps or additions.";
 const mk = (t, on) => on ? `<mark class="df">${esc(t)}</mark>` : esc(t);
-const partsHTML = (xs, marks) => xs.map(x => mk(x.t, marks.has(x.k))).join(`${NB}· `);
+const partsHTML = (xs, marks) => xs.map(x => mk(x.t, marks.has(x.k)) + (x.sr ? `<span class="sr">${esc(x.sr)}</span>` : "")).join(`${NB}· `);
 /* one recipe's box in a row: a figure, a step (its number in that recipe, its name, its figures, its message and any
    other setting that differs) or an addition; a dashed place where it has none */
 function cmpCellHTML(r, side) {
@@ -1354,12 +1410,12 @@ function rowHTML(ed, s, label, locked) {
   const was = !changed ? null : isType ? kindName(ov) : isName ? ov : shownValue(s, label, ov);
   // a time box says what it reads, as it's typed now rather than picked. hBook: help only the Recipe Book needs, where a
   // setting may stay blank that Brew Steps needs
-  const h = m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
+  const h = isName || isType ? m.h : helpOf(s, label, m, strike ? K : null);
   const help = h && !isName && !isType && typeOf(s.type, label) === "time" ? `${h} ${TWELVE ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."}` : h;
   return `<div class="row${changed ? " chg" : ""}" id="r-${s._k}-${label}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${s._k}-${label}" id="n-${s._k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${s._k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
-    <div class="ct">${ctlHTML(s, label, v, locked)}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
+    <div class="ct">${ctlHTML(s, label, v, locked, strike ? `wh-${s._k}-${label} sl-${s._k}` : rest ? `wh-${s._k}-${label} pre-${s._k}` : "")}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
 }
-function ctlHTML(s, label, v, locked) {
+function ctlHTML(s, label, v, locked, desc) {
   const id = `i-${s._k}-${label}`, dis = locked ? " disabled" : "", data = ` data-s="${s._k}" data-p="${label}"`;
   if (label === "name") return `<textarea class="fld" id="${id}" rows="1"${data}${dis}>${esc(v)}</textarea>`;
   if (label === "type") {
@@ -1376,7 +1432,7 @@ function ctlHTML(s, label, v, locked) {
     const list = t === "kettle" ? D.KETTLES : t === "sensor" ? D.SENSORS : D.ACTORS;
     return `<select class="fld" id="${id}"${data}${dis}><option value=""${norm(v) === "" ? " selected" : ""}>${esc(m.blank || "None chosen")}</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
   }
-  if (t === "number") { const u = unitOf(m, s); return `<span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(norm(v))}"${data}${dis}${m.blank ? ` placeholder="${esc(m.blank)}"` : ""}>${u ? `<span>${esc(u)}</span>` : ""}</span>`; }
+  if (t === "number") { const u = unitOf(m, s); return `<span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(norm(v))}"${data}${dis}${desc ? ` aria-describedby="${desc}"` : ""}${m.blank ? ` placeholder="${esc(m.blank)}"` : ""}>${u ? `<span>${esc(u)}</span>` : ""}</span>`; }
   if (t === "time") return timeCtl(s, label, v, locked);
   if (t === "date") return `<input class="fld" type="date" id="${id}" value="${esc(norm(v))}"${data}${dis}>`;
   return `<textarea class="fld" id="${id}" rows="1"${data}${dis}>${esc(norm(v))}</textarea>`;
@@ -2000,6 +2056,14 @@ document.addEventListener("focusout", e => {
   const x = figsOf(E())[f.dataset.fig];
   f.value = x.now == null ? "" : String(x.now);
 });
+/* a box the strike's lines follow (the strike, the HLT's water, MashIn's rest, the mash water), once left after a
+   change: a screen reader hears the lines as they now read, once, rather than at every key */
+function sayStrike(f) {
+  const ed = E();
+  if (!ed || !(f.dataset.fig === "water" || ["Ready_Temp", "Volume", "Temp"].includes(f.dataset.p))) return;
+  const K = strikeOf(ed), sl = K.si && $(`#sl-${K.si._k}`), said = sl ? $$(".fl", sl).map(x => x.textContent).join(" ") : "";
+  if (said) $("#sr").textContent = said;
+}
 document.addEventListener("change", e => {
   const f = e.target;
   // a time box, once left (or Enter): a time it read is shown as it reads; what it couldn't read is said
@@ -2011,6 +2075,7 @@ document.addEventListener("change", e => {
     if (t) { f.value = boxText(t); s._tt = f.value; }
     return paintEdit(f.dataset.s, f.dataset.p);
   }
+  sayStrike(f);
   if (f.tagName !== "SELECT" || !f.dataset.s) return;
   setProp(f.dataset.s, f.dataset.p, f.value);
   const id = f.id; render(); const n = $("#" + id); if (n) n.focus({preventScroll: true});
@@ -2084,8 +2149,8 @@ const SCENES = {
   "night-sim": () => { evening(false, SIM30); strikeStepOpen().props.StartTime = "07:00"; },
   // the strike: step 1's, as the import filled it in from the recipe, its time saved; MashIn's rest and pre-heat; a
   // recipe without a strike, where + Heat strike water takes the rest
-  "strike-saved": () => { const {bs} = strikeNight(163.7); st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`); },
-  "strike-mashin": () => { const {mi} = strikeNight(163.7); st.after = () => showPart(mi._k, `r-${mi._k}-Temp`); },
+  "strike-saved": () => { const {bs} = strikeNight(165.0); st.after = () => showPart(bs._k, `r-${bs._k}-Ready_Temp`); },
+  "strike-mashin": () => { const {mi} = strikeNight(165.0); st.after = () => showPart(mi._k, `r-${mi._k}-Temp`); },
   "strike-rest": () => {
     const f = "demoHousePaleAle0000001";
     loadFrom(V5); st.open = f; startEdit(f); st.view = "recipe";
