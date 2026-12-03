@@ -466,3 +466,24 @@ line and "Type a number, like 0.12."; FIND "absorption", "beersmith", "fl oz" an
 findings and 1 advisory note, as before.
 
 Changed: `settings.js` (the entry, the group's row, `calc`), `settings-data.js`, `GROUPING.md` and this file.
+
+## The title bar's copy with Brew Day's section cues (3 Dec): nothing to build
+
+The mockup's copy of Brew Day's frame now has the section cues (design/brewday CUES.md, A, approved 22 Nov): the
+status line and the tabs on the title bar's dark band (`--cue-band`), the last event on a ground of its own
+(`--cue-evt`, `--cue-evt-line`), and layout B's gap above the tabs moved into the band, so on a phone everything below
+the last event sits 10 px lower. The five rules are Brew Day's own, copied into the frame section of `settings.css`
+with their selectors, as the rest of that section is. With the date from fe272cc, the copy now has every part
+`test_ui_settings_identity.py` draws the built page without (`.cdl` and `--cue-band`), so it compares the page whole
+again.
+
+Nothing to build: the built page is drawn inside Brew Day's own frame, and `port.mjs` leaves the frame section out
+(run on a scratch copy, `settings.css` and `settings-frame.css` come out identical to the build's).
+
+Checked: the title bar, last event and tabs of the mockup and of the built page (build of 2 Dec) as the identity test
+draws them, page clock and fonts as it has them, at its six sizes, with the brewery's long name too: identical pixel
+for pixel at all six. Below the frame, the built page differs only where AddStrikeWaterStep and GRAIN_ABSORPTION aren't
+built yet (69 settings, Mash and sparge's 9). `hsw_presses` 67 and `impeccable detect` (5 findings and 1 advisory note)
+as before.
+
+Changed: `settings.css` and this file.
