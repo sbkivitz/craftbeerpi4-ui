@@ -23,7 +23,7 @@
 // lv-read-sparge, lv-read-last, lv-read-boil, lv-read-hop, lv-read-after and lv-read-sensor) runs on
 // this, so it can be compared with the mockup pixel for pixel.
 import { swModel, SW_MORNING, SW_LEVER_S } from "./strike-demo";
-import { bsHoldWords } from "./live";
+import { bsHoldWords, HSW } from "./live";
 import { formatTimeOfDay, TWELVE_HOUR } from "../util/timefmt";
 
 const RECIPE = {
@@ -1305,7 +1305,7 @@ const SCENES = {
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
   /* #card-campden: the night before, BrewStart's water just saved: its Campden reminder, with the jug, at the top of LOG */
-  "card-campden": () => { const s = SCENES["card-plan"](); s.events.unshift(["21:12:20", `BrewStart: ${campdenWords(s.swd.vol, s.swd.jug)}`, "from CraftBeerPi", ""]); return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
+  "card-campden": () => { const s = SCENES["card-plan"](); s.events.unshift(["21:12:20", `${HSW}: ${campdenWords(s.swd.vol, s.swd.jug)}`, "from CraftBeerPi", ""]); return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
   "card-used": () => {
     const s = SCENES["card-cold"]();
     s.bss = {from: "adjusted"};
@@ -1431,7 +1431,7 @@ const SCENES = {
     s.swd.grain = 68; s.swd.where = "indoors"; s.swd.bs = {ready: "06:30"};
     s.swd.has = {grain: 60.4, vol: 15, probe: "coil", room: 60.4};
     s.swd.work = {since: 21 * 3600 + 12 * 60 + 31, why: "grain"};
-    s.events.unshift(["21:12:31", `BrewStart: ready by ${todS("06:30")} Sat 21 Nov, was ${todS("07:00")} Sat · grain indoors at 68.0 °F`, "confirmed", "ok"]);
+    s.events.unshift(["21:12:31", `${HSW}: ready by ${todS("06:30")} Sat 21 Nov, was ${todS("07:00")} Sat · grain indoors at 68.0 °F`, "confirmed", "ok"]);
     return Object.assign(s, {base: "sw-plan"});
   },
   "bs-wait": () => Object.assign(swUnsaid(SCENES["sw-wait"]()), {base: "sw-wait", open: {bsAt: {focus: "garage"}}}),
@@ -1474,8 +1474,9 @@ const SCENES = {
 const SW_WATTS = 6500;
 /* the question that holds the strike water until it has been moved, in BrewStart's words */
 const SW_ASK = "Move the strike water to the Mash Tun, then press Next";
-/* the steps the strike water moments put in front of the recipe (load): BrewStart alone, as the brewer's recipe has it */
-const SW_STEPS = [{n: "BrewStart", type: "BrewStart", k: "hlt", ready: "07:00", campden: true, watts: SW_WATTS}];
+/* the steps the strike water moments put in front of the recipe (load): BrewStart alone, as the brewer's recipe has it,
+   named as CraftBeerPi names the one it puts first (HSW) */
+const SW_STEPS = [{n: HSW, type: "BrewStart", k: "hlt", ready: "07:00", campden: true, watts: SW_WATTS}];
 const SW_FROM = {grainLb: 20, forGrain: 7.5, dead: 0.76, tunLb: 33, bs: 134.6, bsGrain: 65, bsTun: 72};
 /* MashIn's grain weight (Grain_Kg) as Test Recipe v5's import set it, 20 lb, before CraftBeerPi kept BeerSmith's other
    mash figures (core post55) */
@@ -1547,7 +1548,7 @@ const SW_MOVED = DAY2 + 6 * 3600 + 55 * 60 + 40;
    at pv heated to t: its heat-up at the rig's rate plus its spare minutes */
 const swStartAt = (t, pv, at = DAY2 + 7 * 3600) => at - Math.ceil(((t - pv) / SW_RATE + SW_SPARE) * 60);
 /* BrewStart's notification as the recipe starts (notify_ready_scheduled), in its words */
-const swPlanLine = (t, pv) => `BrewStart: Ready by ${SW_DAY}, ${todS("07:00")}: heating starts about ${SW_DAY}, ${tod(swStartAt(t, pv))}. ${pv.toFixed(1)} °F to ${t.toFixed(1)} °F takes about ${Math.round((t - pv) / SW_RATE)} min, plus ${SW_SPARE} min spare.`;
+const swPlanLine = (t, pv) => `${HSW}: Ready by ${SW_DAY}, ${todS("07:00")}: heating starts about ${SW_DAY}, ${tod(swStartAt(t, pv))}. ${pv.toFixed(1)} °F to ${t.toFixed(1)} °F takes about ${Math.round((t - pv) / SW_RATE)} min, plus ${SW_SPARE} min spare.`;
 /* the night before, Friday 21:12: all the strike and sparge water in the HLT, 15 gal at the garage's temperature, every
    other vessel empty, every probe with the rig's offset, and the graphs showing the evening (pbMorning's pbDay); the
    recipe loaded at 21:08, its strike water at the rest, and BrewStart's water volume 15 gal, as the rig page sets it
@@ -1598,8 +1599,8 @@ function swMorning(t, plan) {
   const heat = swStartAt(plan, 59.8), hot = heat + Math.round((plan - 0.5 - 59.8) / SW_RATE * 60);
   const M = SW_MORNING[kal ? "rest" : "use"], ask = SW_MOVED + M.ask, held = t >= hot;
   const log = s.events.slice().reverse();
-  log.push([hhmmss(heat), `BrewStart: Time to heat - the water should be ready by ${SW_DAY}, ${todS("07:00")}.`, "from CraftBeerPi", ""],
-    [hhmmss(heat), `BrewStart heating, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]);
+  log.push([hhmmss(heat), `${HSW}: Time to heat - the water should be ready by ${SW_DAY}, ${todS("07:00")}.`, "from CraftBeerPi", ""],
+    [hhmmss(heat), `${HSW}: heating, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]);
   Object.assign(s.a, {hltPump: {on: true}});
   s.swd.g = {from: 59.8, heat, hot, plan, ask, marks: []};
   if (t < SW_MOVED) {
@@ -1615,7 +1616,7 @@ function swMorning(t, plan) {
   } else {
     s.recipe.cur = 1; s.swd.g.moved = SW_MOVED; s.swd.g.marks.push([SW_MOVED, 2]);
     log.push([hhmmss(hot + 6), `${S.n}: ${bsHoldWords(plan, "°F")}`, "answered", ""], [hhmmss(SW_MOVED), `${S.n} answered: Next Step`, "confirmed", "ok"],
-      [hhmmss(SW_MOVED), "BrewStart finished, HLT AUTO off", "by recipe", ""],
+      [hhmmss(SW_MOVED), `${HSW} finished, HLT AUTO off`, "by recipe", ""],
       [hhmmss(SW_MOVED + 1), "MashIn started, mash tun target 126.0 °F", "by recipe", ""]);
     const asked = t >= ask;
     Object.assign(s.v.mt, {pv: asked ? M.mt : plan, sv: 126, mode: "auto"});

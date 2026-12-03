@@ -436,8 +436,9 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .step.bs:not([aria-current=step]):not([aria-disabled=true]):hover .bsh:not(.amb){color:var(--text-2)}
 :where(html.bd-page) .step .amb{font-weight:600;color:var(--prompt)}
 :where(html.bd-page) .step[aria-current=step] .amb{color:#ffd27a}
-/* + BrewStart (bsAddHTML): above the first step of a recipe without BrewStart, dashed, as it isn't a step yet */
-:where(html.bd-page) .bsadd{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:2px;align-content:center;align-items:center;width:100%;height:58px;margin:0;padding:6px 4px 6px 6px;border:1px dashed var(--line);border-radius:var(--r);background:var(--panel);color:inherit;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+/* + Heat strike water (bsAddHTML): above the first step of a recipe without BrewStart, dashed, as it isn't a step yet; at
+   least 58 px tall, growing where its words wrap on a phone */
+:where(html.bd-page) .bsadd{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:2px;align-content:center;align-items:center;width:100%;min-height:58px;margin:0;padding:6px 4px 6px 6px;border:1px dashed var(--line);border-radius:var(--r);background:var(--panel);color:inherit;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :where(html.bd-page) .bsadd .pl{grid-row:1/3;font:600 30px/1 var(--cond);text-align:center;color:var(--text-2)}
 :where(html.bd-page) .bsadd .t{grid-column:2;font:600 20px/1.1 var(--cond);letter-spacing:.02em}
 :where(html.bd-page) .bsadd .p{grid-column:2;font:500 16px/1.25 var(--cond);letter-spacing:.02em;color:var(--text-2)}

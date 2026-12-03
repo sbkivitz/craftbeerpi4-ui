@@ -180,12 +180,15 @@ function strikePhase(st, bi, si, mi) {
    from its strike, else the Mash Tun's whole steel from the Hardware page, else none for the pre-heat and the rig's
    usual tun for the check. CraftBeerPi sends the results as the state's strike (with its balance) and check */
 const BS_MALT = 0.38, BS_STEEL = 0.12, L_PER_GAL = 3.785411784, KG_PER_LB = 0.45359237, SW_TUN_LB = 33;
+/* what a kg of grain adds to the mash's volume in BeerSmith's fill of the tun, L: its 0.625 fl oz an oz
+   (cbpi/api/strike.py BEERSMITH_GRAIN_VOLUME) */
+const BS_GRAIN_VOL = 0.625 * 29.5735295625 / 28.349523125;
 const weighed = v => !!v && v.empty_weight != null && v.empty_weight > 0 && !(v.material === "other" && !(v.specific_heat > 0));
 /* -> {bs, R, top, known, W, Cs, Tt, G, tmi, pre, land, use, plan, grain}, or null without the strike water's numbers:
    BeerSmith's strike (bs) and the rest (R); where the moved water is before the malt for a strike (tmi: never under the
-   rest, at most 27 °F over it, never over the ceiling); MashIn's pre-heat (pre: that where the steel counted is known,
-   else the rest); where the mash lands for a strike and a grain temperature (land); the strike that lands it on the
-   rest (use); the strike in use (plan) and the grain's temperature in use (grain) */
+   rest, at most 27 °F over it, never over the ceiling); MashIn's pre-heat (pre: as the core works it out, where the
+   steel is known, else the rest); where the mash lands for a strike and a grain temperature (land); the strike that
+   lands it on the rest (use); the strike in use (plan) and the grain's temperature in use (grain) */
 export function cardK(st, M) {
   const s = strikeInputs(st, M);
   if (!s) return null;
@@ -205,7 +208,18 @@ export function cardK(st, M) {
     const m = (R * (W + Cs + G) - G * tg) / (W + Cs);
     return +Math.min(top, Math.max(R, (m * (W + Cs) - Cs * Tt) / W)).toFixed(1);
   };
-  return {bs, R, top, known, W, Cs, Tt, G, tmi, pre: x => known ? tmi(x) : R, land, use, plan: inputs.planned, grain: inputs.grain};
+  /* MashIn's pre-heat, as the core works it out (cbpi/api/strike.py dough_in_temperature, steel_warmed): the strike less
+     its allowance for the steel the moved water has warmed by the time the malt goes in, S − Cw (R − Tt) / W, within
+     the rest and 27 °F over it, never over the ceiling, to 0.1. W is the mash water in force. With BeerSmith's strike,
+     Cw is the share of the steel it counted (Cs) that the water wets, W / (W + 0.652 G) of it in BeerSmith's own water
+     and grain (all of it where it counted the whole tun), and Tt its tun temperature: Test Recipe v5's 134.6 °F gives
+     133.0 °F. Without it, the whole mash tun from the Hardware page, at the room's temperature. The grain check's own
+     heat balance (tmi, land, use) stays as it is, so the grain line's figures are as approved */
+  const Wbs = bs != null ? swGal(F) * L_PER_GAL : null, whole = F && F.tunLb != null ? F.tunLb * KG_PER_LB * BS_STEEL : 0;
+  const Cw = bs != null ? (Cs >= whole - 1e-9 ? Cs : Cs * Wbs / (Wbs + BS_GRAIN_VOL * F.grainLb * KG_PER_LB)) : weighed(hw) ? Cs : 0;
+  const Tw = bs != null ? Tt : inputs.room ?? 68;
+  const pre = x => R == null || W == null || x == null ? R : cap(x - Cw * Math.max(0, R - Tw) / W);
+  return {bs, R, top, known, W, Cs, Tt, G, tmi, pre: x => known ? pre(x) : R, land, use, plan: inputs.planned, grain: inputs.grain};
 }
 /* the state's strike, check and grain_check from them. The strike's from: the recipe's where it is the recipe's to 0.1
    ("beersmith"), the rest on a recipe without its strike, else as the moment last set it (st.bss.from: "adjusted" by
@@ -218,7 +232,7 @@ function cardState(st, M, s, phase) {
   const S0 = K.plan, from = S0 == null ? "yours" : K.bs != null && Math.abs(S0 - K.bs) < 0.05 ? "beersmith"
     : K.bs == null && K.R != null && Math.abs(S0 - K.R) < 0.05 ? "rest" : B.from === "adjusted" ? "adjusted" : B.from === "check" ? "check" : "yours";
   const strike = {value: S0, from, beersmith: K.bs, stale: from === "beersmith" && (rec.water != null || rec.grain != null),
-    mashin: S0 == null || !K.known ? null : K.tmi(S0), asked: phase === "moved" && st.recipe && st.recipe.wait === "WAITING FOR YOU",
+    mashin: S0 == null || !K.known ? null : K.pre(S0), asked: phase === "moved" && st.recipe && st.recipe.wait === "WAITING FOR YOU",
     stall: B.stall || null, range: K.R == null ? null : [K.R, K.top],
     balance: {water: K.W, steel: K.known ? K.Cs : null, tun: K.Tt, grain: K.G, rest: K.R, top: K.top}};
   let check = null, grainCheck = null;

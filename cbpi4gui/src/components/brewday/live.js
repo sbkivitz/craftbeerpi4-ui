@@ -190,6 +190,10 @@ function brewStartModel(p, U, kname) {
    water in the HLT, strike and sparge together, so it is named as the HLT's and can't be taken for the strike water:
    "HLT 17.7 gal", with no-break spaces, so it never splits. `vol` as the caller rounds it */
 export const hltWater = (vol, unit) => `HLT\u00a0${vol}\u00a0${unit}`;
+/* the name CraftBeerPi gives the BrewStart it puts first on a HERMS's imported recipe (core 4.7.7.post101,
+   strike_water_step), and the name a BrewStart added on Brew Day takes. BrewStart titles its notifications with its
+   step's name, so they say it too */
+export const HSW = "Heat strike water";
 
 /* BrewStart's question while it holds the strike water, for either timing, in BrewStart's own words (1.3.0.post9):
    short enough to read at a glance, in the title bar and as the current step's note line. The row always says it in
