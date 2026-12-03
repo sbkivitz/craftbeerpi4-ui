@@ -118,18 +118,20 @@ function additions(p) {
   return out;
 }
 /* a step as Brew Day's recipe column lists it (live.js stepModel): its name, its temperature and minutes, a note, the
-   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much there is,
-   and on the loaded recipe (live), still to come, "no time set" in amber where it has no time, as Brew Day's row says it:
+   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much water
+   the HLT holds, named as the HLT's (hltWater): the strike and sparge water together; and on the loaded recipe (live), still to come, "no time set" in amber where it has no time, as Brew Day's row says it:
    it can't start without one (ph, the same words with the amber in place); the dough-in MashIn its pre-heat (pre), where
    it has one over its rest, as Brew Day's row says it */
 const NO_TIME = "no time set";
+// a BrewStart's water, all the HLT holds: "HLT 17.7 gal", never split across lines
+const hltWater = (vol, unit) => `HLT${NB}${fmt(vol)}${NB}${unit}`;
 function stepView(s, pre, live) {
   const p = s.props || {}, temp = num(p.Temp), t = num(p.Timer), v = {n: s.name || kindName(s.type)};
   if (s.type === "BrewStart") {
     const rt = num(p.Ready_Temp), vol = num(p.Volume), at = hm(p.StartTime), kw = readyBy(p) ? "ready by" : "start at";
     // a date's weekday stays with its time, as on Brew Day's row: "ready by 7:00 AM Sat"
     const on = norm(p.Mode) === "Date" && ymd(p.StartDate) ? WEEK[dateAt(ymd(p.StartDate)).getDay()] : "";
-    const parts = [rt != null ? `${fmt(rt)}${NB}${U}` : "", at ? `${kw} ${timeOfDay(at)}${on ? NB + on : ""}` : live ? NO_TIME : "", vol != null && vol > 0 ? `${fmt(vol)}${NB}${p.Volume_Unit === "L" || p.Volume_Unit === "gal" ? p.Volume_Unit : D.UNIT === "C" ? "L" : "gal"}` : ""].filter(Boolean);
+    const parts = [rt != null ? `${fmt(rt)}${NB}${U}` : "", at ? `${kw} ${timeOfDay(at)}${on ? NB + on : ""}` : live ? NO_TIME : "", vol != null && vol > 0 ? hltWater(vol, p.Volume_Unit === "L" || p.Volume_Unit === "gal" ? p.Volume_Unit : D.UNIT === "C" ? "L" : "gal") : ""].filter(Boolean);
     v.p = parts.join(`${NB}· `);
     if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(`${NB}· `);
   } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${fmt(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
@@ -1100,7 +1102,7 @@ function cmpParts(s, pre) {
     const rt = num(p.Ready_Temp), vol = num(p.Volume), tm = hm(p.StartTime);
     if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U}`});
     if (tm) out.push({k: "time", t: `${readyBy(p) ? "ready by" : "start at"} ${timeOfDay(tm)}`});
-    if (vol != null && vol > 0) out.push({k: "vol", t: `${fmt(vol)}${NB}${p.Volume_Unit === "L" ? "L" : "gal"}`});
+    if (vol != null && vol > 0) out.push({k: "vol", t: hltWater(vol, p.Volume_Unit === "L" ? "L" : "gal")});
     return out;
   }
   const temp = num(p.Temp), t = num(p.Timer);
