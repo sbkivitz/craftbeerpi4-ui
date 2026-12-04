@@ -4147,8 +4147,8 @@ function swWaitBegin(s) {
    warning, which waits for OK. After START: BrewStart's question, its button ALL SETTINGS, which opens Brew Steps at
    this step, not NEXT STEP, which would move on with the water cold. Once the power is saved CraftBeerPi plans the
    heating again and takes the question down (bsWattsSaved) */
-const BS_NOWATTS_SAVED = "Saved. Ready by can't plan the heating without the element's power: give it on the Hardware page, or with ALL SETTINGS.";
-const BS_NOWATTS_ASK = "No element power, so the heating can't be planned. Give it on the Hardware page or with ALL SETTINGS; it plans again once saved.";
+const BS_NOWATTS_SAVED = "Saved. Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS.";
+const BS_NOWATTS_ASK = "Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once it's saved.";
 function bsNoWattsSaved(s) {
   st.banner = {tone: "prompt", cbpi: true, title: s.n, text: BS_NOWATTS_SAVED, act: "OK", cmd: "b:ok"};
   logEvent(`${s.n}: ${BS_NOWATTS_SAVED}`, "from CraftBeerPi", "wait");
@@ -4438,7 +4438,7 @@ function bsNewWater() {
 const brewWords = p => p.name ? `${p.name}${p.day ? `, brewed ${p.day}` : ""}` : p.day ? `the brew of ${p.day}` : "an earlier brew";
 /* where Ready by's missing element power is given: on the Hardware page, the HLT's element, which CraftBeerPi fills
    BrewStart's from, or this step's own Element box on Brew Steps, which ALL SETTINGS opens */
-const bsNoWattsWhere = k => `Give the ${KNAME[k]}'s element power on the Hardware page, or with ALL SETTINGS for this step.`;
+const bsNoWattsWhere = k => `Ready by needs the ${KNAME[k]}'s element power. Give it on the Hardware page, or with ALL SETTINGS for this step.`;
 function bsWater(B) {
   const {S, bi, si} = swSteps(), s = B.neu ? null : S[bi], k = s ? s.k : "hlt", W = s ? s.watts : SW_WATTS, sw = swWaterAt();
   /* in the older shape BrewStart hands over to the strike water step, a MashIn on the HLT, which heats the water: the
@@ -4461,7 +4461,7 @@ function bsWater(B) {
   const figs = cut ? bsFigs(T, H, V, adj ? `adjusted for ${Math.round(st.bss.grain)}&nbsp;°F grain` : asIs ? "from the recipe" : "set on Brew Steps",
     {fill: hs ? "BrewStart's water" : "", past: past ? `${brewWords(past)}, the last brew that recorded it. ${lacks}.` : "", watts: noW ? (need ? "need" : "unset") : ""})
     + (need ? `<p class="vover">${bsNoWattsWhere(k)}</p>` : "") : "";
-  const wl = need ? `<p class="vover">The element's power isn't set, and Ready by needs it. ${bsNoWattsWhere(k)}</p>` : "";
+  const wl = need ? `<p class="vover">${bsNoWattsWhere(k)}</p>` : "";
   const from = rs && T != null ? (adj ? `, adjusted for ${Math.round(st.bss.grain)} °F grain` : asIs ? ", the recipe's strike" : "") : "";
   if (!s) {
     if (V == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: ${nw.lacks}, and no past brew recorded the HLT's water. Give it with ALL SETTINGS before you START.</p>${wl}`;
@@ -4486,7 +4486,7 @@ function bsFigs(T, H, V, whose, o = {}) {
   const N = swIn(), rest = N.rest, row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
   return `<dl class="bswat bsfig">${row("Strike", `${T.toFixed(1)}&nbsp;°F`, whose)}${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;°F`, `${H.d.toFixed(1)}&nbsp;°F under`)}${rest != null ? row("Mash rest", `${rest}&nbsp;°F`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;gal`, o.fill || "fill exactly this")}`
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
-    + (o.watts ? row("Element", "– –", o.watts === "need" ? "not set&nbsp;· Ready by needs it" : "not set", o.watts === "need" ? " amb" : "") : "") + "</dl>";
+    + (o.watts ? row("Element", "– –", "not set", o.watts === "need" ? " amb" : "") : "") + "</dl>";
 }
 /* the vessels' own figures, from the Hardware page (CraftBeerPi's kettle fields capacity, empty_weight, material and
    specific_heat), each null where it isn't given, which is usual: nothing here needs them. st.vessels[k] for the HLT

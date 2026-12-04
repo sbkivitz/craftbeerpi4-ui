@@ -8493,16 +8493,18 @@ words (`saved_problem` with `err_ready_watts`) didn't say where to give it, and 
 which moves on to the mash tun with the water cold. The design, under "never sacrifice functionality or conveying
 necessary information":
 
-- **The box**, when the power isn't known: one more row, ELEMENT "– –" with, in Note Amber, "not set · Ready by needs it"
-  (`dd.nt.amb`), and under the rows in Note Amber (`.vover`): "Give the HLT's element power on the Hardware page, or with
-  ALL SETTINGS for this step." With Start at, which doesn't need it, the note is "not set", plain, and there is no line.
-  Without a cut (the sentence form), under the sentence: "The element's power isn't set, and Ready by needs it. Give the
-  HLT's element power on the Hardware page, or with ALL SETTINGS for this step."
+- **The box**, when the power isn't known: one more row, ELEMENT "– –" with, in Note Amber, "not set"
+  (`dd.nt.amb`), and under the rows in Note Amber (`.vover`): "Ready by needs the HLT's element power. Give it on the
+  Hardware page, or with ALL SETTINGS for this step." With Start at, which doesn't need it, the note is "not set",
+  plain, and there is no line.
+  Without a cut (the sentence form), under the sentence: "Ready by needs the HLT's element power. Give it on the
+  Hardware page, or with ALL SETTINGS for this step."
 - **After SET**: the title bar's warning (Prompt Amber, OK), titled Heat strike water, in Brew Day's own words in place of
-  BrewStart's: "Saved. Ready by can't plan the heating without the element's power: give it on the Hardware page, or with
-  ALL SETTINGS." LOG the same, amber while it waits for OK.
-- **After START**: BrewStart waits, WAITING FOR YOU, and its question in the title bar reads "No element power, so the
-  heating can't be planned. Give it on the Hardware page or with ALL SETTINGS; it plans again once saved." Its button is
+  BrewStart's: "Saved. Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL
+  SETTINGS." LOG the same, amber while it waits for OK.
+- **After START**: BrewStart waits, WAITING FOR YOU, and its question in the title bar reads "Ready by needs the
+  element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once
+  it's saved." Its button is
   ALL SETTINGS, which opens Brew Steps at this step (the box's ALL SETTINGS route), in place of NEXT STEP. The recipe
   column's NEXT STEP stays as it is.
 - **Once the power is saved**, on Brew Steps or as the HLT's on the Hardware page, the question goes (its LOG line "no
@@ -8517,8 +8519,11 @@ necessary information":
   3. Plan again when it can: while BrewStart waits in this error, saving its settings (`on_props_saved`,
      `change_settings`) or the HLT's element power plans the heating at once, as `change_time` does, takes the question
      down (`withdraw`) and gives its plan. If BrewStart can't plan again on a save, the question's words must instead end
-     "then STOP and START again": "No element power, so the heating can't be planned. Give it on the Hardware page or with
-     ALL SETTINGS, then STOP and START again."
+     "then STOP and START again": "Ready by needs the element's power to plan the heating. Give it on the Hardware
+     page, or with ALL SETTINGS, then STOP and START again."
+  4. Say where to give it in BrewStart's own words too, which Brew Steps, the Recipe Book's editor and the title bar on
+     other pages show: `err_ready_watts` becomes "Ready by needs the element's power in watts, more than 0. Give it
+     in this step's Element power, or as the HLT's on the Hardware page." The German string changes to match.
 - **screen.js:** `bsWater`/`bsFigs` with the ELEMENT row and the line, from the BrewStart's `watts`; the warning and the
   question by their code, the question's act ALL SETTINGS (Brew Steps at the step) where BrewStart's has Next Step; the
   question taken down as CraftBeerPi withdraws it.
@@ -8540,6 +8545,50 @@ the box and the title bar whole at six sizes from 1920 × 1080 to 360 × 740), a
 128, `ph_measure` 134, `twelve_presses` 189, `simspeed_presses` 65, `give_presses` 93, `wk_presses` 17, `hsw_presses` 78,
 `probes_presses` 191, `wortask_presses` 15; `clock_measure` only measures. `review_check` can't run here: it opens
 `review.html`, which isn't in `design/brewday`.
+
+## BrewScribe not installed (4 Dec): ready to build
+
+Brew Day, Settings and the recipe pages must work, and read naturally, where BrewScribe isn't installed: CraftBeerPi is
+shared with brewers who don't have it. BrewScribe stays optional; nothing here changes what a brewer with BrewScribe
+sees.
+
+**One answer, from CraftBeerPi.** CraftBeerPi says whether the BrewScribe plugin loaded (it knows: `PluginController`
+loads each plugin and logs whether it succeeded). It gives the answer with what the screens already get as they connect,
+e.g. `brewscribe: true` or `false`. That replaces the screen's own check today (a HEAD to `/brewscribe/`, 404 meaning
+not
+installed, remembered on the device in `cbpi.brewday.brewscribe`), which a failed request or a 401/403 leaves as it was,
+so a removed BrewScribe could keep its tab. The device still remembers the last answer, so the tabs don't move as the
+screen opens, but CraftBeerPi's answer replaces it every time the screen connects, and a request that fails never
+changes it.
+
+**What hangs off it, where BrewScribe isn't loaded:**
+
+- No BREWSCRIBE tab.
+- Brew Day never asks `/brewscribe/api/…`: no `GET /brewscribe/api/brew-day/readings` as a reminder shows, no 15 s
+  repeat for a reminder (`phPoll`), and none for the liquid levels while a recipe is loaded (`lvMode`, today gated by
+  the
+  tab being shown, `scribeHere`).
+- No RECORD pH, RECORD READINGS (or GRAVITY, VOLUME, LEVEL) and no readings box: reminders have CraftBeerPi's OK alone,
+  as today on a 404.
+- The liquid levels' tint comes from the recipe and its steps alone; nothing is marked READ.
+- The words drop BrewScribe:
+  - Settings, BREWDAY_LEVELS: "A faint tint of the liquid in each vessel in the brew-day screen's drawing, worked out
+    from the recipe and its steps. No shows none." (with BrewScribe: as today).
+  - Recipe pages (`recipes/page.js` ~1547, ~1634): the recipe's name "As the Recipe Book and Brew Day show it."; a
+    step's name "As Brew Day and the event line show it." (with BrewScribe: as today).
+  - Figures already says "BrewScribe isn't installed" where its volumes would be, from its own answer
+    (`figures_controller`, `brewscribe: "none"`): keep it, from the same answer.
+- BrewScribe's own reminders ("BrewScribe: Check first runnings", …) don't exist without it, as BrewScribe raises them.
+
+**In the mockup:** `?brewscribe=none` stands for CraftBeerPi's `false`: no tab, no RECORD, no readings box, no READ.
+Checked by walking all 212 moments with and without it: 193 show nothing of BrewScribe. The other 19, the `rd-…`
+moments, are BrewScribe's own reminders, titled with its name, which can't happen without it, so they are left as they
+are. The Settings mockup takes `?brewscribe=none` for BREWDAY_LEVELS' words (design/settings BUILD-NOTES).
+
+**For CraftBeerPi:** report whether BrewScribe loaded (a plugin's name in the loaded list is enough), in the system or
+Brew Day state the screens read on connect. **For `screen.js`:** read it in place of the HEAD; gate the tab, `phAsk`,
+`phPoll` and the levels' poll on it; keep the device's copy only until CraftBeerPi answers. **For the recipe pages and
+Settings:** the two word variants above, from the same answer.
 
 ## Open questions about the drawing
 

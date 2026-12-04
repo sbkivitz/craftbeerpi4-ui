@@ -195,6 +195,8 @@ const QS = new URLSearchParams(location.search);
 const LONG_NAME = 24;
 const QNAME = (QS.has("name") ? QS.get("name") : "CraftBeerPi Brewery").trim() || "CraftBeerPi";
 const PAUSED = "No connection. Controls are paused.";
+/* where BrewScribe isn't installed, the levels come from the recipe alone, so their help doesn't name it */
+if (QS.get("brewscribe") === "none") M.BREWDAY_LEVELS.h = "A faint tint of the liquid in each vessel in the brew-day screen's drawing, worked out from the recipe and its steps. No shows none.";
 
 /* ---------- state ---------- */
 let st;
