@@ -84,14 +84,17 @@ window.CBPI_STEP_CATALOG = (() => {
           StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts.", hBook: "Blank: set it for each brew, on Brew Day or Brew Steps."},
           Heat_Kettle: {n: "Vessel", h: "The vessel with the element, holding all the strike and sparge water.", blank: "None chosen"},
           Ready_Temp: {n: "Strike temperature", unit: "deg", h: "How hot the water is heated, and held until you press NEXT.",
-            /* as the strike water step's strike, where the HLT heats under it: why */
-            under: {h: "The HLT heats a little under the strike: the mash lands a few degrees low, and the HLT's leftover heat brings it up to the rest, not past it."}},
-          Volume: {n: "HLT water", unit: "vol", h: "All the water in the HLT: the strike and sparge water, and what the HLT keeps over its element and coil. Also sets the Campden dose, and how far under the strike the HLT heats: more water than this could carry the mash past the rest."},
+            /* as the strike water step's strike, where the HLT heats under it; the figures under the box say how far,
+               and why */
+            under: {h: "The HLT heats a little under it."}},
+          Volume: {n: "HLT water", unit: "vol", h: "All the HLT's water. Fill exactly this.",
+            /* where the HLT heats under the strike, which is worked out from this */
+            under: {h: "All the HLT's water. Fill exactly this: how far under counts on it."}},
           Volume_Unit: {n: "Water in", h: "The unit for HLT water: gal or L. Blank: gal on a °F brewery, L on a °C one.", opts: {gal: "GAL", L: "L"}},
           Grain_Temp: {n: "Grain temperature", unit: "deg", h: "Only for grain that spends the night away from the boil kettle. Blank: the boil kettle's probe.", blank: "The boil kettle's probe"},
           Heater_Watts: {n: "Element", unit: "W", h: "Volts × amps, measured if you can. Ready by works out from it when to start heating."},
           NotifyBefore: {n: "Notice before", unit: "min", h: "A notification this long before heating starts. Blank: 15. 0: none.", blank: "15"},
-          Campden_Reminder: {n: "Campden reminder", h: "Yes: saving the step shows the Campden dose for the water.", opts: {Yes: "YES", No: "NO"}, blankAs: "No"}},
+          Campden_Reminder: {n: "Campden reminder", h: "Yes: saving the step shows the Campden dose for the HLT water.", opts: {Yes: "YES", No: "NO"}, blankAs: "No"}},
         /* which settings show, as the plugin's own form shows them (its show_if): any one of the conditions is enough.
            Both timings heat the water, so every heating setting shows for either; the date only for a Date */
         show: {StartDate: [{Mode: ["Date"]}]}}

@@ -336,12 +336,15 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 .row.chg{background:rgb(42 111 192/.12);box-shadow:inset 0 0 0 2px var(--select)}
 .st{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;min-height:24px;font:600 15px/1.25 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .st .was{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--active-ink)}
-/* a figure's row (the strike, the mash water, the grain weight) and the dough-in MashIn's rest: the boxes side by side,
-   then what the figure does in one quieter line, anything in it that needs a look in the note colour, as on Brew Day's
-   strike water card; then where it comes from, in the quieter type of "was" */
-.figl{margin:0;max-width:62ch;font:500 15px/1.35 var(--sans);color:var(--text-2);text-wrap:pretty}
-.figl .fl{display:block}
-.figleft .amb{color:var(--note)}
+/* the figures under a box (the strike's, the HLT water's, the dough-in MashIn's rest), read at a glance as Brew Day's
+   key figures are: a label, a figure and a few words a row, the figure brightest; anything that needs a look in the note
+   colour. The labels take one width wherever they fit it, so the figures of every list on a plate line up; a long label
+   wraps rather than squeezing the figures */
+.figl{display:grid;grid-template-columns:fit-content(45%) max-content minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:baseline;margin:0}
+.figl dt{min-width:5.1rem;font:600 14px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);overflow-wrap:anywhere}
+.figl dd{margin:0;font:600 18px/1.2 var(--cond);letter-spacing:.02em;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.figl dd.nt{font:500 14px/1.25 var(--cond);letter-spacing:.03em;color:var(--text-3);white-space:normal;text-wrap:pretty}
+.figl dd.amb{color:var(--note)}
 .figl:empty,.part .foot:empty{display:none}
 
 /* ---------- comparing two recipes ----------

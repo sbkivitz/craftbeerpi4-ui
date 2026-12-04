@@ -534,8 +534,6 @@ function setFig(ed, k, v) {
   else ed.doc.figs[k] = roundTo(v, FIG[k].places);
 }
 const ratioNow = F => F.water.now != null && F.grain.now != null ? waterRatio(Math.max(0, F.water.now - F.dead), F.vu, F.grain.now) : null;
-/* BrewStart's HLT water, which the mash water comes out of, or null */
-const figHlt = ed => { const b = live(ed).find(s => s.type === "BrewStart"); return b ? num(b.props.Volume) : null; };
 /* what needs a look under the mash water, in the note colour, holding nothing: a ratio to the grain few mashes take */
 const figWarn = (k, F) => { const r = k === "water" ? ratioNow(F) : null; return r != null ? ratioWarning(r) : ""; };
 /* a figure's status line, as any setting's: what it was and UNDO, for a change not saved */
@@ -551,16 +549,18 @@ function figRowHTML(ed, k, F) {
   return `<div class="row figrow${x.edit != null ? " chg" : ""}" id="r-fig-${k}" data-fig="${k}"><div class="lb"><label class="nm" for="${id}" id="n-fig-${k}">${f.label}</label><p class="wh" id="${id}-h">${esc(f.help)}</p><p class="ky">${f.field}</p></div>
     <div class="ct"><span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(shown)}" data-fig="${k}" aria-describedby="${id}-h"${dis}><span>${esc(unit)}</span></span>${figStHTML(ed, k, F)}<p class="why" id="need-fig-${k}">${esc(figWarn(k, F))}</p></div></div>`;
 }
-/* the figures on their plate, under BrewStart's water or a MashIn's grain: mash water, grain weight, and with BrewStart's
-   HLT water the sparge water left: what the sparge can use, as the HLT keeps its least water over its element and coil.
-   With none left it says so in the note colour, never giving a figure under 0 */
-const figsHTML = ed => { const F = figsOf(ed); return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}${figLeftHTML(ed, F)}`; };
-function figLeftHTML(ed, F) {
-  const h = figHlt(ed), w = F.water.now, l = hltLeast(), x = h == null || w == null ? null : Math.round((h - w - l.value) * 100) / 100;
-  const keeps = `the ${volText(l.value, F.vu)} the HLT keeps`;
-  const left = x == null ? "" : x < 0 ? `<span class="amb">${esc(`No sparge water left: the mash water and ${keeps} are more than the HLT water.`)}</span>`
-    : esc(`Sparge water left: ${volText(x, F.vu)}: the HLT water less the mash water and ${keeps}.`);
-  return `<p class="foot figleft" id="fig-left">${left}</p>`;
+/* the figures on their plate, under BrewStart's water or a MashIn's grain: mash water and grain weight */
+const figsHTML = ed => { const F = figsOf(ed); return `${figRowHTML(ed, "water", F)}${figRowHTML(ed, "grain", F)}`; };
+/* under BrewStart's HLT water, where its water goes, as figures that add up to it: on the plate the figures are on, the
+   mash water and the sparge water left; and what the HLT keeps over its element and coil. With too little for the mash
+   water and what the HLT keeps, the sparge water is none, short by how much, in the note colour: never a figure under 0 */
+function hltSplitHTML(ed, s) {
+  const F = figsOf(ed), l = hltLeast(), h = num(s.props.Volume), w = figHost(ed) === s ? F.water.now : null, rows = [];
+  const x = h == null || w == null ? null : Math.round((h - w - l.value) * 100) / 100;
+  if (w != null) rows.push({k: "Mash water", v: volText(w, F.vu)});
+  if (x != null) rows.push(x < 0 ? {k: "Sparge", v: "none", n: `${volText(-x, F.vu)} short`, amb: true} : {k: "Sparge", v: volText(x, F.vu), n: "what's left"});
+  rows.push({k: "HLT keeps", v: volText(l.value, F.vu), n: "over the element and coil"});
+  return readoutsHTML(`ws-${s._k}`, rows, ` data-s="${s._k}"`);
 }
 /* on a MashIn that isn't the figures' plate: where they are set, and what they are now */
 function figsElsewhereHTML(ed, host, s) {
@@ -673,29 +673,42 @@ function hltIn(K) {
 /* the figures a step list shows for the strike: what the HLT heats to on the strike water step's row, the pre-heat on
    the dough-in MashIn's */
 const listFigs = K => ({pre: preheatIn(K), hot: hltIn(K)});
-/* what the strike does, under its box, as it's typed, each on its own line: what the HLT heats to, where that is under
-   the strike; then the dough-in MashIn's pre-heat, or that it heats to the rest. Nothing while it is blank; no pre-heat
-   where it can't be worked out here: a strike other than the rest on a recipe without its file's mash figures, which
-   Brew Day works out from the Hardware page's mash tun */
-function strikeLineHTML(ed, s, label) {
-  const K = strikeOf(ed), v = num(s.props[label]), id = `sl-${s._k}`;
-  if (K.si !== s || !K.mi || v == null) return `<p class="figl" id="${id}"></p>`;
-  const h = K.hlt(v), t = K.pre(v), nm = nameIn(K.mi), atRest = K.rest != null && Math.abs(v - K.rest) < 0.05;
-  const hot = h != null && h < v - 0.05 ? `The HLT heats to ${h.toFixed(1)}${NB}${U}, ${roundTo(v - h, 1).toFixed(1)}${NB}${U} under.` : "";
-  const does = t != null && t > K.rest + 0.05 ? `${nm} heats to ${t.toFixed(1)}${NB}${U} before the malt.` : t != null || atRest ? `${nm} heats to the ${fmt(K.rest)}${NB}${U} rest.` : "";
-  return `<p class="figl" id="${id}">${[hot, does].filter(Boolean).map(x => `<span class="fl">${esc(x)}</span>`).join("")}</p>`;
+/* figures to read at a glance under a box, drawn as Brew Day's key figures are: a label, a figure and a few words a row
+   ({k, v, n}; amb: in the note colour). A screen reader hears each row as a phrase, "HLT heats to: 161.0 °F, 4.0 °F
+   under.", from words only it gets (.sr); readoutsSaid gives the same phrases for the live region */
+function readoutsHTML(id, rows, attrs = "") {
+  const row = r => `<dt>${esc(r.k)}<span class="sr">: </span></dt><dd${r.amb ? ' class="amb"' : ""}>${esc(r.v)}</dd><dd class="nt${r.amb ? " amb" : ""}">${r.n ? `<span class="sr">, </span>${esc(r.n)}` : ""}<span class="sr">. </span></dd>`;
+  return `<dl class="figl" id="${id}"${attrs}>${rows.map(row).join("")}</dl>`;
 }
-/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's
-   strike, where the HLT heats under it (hltIn), why it does (under). K: the recipe's strike, for the strike's row */
+const readoutsSaid = rows => rows.map(r => `${r.k} ${r.v}${r.n ? `, ${r.n}` : ""}.`).join(" ");
+/* what the strike does, under its box, as it's typed: what the HLT heats to and how far under, where that is under the
+   strike; the dough-in MashIn's pre-heat, or that it heats to the rest; and with the HLT under the strike, the mash's
+   rest, which the HLT's leftover heat brings the mash up to. None while it is blank; no pre-heat where it can't be
+   worked out here: a strike other than the rest on a recipe without its file's mash figures, which Brew Day works out
+   from the Hardware page's mash tun */
+function strikeRows(ed, s, label) {
+  const K = strikeOf(ed), v = num(s.props[label]);
+  if (K.si !== s || !K.mi || v == null) return [];
+  const h = K.hlt(v), t = K.pre(v), deg = x => `${x}${NB}${U}`, under = h != null && h < v - 0.05, rows = [];
+  if (under) rows.push({k: "HLT heats to", v: deg(h.toFixed(1)), n: `${deg(roundTo(v - h, 1).toFixed(1))} under`});
+  if (t != null && t > K.rest + 0.05) rows.push({k: nameIn(K.mi), v: deg(t.toFixed(1)), n: "before the malt"});
+  else if (t != null || (K.rest != null && Math.abs(v - K.rest) < 0.05)) rows.push({k: nameIn(K.mi), v: deg(fmt(K.rest)), n: "the rest"});
+  if (under) rows.push({k: "Mash rest", v: deg(fmt(K.rest)), n: "the HLT's leftover heat brings it up"});
+  return rows;
+}
+function strikeLineHTML(ed, s, label) { return readoutsHTML(`sl-${s._k}`, strikeRows(ed, s, label)); }
+/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's strike
+   and its HLT water, where the HLT heats under the strike (hltIn), the words for that (under). K: the recipe's strike,
+   for those two rows */
 function helpOf(s, label, m, K) {
-  if (K && K.si === s && K.prop === label && m.under && hltIn(K)) return m.under.h;
+  if (K && K.si === s && (K.prop === label || label === "Volume") && m.under && hltIn(K)) return m.under.h;
   return m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
 }
 /* the dough-in MashIn's pre-heat, under its rest, where it is over it: worked out from the strike, the mash water and
    the rest as they are typed */
 function preLineHTML(ed, s) {
   const K = strikeOf(ed), p = K.mi === s ? preheatIn(K) : null;
-  return `<p class="figl" id="pre-${s._k}">${p ? `Heats to ${p.t.toFixed(1)}${NB}${U} before the malt.` : ""}</p>`;
+  return readoutsHTML(`pre-${s._k}`, p ? [{k: "Heats to", v: `${p.t.toFixed(1)}${NB}${U}`, n: "before the malt"}] : []);
 }
 /* the note under a MashIn's grain probe, where its grain weight and mash water are the recipe's: with a pre-heat, the
    pre-heat comes first and the probe isn't used */
@@ -704,8 +717,9 @@ function grainNote(ed, s, K) {
   return `With no grain temperature probe, it heats to the ${s === K.mi ? "rest" : "strike"} temperature only.`;
 }
 /* after a figure is typed: every line that follows it, on every plate, while the box being typed in keeps its focus and
-   what is typed: the strike's line, the dough-in MashIn's pre-heat and its grain probe's note, the mash water's and the
-   grain weight's rows, the sparge water left, and where the figures are said on other MashIns */
+   what is typed: the strike's figures, its help and its HLT water's, the dough-in MashIn's pre-heat and its grain
+   probe's note, the mash water's and the grain weight's rows, where the HLT water goes, and where the figures are said
+   on other MashIns */
 function paintFigs() {
   const ed = E();
   if (!ed) return;
@@ -714,8 +728,11 @@ function paintFigs() {
   const K = strikeOf(ed), F = K.F;
   if (K.si) {
     put(`sl-${K.si._k}`, strikeLineHTML(ed, K.si, K.prop));
-    const wh = $(`#wh-${K.si._k}-${K.prop}`), h = helpOf(K.si, K.prop, meta(K.si.type, K.prop), K);
-    if (wh && wh.textContent !== h) wh.textContent = h;
+    // the strike's help and its HLT water's both change as the HLT comes to heat under the strike, or stops
+    for (const p of [K.prop, "Volume"]) {
+      const wh = $(`#wh-${K.si._k}-${p}`), h = wh ? helpOf(K.si, p, meta(K.si.type, p), K) : null;
+      if (wh && h && wh.textContent !== h) wh.textContent = h;
+    }
   }
   if (K.mi) { put(`pre-${K.mi._k}`, preLineHTML(ed, K.mi)); const gn = $(`#gn-${K.mi._k}`); if (gn) gn.textContent = grainNote(ed, K.mi, K); }
   for (const f of FIG_KEYS) {
@@ -727,7 +744,7 @@ function paintFigs() {
     const box = $(`#fig-${f}`);
     if (box && box !== document.activeElement) box.value = F[f].now == null ? "" : String(F[f].now);
   }
-  put("fig-left", figLeftHTML(ed, F));
+  $$("dl[id^='ws-']").forEach(n => { const s = stepByKey(n.dataset.s); if (s) put(n.id, hltSplitHTML(ed, s)); });
   $$(".figelse").forEach(n => { const s = stepByKey(n.dataset.s); if (s) put(n.id, figsElsewhereHTML(ed, figHost(ed), s)); });
 }
 /* a figure's box typed in: the mash water or the grain weight. What is typed stays in its box as typed until it is left
@@ -1398,10 +1415,10 @@ function stepPlateHTML(ed, s, i) {
 function rowHTML(ed, s, label, locked) {
   const o = origOf(ed, s), isName = label === "name", isType = label === "type";
   // the dough-in MashIn's temperature is the rest, its pre-heat said under it; under the strike water step's strike,
-  // what MashIn heats to
+  // what the HLT and MashIn heat to; under BrewStart's HLT water, where the water goes
   const K = s.type === "BrewStart" || s.type === "MashInStep" ? strikeOf(ed) : null;
   const rest = !!K && s.type === "MashInStep" && label === "Temp" && !!meta(s.type, label).rest && K.mi === s;
-  const strike = !!K && K.si === s && K.prop === label;
+  const strike = !!K && K.si === s && K.prop === label, split = s.type === "BrewStart" && label === "Volume";
   const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
   const v = isName ? s.name : isType ? s.type : (s.props || {})[label];
   const ov = !o ? undefined : isName ? o.name : isType ? o.type : (o.props || {})[label];
@@ -1410,10 +1427,10 @@ function rowHTML(ed, s, label, locked) {
   const was = !changed ? null : isType ? kindName(ov) : isName ? ov : shownValue(s, label, ov);
   // a time box says what it reads, as it's typed now rather than picked. hBook: help only the Recipe Book needs, where a
   // setting may stay blank that Brew Steps needs
-  const h = isName || isType ? m.h : helpOf(s, label, m, strike ? K : null);
+  const h = isName || isType ? m.h : helpOf(s, label, m, strike || split ? K : null);
   const help = h && !isName && !isType && typeOf(s.type, label) === "time" ? `${h} ${TWELVE ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."}` : h;
   return `<div class="row${changed ? " chg" : ""}" id="r-${s._k}-${label}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${s._k}-${label}" id="n-${s._k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${s._k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
-    <div class="ct">${ctlHTML(s, label, v, locked, strike ? `wh-${s._k}-${label} sl-${s._k}` : rest ? `wh-${s._k}-${label} pre-${s._k}` : "")}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
+    <div class="ct">${ctlHTML(s, label, v, locked, strike ? `wh-${s._k}-${label} sl-${s._k}` : rest ? `wh-${s._k}-${label} pre-${s._k}` : split ? `wh-${s._k}-${label} ws-${s._k}` : "")}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${split ? hltSplitHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
 }
 function ctlHTML(s, label, v, locked, desc) {
   const id = `i-${s._k}-${label}`, dis = locked ? " disabled" : "", data = ` data-s="${s._k}" data-p="${label}"`;
@@ -2056,12 +2073,12 @@ document.addEventListener("focusout", e => {
   const x = figsOf(E())[f.dataset.fig];
   f.value = x.now == null ? "" : String(x.now);
 });
-/* a box the strike's lines follow (the strike, the HLT's water, MashIn's rest, the mash water), once left after a
-   change: a screen reader hears the lines as they now read, once, rather than at every key */
+/* a box the strike's figures follow (the strike, the HLT's water, MashIn's rest, the mash water), once left after a
+   change: a screen reader hears them as they now read, once, rather than at every key */
 function sayStrike(f) {
   const ed = E();
   if (!ed || !(f.dataset.fig === "water" || ["Ready_Temp", "Volume", "Temp"].includes(f.dataset.p))) return;
-  const K = strikeOf(ed), sl = K.si && $(`#sl-${K.si._k}`), said = sl ? $$(".fl", sl).map(x => x.textContent).join(" ") : "";
+  const K = strikeOf(ed), said = K.si ? readoutsSaid(strikeRows(ed, K.si, K.prop)) : "";
   if (said) $("#sr").textContent = said;
 }
 document.addEventListener("change", e => {
