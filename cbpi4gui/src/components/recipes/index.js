@@ -100,6 +100,8 @@ const Recipes = () => {
         basic: state.mashBasic,
         stepTypes: state.stepTypes,
         bf: state.bf_recipes,
+        // whether BrewScribe loaded: its name in the Name helps only where it did (null until CraftBeerPi says)
+        brewscribe: state.brewscribe,
       });
     }
   }, [state, alerts, retiredReason, retiredAnswer, waitingNow, waitingN, seenNow, seenN, mode]);

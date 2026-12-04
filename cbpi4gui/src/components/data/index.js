@@ -39,6 +39,9 @@ export const CBPiProvider = ({ children }) => {
   const [codename, setCodename] = useState("---");
   // The commit of the checkout CraftBeerPi runs from: null when installed by pip, or until it answers.
   const [commit, setCommit] = useState(null);
+  // Whether the BrewScribe plugin loaded (core 4.7.7.post108's brewscribe, in GET /system/ and as the page connects): true
+  // or false; null until CraftBeerPi says. Brew Day, the recipe pages and Settings follow it.
+  const [brewscribe, setBrewscribe] = useState(null);
   const a = useAlert();
   const [notification, setNotifiaction] = useState("");
   const [allnotifications, setAllNotifiactions] = useState([]);
@@ -116,6 +119,7 @@ export const CBPiProvider = ({ children }) => {
         break;
       case "connection/success":
           setConnection(true);
+          if (typeof data.brewscribe === "boolean") setBrewscribe(data.brewscribe);
           break;
       case "connection/lost":
           setConnection(false);
@@ -200,6 +204,7 @@ export const CBPiProvider = ({ children }) => {
       setGUIersion(data.guiversion);
       setCodename(data.codename);
       setCommit(data.commit || null);
+      if (typeof data.brewscribe === "boolean") setBrewscribe(data.brewscribe);
       setStepTypes(Object.values(data.step.types));
       setStepTypesFermenter(Object.values(data.fermenter.steptypes));
       setAuth(true);
@@ -255,7 +260,7 @@ export const CBPiProvider = ({ children }) => {
   const get_sensor_by_id = (id) => sensors.find((item) => item.id === id);
 
   const value = {
-    state: { sensors, version, guiversion, codename, commit, actors, logic, kettle, fermenter, fermenterlogic, auth, plugins, temp, sensorData, sensorDataType, sensorInRange, spindledata,
+    state: { sensors, version, guiversion, codename, commit, brewscribe, actors, logic, kettle, fermenter, fermenterlogic, auth, plugins, temp, sensorData, sensorDataType, sensorInRange, spindledata,
              actorTypes, sensorTypes, config, mashProfile, fermentersteps, FermenterProfile, mashBasic, stepTypes, stepTypesFermenter, connection, allnotifications, bf_recipes, system, resttimer, timers, strike, clock, figures },
     actions: {
       delete_kettle,

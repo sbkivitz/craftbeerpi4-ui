@@ -119,6 +119,9 @@ const later = (fn, ms) => { const g = gen; const t = setTimeout(() => { if (g ==
 const toast = msg => env.frame && env.frame.toast(msg);
 const say = msg => env.frame && env.frame.say(msg);
 const log = (what, res, tone) => env.frame && env.frame.log(what, res, tone);
+/* whether BrewScribe is there, as the frame has it from CraftBeerPi (core 4.7.7.post108's brewscribe): the Name helps
+   name it only where it is (RECIPES.md agreed item 16) */
+const scribeOn = () => !(env.frame && env.frame.brewscribe) || env.frame.brewscribe();
 const enc = s => encodeURIComponent(s);
 const pad2 = n => String(n).padStart(2, "0");
 /* now, by CraftBeerPi's clock (brewNow(), the one the title bar shows; on a simulator it can run fast and be on another
@@ -1559,7 +1562,7 @@ function recipePlateHTML() {
       <div class="ct"><textarea class="fld" id="i-r-${k}" rows="1" data-s="r" data-p="${k}">${esc(d[k])}</textarea>${stHTML(ch, ed.orig[k], "r", k, null, n)}</div></div>`;
   };
   return `<section class="plate${pickCls("r")}${landCls("r")}" id="p-r" data-k="r" aria-labelledby="h-r"><div class="phd"><h2 id="h-r">Name and notes</h2><p class="sum">${d.steps.length} ${d.steps.length === 1 ? "step" : "steps"} · ${esc(bookLine(d.steps.filter(s => !s._removed)).split(" · ").slice(1).join(" · ") || "no mash or boil yet")}</p></div>
-    <div class="part">${row("name", "Name", "As the Recipe Book, Brew Day and BrewScribe show it.")}${row("author", "Author", "Put on recipes you write or import: Settings, Recipe author.")}${row("desc", "Description", "A line or two of your own. Shown under the name in the book.")}</div></section>`;
+    <div class="part">${row("name", "Name", scribeOn() ? "As the Recipe Book, Brew Day and BrewScribe show it." : "As the Recipe Book and Brew Day show it.")}${row("author", "Author", "Put on recipes you write or import: Settings, Recipe author.")}${row("desc", "Description", "A line or two of your own. Shown under the name in the book.")}</div></section>`;
 }
 // a changed row's status line: what it was, and UNDO, named for the setting (named) and what it goes back to
 function stHTML(changed, was, k, label, wasShown, named) {
@@ -1646,7 +1649,7 @@ function rowHTML(ed, s, label, locked) {
   const K = s.type === "BrewStart" || s.type === "MashInStep" ? strikeOf(ed) : null;
   const rest = !!K && s.type === "MashInStep" && label === "Temp" && !!meta(s.type, label).rest && K.mi === s;
   const strike = !!K && K.si === s && K.prop === label, split = s.type === "BrewStart" && label === "Volume";
-  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
+  const m = isName ? {n: "Name", h: scribeOn() ? "As Brew Day, the event line and BrewScribe show it." : "As Brew Day and the event line show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
   const v = isName ? s.name : isType ? s.type : (s.props || {})[label];
   const ov = !o ? undefined : isName ? o.name : isType ? o.type : (o.props || {})[label];
   const changed = !!o && !same(v, ov);
@@ -2195,7 +2198,7 @@ function intake(d) {
   const bf = Array.isArray(d.bf) && Array.isArray(d.bf[0]) ? d.bf[0] : [];
   // each kettle's water figures from Hardware, which the least an HLT keeps comes from
   const kettleData = (d.kettles || []).filter(x => x && x.id).map(x => ({id: x.id, capacity: x.capacity ?? null, min_water: x.min_water ?? null}));
-  const sig = JSON.stringify([c, listOf(d.kettles), listOf(d.sensors), listOf(d.actors), Object.keys(typesOf(d.stepTypes)), d.version, !!d.connected, !!d.loaded, steps, basic, bf, roles, kettleData, herms]);
+  const sig = JSON.stringify([c, listOf(d.kettles), listOf(d.sensors), listOf(d.actors), Object.keys(typesOf(d.stepTypes)), d.version, !!d.connected, !!d.loaded, steps, basic, bf, roles, kettleData, herms, scribeOn()]);
   if (sig === st.sig) return;
   st.sig = sig;
   const wasLink = st.link;

@@ -52,6 +52,13 @@ const PAUSED = "No connection. Controls are paused.";
 /* ---------- the page: one at a time, as the brew-day screen ---------- */
 let host = null, sr = null, env = {}, DEMO_MODE = false, gen = 0, timers = [], off = [];
 let CFG = {}, TH = {}, M = {}, F = true, st = null, actx = null, tryT = 0, copyT = 0;
+/* whether BrewScribe is there: in the demo unless ?brewscribe=none, as in the mockup; live, as the frame has it from
+   CraftBeerPi (core 4.7.7.post108's brewscribe). Without it BREWDAY_LEVELS' help doesn't name it (design/settings
+   BUILD-NOTES, BREWDAY_LEVELS) */
+let SCRIBE = true;
+const scribeOn = () => DEMO_MODE ? env.brewscribe !== "none" : !(env.frame && env.frame.brewscribe) || env.frame.brewscribe();
+const LEVELS_ALONE = "A faint tint of the liquid in each vessel in the brew-day screen's drawing, worked out from the recipe and its steps. No shows none.";
+const catalogNow = f => { SCRIBE = scribeOn(); const m = catalog(f); if (!SCRIBE && m.BREWDAY_LEVELS) m.BREWDAY_LEVELS = {...m.BREWDAY_LEVELS, h: LEVELS_ALONE}; return m; };
 /* each probe's log, as a row of the Logs and data group's last part: dl-1, dl-2, ... by probe, and dl-all, {id, name, n,
    h, syn} each, so FIND and the rows read them as they read a setting's */
 let LOGS = {};
@@ -1062,8 +1069,8 @@ function live(d) {
   if (outdated && !(st.test && st.test.s === "wait")) { st.test = null; st.fault = null; }
   for (const k of Object.keys(st.saved)) if (!(k in cfg) && !(k in st.extra)) { delete st.saved[k]; delete st.draft[k]; delete st.row[k]; }
   const f = fahrenheit(cfg);
-  if (first || keysMoved || f !== F || logsMoved) {
-    F = f; M = catalog(F);
+  if (first || keysMoved || f !== F || logsMoved || scribeOn() !== SCRIBE) {
+    F = f; M = catalogNow(F);
     render();
     return;
   }
@@ -1116,14 +1123,14 @@ export function createSettings(el, o = {}) {
   on(document, "click", onFrameClick, true);
   on(window, "beforeunload", onUnload);
   if (DEMO_MODE) {
-    CFG = DEMO.CFG; TH = DEMO.THINGS; F = fahrenheit(CFG); M = catalog(F);
+    CFG = DEMO.CFG; TH = DEMO.THINGS; F = fahrenheit(CFG); M = catalogNow(F);
     const name = SCENES[o.demo] ? o.demo : "top";
     fresh();
     SCENES[name]();
     render();
     if (!["boil", "cloud", "plugin"].includes(name) && !/^(phone|pushover)/.test(name)) { $("#pane").scrollTop = 0; window.scrollTo(0, 0); }
   } else {
-    CFG = {}; TH = {}; LOGS = {}; F = true; M = catalog(F);
+    CFG = {}; TH = {}; LOGS = {}; F = true; M = catalogNow(F);
     fresh();
   }
   return {

@@ -24,7 +24,7 @@
 // this, so it can be compared with the mockup pixel for pixel.
 import { swModel, SW_MORNING, SW_LEVER_S } from "./strike-demo";
 import { strikeCut } from "../util/strike";
-import { bsHoldWords, HSW } from "./live";
+import { bsHoldWords, HSW, BS_NOWATTS_SAVED, BS_NOWATTS_ASK } from "./live";
 import { formatTimeOfDay, TWELVE_HOUR } from "../util/timefmt";
 
 const RECIPE = {
@@ -1331,7 +1331,13 @@ const SCENES = {
   "card-noweight": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; s.swd.rec = {water: 8.26}; return Object.assign(s, {base: "card-plan"}); },
   "card-nobs": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; return Object.assign(s, {base: "card-plan"}); },
   "card-working": () => { const s = SCENES["card-plan"](); s.swd.has = null; s.swd.work = {since: s.t - 8, why: "recipe"}; return Object.assign(s, {base: "card-plan"}); },
+  /* #card-wait: BrewStart waiting overnight to have the water hot by 7:00 AM, its heating start planned for what it
+     heats to; #card-unload-wait, UNLOAD tapped then, and #card-unload-heat, UNLOAD tapped while it heats: greyed, its
+     reason giving what the HLT heats to, not the strike */
+  "card-wait": () => { const s = cardOf(SCENES["sw-wait"]()); s.recipe.wait = `STARTS ${tod(swStartAt(SW_OLD() ? s.swd.plan : swHeat0(), 59.8))}`; return Object.assign(s, {base: "sw-wait"}); },
+  "card-unload-wait": () => Object.assign(SCENES["card-wait"](), {base: "sw-wait", open: {tap: "r:unload"}}),
   "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, swHeat0())),
+  "card-unload-heat": () => Object.assign(SCENES["card-heat"](), {base: "card-heat", open: {tap: "r:unload"}}),
   "card-move": () => cardOf(swMorning(DAY2 + 6 * 3600 + 51 * 60 + 10, swHeat0())),
   /* the water in the mash tun 40 s after NEXT: MashIn heats it to its pre-heat with the pump running, and asks for the
      malt there. Its target and reading follow the card's figures, set once the recipe is built; the HLT, its water
@@ -1449,6 +1455,38 @@ const SCENES = {
   "bs-wait": () => Object.assign(swUnsaid(SCENES["sw-wait"]()), {base: "sw-wait", open: {bsAt: {focus: "garage"}}}),
   "bs-new": () => { const s = swDay(21 * 3600 + 12 * 60 + 5, {}); s.swd.noBS = true; return Object.assign(s, {base: "sw-plan"}); },
   "bs-new-open": () => Object.assign(SCENES["bs-new"](), {open: {bsAt: {neu: true}}}),
+  /* #bs-new-past: + Heat strike water opened, with the recipe's strike, on a recipe whose mash figures can't give the
+     HLT's water (swd.lacks, in live.js waterLacks' words), so a new one's water is the newest past brew's that recorded
+     it (swd.past): Rye Pale Ale's 13.4 gal. Its rows: the cut worked out for 13.4 gal, then WATER FROM */
+  "bs-new-past": () => {
+    const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {}));
+    Object.assign(s.swd, {noBS: true, lacks: "this recipe's mash figures lack the volume before the boil or the grain's weight", past: {name: "Rye Pale Ale", start: new Date(2026, 10, 7, 12).getTime() / 1000, vol: 13.4}});
+    return Object.assign(s, {base: "sw-plan", open: {bsAt: {neu: true}}});
+  },
+  /* Heat strike water with no element power (BrewStart's Heater_Watts blank, on a brewery with no figure for the HLT's
+     element to fill it from), with the recipe's strike. #bs-nowatts: its box opened from its row the night before:
+     ELEMENT "– –", not set, and where to give it. #bs-nowatts-set: SET pressed at 21:12:31 for Ready by 6:30 AM: saved,
+     and CraftBeerPi's warning in the title bar in Brew Day's words. #bs-nowatts-err: START at 21:13: Ready by can't plan
+     the heating, so BrewStart waits, its question offering ALL SETTINGS, not NEXT STEP. #bs-nowatts-saved: the power
+     saved 3 min on: the question gone, the heating planned */
+  "bs-nowatts": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.bs = {watts: null}; return Object.assign(s, {base: "sw-plan", open: {bsAt: {}}}); },
+  "bs-nowatts-set": () => {
+    const s = cardOf(swDay(21 * 3600 + 12 * 60 + 40, {}));
+    s.swd.bs = {watts: null, ready: "06:30"};
+    s.events.unshift(["21:12:32", `${HSW}: ${BS_NOWATTS_SAVED}`, "from CraftBeerPi", "wait"], ["21:12:31", `${HSW}: ready by ${todS("06:30")} Sat 21 Nov, was ${todS("07:00")} Sat`, "confirmed", "ok"]);
+    s.banner = {tone: "prompt", cbpi: true, title: HSW, text: BS_NOWATTS_SAVED, act: "OK", cmd: "b:ok"};
+    return Object.assign(s, {base: "sw-plan"});
+  },
+  "bs-nowatts-err": () => {
+    const s = cardOf(swDay(21 * 3600 + 13 * 60 + 20, {state: "running"}));
+    s.swd.bs = {watts: null};
+    s.events = s.events.filter(e => !e[1].startsWith(`${HSW}: Ready by `));
+    s.events.unshift(["21:13:03", `${HSW}: ${BS_NOWATTS_ASK}`, "waiting for you", "wait"]);
+    s.recipe.wait = WFY;
+    s.banner = bsNoWattsBanner({n: HSW});
+    return Object.assign(s, {base: "sw-plan"});
+  },
+  "bs-nowatts-saved": () => { const s = SCENES["bs-nowatts-err"](); s.t += 3 * 60; s.then = (st, H) => H.bsWattsSaved(); return s; },
   "bs-sim": () => Object.assign(swUnsaid(swDay(21 * 3600 + 12 * 60 + 5, {})), {base: "sw-plan", sim: {scale: 60, day0: "2026-11-20", pc: "2026-11-22"}, open: {bsAt: {}}}),
   "bs-sim-day": () => Object.assign(swUnsaid(swDay(21 * 3600 + 12 * 60 + 5, {})), {base: "sw-plan", sim: {scale: 1, day0: "2026-11-20", pc: "2026-11-22"}, open: {bsAt: {}}}),
   "bs-novol": () => { const s = swUnsaid(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.vol = null; return Object.assign(s, {base: "sw-plan", open: {bsAt: {}}}); },
@@ -1487,8 +1525,23 @@ const SW_WATTS = 6500;
 /* the question that holds the strike water until it has been moved, in BrewStart's words */
 const SW_ASK = "Move the strike water to the Mash Tun, then press Next";
 /* the steps the strike water moments put in front of the recipe (load): BrewStart alone, as the brewer's recipe has it,
-   named as CraftBeerPi names the one it puts first (HSW) */
-const SW_STEPS = [{n: HSW, type: "BrewStart", k: "hlt", ready: "07:00", campden: true, watts: SW_WATTS}];
+   named as CraftBeerPi names the one it puts first (HSW). ?sws=step is the older shape, kept for comparison: a strike
+   water step on the HLT (a MashInStep) after BrewStart, which BrewStart hands over to at its heating start, heating
+   nothing itself; ?sws=hlt that step alone, step 1 with no BrewStart in front and no question of its own, as one built
+   on Brew Steps can be, its fill the HLT water typed on Brew Day (setSws) */
+const SW_BS = {n: HSW, type: "BrewStart", k: "hlt", ready: "07:00", campden: true, watts: SW_WATTS};
+const SW_STRIKE = {n: "Strike water", type: "MashInStep", k: "hlt", note: SW_ASK};
+const SW_STEPS = [SW_BS];
+export const setSws = x => {
+  SW_STEPS.splice(0, SW_STEPS.length, SW_BS);
+  if (x === "step") SW_STEPS.push(SW_STRIKE);
+  if (x === "hlt") SW_STEPS.splice(0, SW_STEPS.length, Object.assign({}, SW_STRIKE, {note: null}));
+};
+/* the shape the moments' recipe has: the older shape has a strike water step, a MashIn on the HLT (SW_OLD); ?sws=hlt has
+   that step with no BrewStart in front (SW_NOBS) */
+const SW_OLD = () => SW_STEPS.some(x => x.type === "MashInStep"), SW_NOBS = () => !SW_STEPS.some(x => x.type === "BrewStart");
+/* MashInStep's own question once the water is hot, where it has none of its own: CraftBeerPi's default Notification */
+const MASHIN_ASK = "Target Temp reached. Please add malt and click next to move on.";
 const SW_FROM = {grainLb: 20, forGrain: 7.5, dead: 0.76, tunLb: 33, bs: 134.6, bsGrain: 65, bsTun: 72};
 /* MashIn's grain weight (Grain_Kg) as Test Recipe v5's import set it, 20 lb, before CraftBeerPi kept BeerSmith's other
    mash figures (core post55) */
@@ -1529,6 +1582,10 @@ const LID_Q = {title: "Turn on the Steam Slayer mister", text: "Reached temp clo
 const OFF_Q = {title: "Turn off the Steam Slayer mister", text: `The boil is over and the wort is below ${SS_LID_F} °F`};
 const offBanner = () => ({tone: "prompt", lidOff: true, title: OFF_Q.title, text: OFF_Q.text, act: "DONE", cmd: "b:lidoff"});
 export { LID_Q, OFF_Q, offBanner };
+/* BrewStart's question after START without the element's power, in Brew Day's words: its button ALL SETTINGS, which
+   opens Brew Steps at the step, not NEXT STEP */
+const bsNoWattsBanner = x => ({tone: "prompt", title: x.n, text: BS_NOWATTS_ASK, act: "ALL SETTINGS", cmd: "bs:watts", nowatts: true});
+export { bsNoWattsBanner, SW_OLD, SW_NOBS, MASHIN_ASK };
 /* the brew-day morning's moments run on from the night before, so the clock and the graphs carry on past midnight */
 const DAY2 = 24 * 3600;
 const pad2 = n => String(n).padStart(2, "0");
@@ -1591,6 +1648,9 @@ function cardOf(s) {
   if (s.swd.from && s.swd.from.bs != null) s.swd.plan = s.swd.from.bs;
   s.swd.was = null;
   s.events = s.events.filter(e => !/^Strike water set to/.test(e[1]));
+  /* BrewStart's plan from the night before, for what it heats the water to: the strike less the cut where it heats the
+     HLT itself; in the older shape, where it hands over, its own temperature */
+  s.events = s.events.map(e => e[1].startsWith(`${HSW}: Ready by `) ? [e[0], swPlanLine(SW_OLD() ? s.swd.plan : swHeat0(), 60.6)].concat(e.slice(2)) : e);
   return s;
 }
 /* the HLT's target for the recipe's strike in the morning moments, before the moment is built: the recipe's strike less
@@ -1606,28 +1666,37 @@ const swHeat0 = () => +(SW_FROM.bs - strikeCut(SW_FROM.bs, SW_PLAN0, SW_VOL0, SW
    40 s on are the model's, its middle guesses (SW_MORNING). swd.g gives the graphs the times, and the steps' starts
    (marks) */
 function swMorning(t, plan) {
-  const s = swDay(t, {used: plan !== 126, state: "running"}), S = SW_STEPS[0], kal = plan <= 126;
+  const s = swDay(t, {used: plan !== 126, state: "running"}), old = SW_OLD(), nobs = SW_NOBS(), kal = plan <= 126;
   const heat = swStartAt(plan, 59.8), hot = heat + Math.round((plan - 0.5 - 59.8) / SW_RATE * 60);
-  const M = SW_MORNING[kal ? "rest" : "use"], ask = SW_MOVED + M.ask, held = t >= hot;
-  const log = s.events.slice().reverse();
-  log.push([hhmmss(heat), `${HSW}: Time to heat - the water should be ready by ${SW_DAY}, ${todS("07:00")}.`, "from CraftBeerPi", ""],
-    [hhmmss(heat), `${HSW}: heating, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]);
+  /* with ?sws=step (the older shape) BrewStart heats nothing: at its heating start it hands over to the strike water
+     step, which heats the HLT and asks, its own question (with none, MashInStep's) */
+  const si = old ? SW_STEPS.findIndex(x => x.type === "MashInStep") : 0;
+  const M = SW_MORNING[kal ? "rest" : "use"], ask = SW_MOVED + M.ask, held = t >= hot, S = SW_STEPS[si];
+  const q = old ? S.note || MASHIN_ASK : bsHoldWords(plan, "°F");
+  let log = s.events.slice().reverse();
+  /* with no BrewStart (?sws=hlt) nothing waits overnight: the recipe starts in the morning, its strike water step
+     heating at once */
+  if (nobs) log = log.filter(e => !/^(Recipe started|Checked before starting)/.test(e[1]) && !e[1].startsWith(`${HSW}: `))
+    .concat([[hhmmss(heat - 2), "Checked before starting: probes, clock, reminders", "all passed", "ok"], [hhmmss(heat - 1), "Recipe started", "confirmed", "ok"]]);
+  else log.push([hhmmss(heat), `${HSW}: Time to heat - the water should be ready by ${SW_DAY}, ${todS("07:00")}.`, "from CraftBeerPi", ""]);
+  log.push(...(old ? [...(nobs ? [] : [[hhmmss(heat), `${HSW} finished`, "by recipe", ""]]), [hhmmss(heat), `${S.n} started, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]]
+    : [[hhmmss(heat), `${HSW}: heating, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]]));
   Object.assign(s.a, {hltPump: {on: true}});
-  s.swd.g = {from: 59.8, heat, hot, plan, ask, rest: 126, marks: []};
+  s.swd.g = {from: 59.8, heat, hot, plan, ask, rest: 126, marks: old && !nobs ? [[heat, si + 1]] : []};
   if (t < SW_MOVED) {
-    s.recipe.cur = 0;
-    s.recipe.bsHeat = held ? "holding" : "heating";
+    s.recipe.cur = si;
+    if (!old) s.recipe.bsHeat = held ? "holding" : "heating";
     Object.assign(s.v.hlt, {pv: held ? +(plan - 0.1).toFixed(1) : +(59.8 + (t - heat) / 60 * SW_RATE).toFixed(1), sv: plan, own: plan, mode: "auto"});
     s.a.hltEl = {on: true, pct: held ? 16 : 100};
     s.recipe.wait = held ? WFY : true;
     if (held) {
-      s.banner = {tone: "prompt", title: S.n, text: bsHoldWords(plan, "°F"), act: "NEXT STEP", cmd: "b:done"};
-      log.push([hhmmss(hot + 6), `${S.n}: ${bsHoldWords(plan, "°F")}`, "waiting for you", "wait"]);
+      s.banner = {tone: "prompt", title: S.n, text: q, act: "NEXT STEP", cmd: "b:done"};
+      log.push([hhmmss(hot + 6), `${S.n}: ${q}`, "waiting for you", "wait"]);
     }
   } else {
-    s.recipe.cur = 1; s.swd.g.moved = SW_MOVED; s.swd.g.marks.push([SW_MOVED, 2]);
-    log.push([hhmmss(hot + 6), `${S.n}: ${bsHoldWords(plan, "°F")}`, "answered", ""], [hhmmss(SW_MOVED), `${S.n} answered: Next Step`, "confirmed", "ok"],
-      [hhmmss(SW_MOVED), `${HSW} finished, HLT AUTO off`, "by recipe", ""],
+    s.recipe.cur = si + 1; s.swd.g.moved = SW_MOVED; s.swd.g.marks.push([SW_MOVED, s.recipe.cur + 1]);
+    log.push([hhmmss(hot + 6), `${S.n}: ${q}`, "answered", ""], [hhmmss(SW_MOVED), `${S.n} answered: Next Step`, "confirmed", "ok"],
+      ...(old ? [] : [[hhmmss(SW_MOVED), `${HSW} finished, HLT AUTO off`, "by recipe", ""]]),
       [hhmmss(SW_MOVED + 1), "MashIn started, mash tun target 126.0 °F", "by recipe", ""]);
     const asked = t >= ask;
     Object.assign(s.v.mt, {pv: asked ? M.mt : plan, sv: 126, mode: "auto"});

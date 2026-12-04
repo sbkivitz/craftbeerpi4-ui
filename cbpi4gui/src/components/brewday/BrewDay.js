@@ -9,12 +9,14 @@ import { createBrewDay } from "./screen";
 // waiting: the prompts CraftBeerPi waits on (AlertProvider), with how many times it has sent the list. retired and
 // answer: why a prompt was taken down, and the button it was answered with when CraftBeerPi says. seen: the warnings
 // and errors OK'd on any page or in BrewScribe, with how many times that has changed. version and commit: CraftBeerPi's
-// release number and the commit of the checkout it runs from (GET /system/; "---" and null until it answers). clock:
+// release number and the commit of the checkout it runs from (GET /system/; "---" and null until it answers).
+// brewscribe: whether the BrewScribe plugin loaded, true or false, null until CraftBeerPi says. clock:
 // CraftBeerPi's clock as it was last set back to the computer's time (the topic "clock"), null until that happens
 export const liveSnap = (state, alerts, retired, waiting = null, answer = null, seen = null) => ({
   connected: !!state.connection,
   version: state.version,
   commit: state.commit,
+  brewscribe: state.brewscribe,
   kettles: state.kettle,
   logic: state.logic,
   stepTypes: state.stepTypes,
@@ -85,6 +87,9 @@ const BrewDay = () => {
       // with ?demo=, ?probes=two, two-coil, tun or one gives the mash tun's probes as the mockup's flag does: its control
       // probe at the tun's outlet or the HERMS outlet, and an info-only probe at the other place
       probes: qs.get("probes"),
+      // with ?demo=, ?sws=step draws the strike water moments in the older shape, a strike water step (a MashIn on the HLT)
+      // after BrewStart, and ?sws=hlt that step alone, as the mockup's flag does
+      sws: qs.get("sws"),
       navigate: (path, options) => go.current(path, options),
       removeAlert: (id) => remove(id),
     });

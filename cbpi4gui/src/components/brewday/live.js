@@ -194,6 +194,15 @@ export const hltWater = (vol, unit) => `HLT\u00a0${vol}\u00a0${unit}`;
    strike_water_step), and the name a BrewStart added on Brew Day takes. BrewStart titles its notifications with its
    step's name, so they say it too */
 export const HSW = "Heat strike water";
+/* Ready by works out when to start heating from the element's power (BrewStart's Heater_Watts). Without it Brew Day says
+   what is missing and where to give it, in its own words in place of BrewStart's, knowing them by the code BrewStart
+   sends with them (no_watts, 1.3.0.post16): saved, the title bar's warning; started, BrewStart's question, its button ALL
+   SETTINGS, which opens Brew Steps at the step, not NEXT STEP, which would move on with the water cold; in its box, the
+   line under the rows. No kettle or Hardware field holds an element's power on a real rig, so only the step's own Element
+   power, which ALL SETTINGS opens (design/brewday "Strike follow-ups", 4) */
+export const BS_NOWATTS_SAVED = "Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS.";
+export const BS_NOWATTS_ASK = "Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS. BrewStart plans again once it's saved.";
+export const bsNoWattsWhere = (kn) => `Ready by needs the ${kn}'s element power. Give it with ALL SETTINGS for this step.`;
 
 /* BrewStart's question while it holds the strike water, for either timing, in BrewStart's own words (1.3.0.post9):
    short enough to read at a glance, in the title bar and as the current step's note line. The row always says it in
@@ -339,7 +348,11 @@ export function model(snap) {
   const roleOf = {}, kname = {};
   for (const v of ROLES) if (K[v]) roleOf[K[v].id] = v;
   for (const k of snap.kettles || []) if (k && k.id != null && k.name) kname[k.id] = String(k.name);
-  const steps = (snap.steps || []).filter(Boolean).map((s) => stepModel(s, roleOf, U, kname));
+  /* the strike water step CraftBeerPi cuts (the strike state's cut, core 4.7.7.post104): a MashIn on the HLT says on its
+     line what the HLT heats to, as its row does (design/brewday "Strike follow-ups", 3) */
+  const cut = snap.strike && typeof snap.strike === "object" && snap.strike.cut && typeof snap.strike.cut === "object" ? snap.strike.cut : null;
+  const heatOf = (s) => (cut && cut.step != null && String(cut.step) === String(s.id) && num(cut.heat_to) != null ? num(cut.heat_to) : null);
+  const steps = (snap.steps || []).filter(Boolean).map((s) => stepModel(s, roleOf, U, kname, heatOf(s)));
   // the new boil kettle: a BoilPower whose target is BOIL or a hold, from 0.0.3.post7
   const BKNEW = !!K.bk && declares(snap.logic, K.bk.type, "set_boil_at");
   // the boil kettle's steam condenser on its lid (design/brewday STEAM-SLAYER.md), from its kettle fields: none (""), its

@@ -46,8 +46,10 @@ const Settings = () => {
     });
     page.current = createSettings(frame.current.host, {
       demo,
-      // in the demo, ?name= is the Brewery name setting too, as in the mockup
+      // in the demo, ?name= is the Brewery name setting too, as in the mockup; ?brewscribe=none, BREWDAY_LEVELS' help
+      // without BrewScribe
       name: qs.has("name") ? qs.get("name") : null,
+      brewscribe: qs.get("brewscribe"),
       frame: frame.current,
       navigate: (path) => go.current(path),
     });
@@ -74,6 +76,8 @@ const Settings = () => {
         sensors: state.sensors,
         fermenters: state.fermenter,
         stepTypes: state.stepTypes,
+        // whether BrewScribe loaded: BREWDAY_LEVELS' help names it only where it did (null until CraftBeerPi says)
+        brewscribe: state.brewscribe,
       });
     }
   }, [state, alerts, retiredReason, retiredAnswer, waitingNow, waitingN, seenNow, seenN]);

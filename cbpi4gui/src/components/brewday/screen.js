@@ -87,7 +87,7 @@ import { rigSVG, RIG_H, RIG_ST, rigGeom, r1 } from "./rig";
 import * as DEMO from "./demo";
 import * as SWD from "./strike-demo";
 import { api, why as failWhy } from "./api";
-import { model, num, parseLeft, bookLine, isHerms, unitText, ROLES, cfg, timerNames, recipeWater, waterLacks, pastWater, brewWords, bsHoldWords, inWords, durWords, GAL_L, hltWater, HSW } from "./live";
+import { model, num, parseLeft, bookLine, isHerms, unitText, ROLES, cfg, timerNames, recipeWater, waterLacks, pastWater, brewWords, bsHoldWords, inWords, durWords, GAL_L, hltWater, HSW, BS_NOWATTS_SAVED, BS_NOWATTS_ASK, bsNoWattsWhere } from "./live";
 import { play as playSound, soundOf, DEFAULT_SOUND, SOUNDS } from "./alarm";
 import { GSPANS, GSAY, graphHTML, graphSVG, graphETA } from "./graphs";
 import { createHistory } from "./history";
@@ -132,9 +132,9 @@ const NO_NAME = "CraftBeerPi";
 /* BREWSCRIBE, the last tab: BrewScribe
    in a browser tab of its own, named "brewscribe" so every press goes back to that one, at #now so going back doesn't
    reload it and loses nothing typed. Not rel="noopener": with it, every press opens another. Shown only where BrewScribe
-   is installed: CraftBeerPi then has /brewscribe/, which answers a HEAD with anything but 404 (it answers 405). The screen
-   asks as it connects and when the connection comes back, and the device remembers the answer, so the tabs don't move
-   each time the screen opens */
+   is installed: CraftBeerPi says whether its plugin loaded (core 4.7.7.post108's brewscribe, in GET /system/ and as a
+   page connects, so again when the connection comes back), and the device remembers the answer, so the tabs don't move
+   each time the screen opens; CraftBeerPi's answer replaces it whenever it comes, and nothing else changes it */
 const BS_KEY = "cbpi.brewday.brewscribe";
 const bsTab = demo => `<a href="${demo ? "#tab" : "/brewscribe/#now"}"${demo ? "" : ' target="brewscribe"'} data-tab="BrewScribe" class="ext"><span class="lbl">Brew<wbr><span class="nw">Scribe<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1.8H2.4a.6.6 0 0 0-.6.6v7.2c0 .3.3.6.6.6h7.2c.3 0 .6-.3.6-.6V7M7.2 1.8h3v3M10.2 1.8 5.6 6.4"/></svg></span></span><span class="sr"> (opens in its own tab)</span></a>`;
 const ICON = {
@@ -304,15 +304,17 @@ function showBrewScribe(on) {
   if (!nav || !!tab === !!on) return;
   if (on) nav.insertAdjacentHTML("beforeend", bsTab(DEMO_MODE)); else tab.remove();
 }
-function probeBrewScribe() {
-  const g = gen;
-  fetch("/brewscribe/", {method: "HEAD", cache: "no-store"}).then(r => {
-    // 401 and 403 can't tell: CraftBeerPi asking for a login answers them for any address
-    if (g !== gen || !root || r.status === 401 || r.status === 403) return;
-    const on = r.status !== 404;
-    try { localStorage.setItem(BS_KEY, on ? "1" : "0"); } catch (e) { /* private mode: asked again next time */ }
-    showBrewScribe(on);
-  }, () => { /* no answer: as it was */ });
+/* whether BrewScribe is there: live, CraftBeerPi's answer, else as this device last had it; in the demo, unless
+   ?brewscribe=none. Where it isn't, there is no tab, Brew Day never asks /brewscribe/api/ (phAsk, phPoll and the levels'
+   15 s ask), so there is no RECORD and nothing is marked READ, and the recipe pages and Settings don't name it */
+let scribeIs = false;
+const scribeOn = () => DEMO_MODE ? opts.brewscribe !== "none" : scribeIs;
+function scribeAnswer(on) {
+  if (typeof on !== "boolean") return;
+  try { if (localStorage.getItem(BS_KEY) !== (on ? "1" : "0")) localStorage.setItem(BS_KEY, on ? "1" : "0"); } catch (e) { /* private mode: CraftBeerPi says it again next time */ }
+  if (on === scribeIs) return;
+  scribeIs = on;
+  showBrewScribe(on);
 }
 // Temperatures in CraftBeerPi's own words follow its unit's sign: "170 F" -> "170 °F".
 const ut = s => unitText(s, M.U);
@@ -1180,7 +1182,7 @@ function confirmHTML() {
   const r = st.recipe, cur = M.RECIPE.steps[r.cur], nx = M.RECIPE.steps[r.cur + 1];
   const dry = cur.type === "BrewStart" && bsStrike() && r.bsHeat !== "holding" && nx.k === "mt"
     ? ` The strike water isn't in the ${esc(DEMO_MODE ? DEMO.KNAME.mt : (M.K && M.K.mt && M.K.mt.name) || "Mash Tun")} yet, so its pump would start with the tun empty.` : "";
-  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Skip the rest of <b>${esc(cur.n)}</b>${cur.min ? ` (${mmss(r.left)} left)` : ""} and start <b>${esc(nx.n)}</b>${nx.temp ? ` at ${nx.temp} ${M.U}` : ""}?${dry}</p><div><button type="button" class="yes" data-cmd="r:next-yes">SKIP TO ${esc(nx.n.toUpperCase())}</button><button type="button" data-cmd="r:next-no">KEEP GOING</button></div></div>`;
+  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Skip the rest of <b>${esc(cur.n)}</b>${cur.min ? ` (${mmss(r.left)} left)` : ""} and start <b>${esc(nx.n)}</b>${nx.temp ? ` at ${cutsOn() && swCutStep(nx) ? bsTo(nx).toFixed(1) : nx.temp} ${M.U}` : ""}?${dry}</p><div><button type="button" class="yes" data-cmd="r:next-yes">SKIP TO ${esc(nx.n.toUpperCase())}</button><button type="button" data-cmd="r:next-no">KEEP GOING</button></div></div>`;
 }
 /* RESET's question, as NEXT STEP's: a reset can't be undone, so it says what CraftBeerPi forgets (the steps done, and the
    minutes the stopped step had run: a 40 min rest stopped at 16 runs all 40 again), what goes with it (the questions about
@@ -1213,14 +1215,20 @@ function unloadRule() {
 }
 const unloadAsks = r => r.state === "stopped" || r.cur > 0 || inBook() !== true;
 /* what runs, in brewing words, as the recipe pages' greyed LOAD says it: the step and what it waits for, as its row
-   says it, or its time left. BrewStart planning Ready by names its kettle (its Heat_Kettle), its water's temperature
-   and the time; once it heats (bsHeat), the water it heats, and holding it, that it waits for you */
+   says it, or its time left. BrewStart planning Ready by names its kettle (its Heat_Kettle), the HLT's figure and the
+   time; once it heats (bsHeat), the water it heats, and holding it, that it waits for you. The HLT's figure for
+   BrewStart and the strike water step is what the HLT heats to (bsTo), the strike less the cut, to 0.1; BrewStart
+   waiting has the HLT at what the strike water step heats it to, itself or the MashIn on the HLT it hands over to.
+   BrewStart waiting for the brewer (its time blank, or no element power) says so */
 function unloadRunWhy(r) {
-  const s = M.RECIPE.steps[r.cur], U = M.U, at = s.temp == null ? "" : s.type === "SpargeStep" ? ` the water to ${s.temp} ${U}` : ` to ${s.temp} ${U}`;
+  const s = M.RECIPE.steps[r.cur], U = M.U, si = strikeIdx(), sw = s.type === "BrewStart" || swCutStep(s);
+  const T = s.temp == null ? null : sw && typeof s.temp === "number" && cutsOn() ? bsTo(s).toFixed(1) : s.temp;
+  const at = T == null ? "" : s.type === "SpargeStep" ? ` the water to ${T} ${U}` : ` to ${T} ${U}`;
+  const S = si >= 0 ? M.RECIPE.steps[si] : null, hot = S && typeof S.temp === "number" && cutsOn() ? bsTo(S).toFixed(1) : T;
   const starts = typeof r.wait === "string" && r.wait.startsWith("STARTS ") ? r.wait.slice(7) : "";
-  const what = s.type === "BrewStart" && !r.bsHeat ? (s.ready ? `${s.n}, waiting to have the ${s.kn || (DEMO_MODE ? DEMO.KNAME[s.k] : "kettle")} at ${s.temp} ${U} by ${todS(s.ready)}` : `${s.n}, waiting to start${starts ? ` at ${starts}` : ""}`)
+  const what = s.type === "BrewStart" && !r.bsHeat && r.wait !== WAITING_FOR_YOU ? (s.ready ? `${s.n}, waiting to have the ${s.kn || (DEMO_MODE ? DEMO.KNAME[s.k] : "kettle")} at ${hot} ${U} by ${todS(s.ready)}` : `${s.n}, waiting to start${starts ? ` at ${starts}` : ""}`)
     : r.wait === WAITING_FOR_YOU ? `${s.n}, waiting for you`
-    : r.wait === true || r.wait === "HEATING" ? `${s.n}, heating${s.type === "BrewStart" ? ` the water to ${s.temp} ${U}` : at}` : r.wait === "COOLING" ? `${s.n}, cooling${at}`
+    : r.wait === true || r.wait === "HEATING" ? `${s.n}, heating${s.type === "BrewStart" ? ` the water to ${T} ${U}` : at}` : r.wait === "COOLING" ? `${s.n}, cooling${at}`
     : r.wait ? `${s.n}, ${String(r.wait).toLowerCase()}` : s.min ? `${s.n}, ${mmss(r.left)} left` : s.n;
   return `${M.RECIPE.name} is running: ${what}. Stop it first.`;
 }
@@ -1884,10 +1892,15 @@ function heatOf(S, V = null) {
   const d = strikeCut(S, rest, vol, mash);
   return {d, heat: +(S - d).toFixed(1)};
 }
-/* what a step heats the HLT to: the strike water step's BrewStart its temperature less the cut, any other its own */
-const bsTo = s => s && s.type === "BrewStart" && typeof s.temp === "number" ? heatOf(s.temp).heat : s ? s.temp : null;
+/* the step the cut is for (the cut's step, the strike state's step_ids.strike): the strike water step, which heats the
+   HLT: BrewStart heating it itself, or a MashIn on the HLT, as an older recipe has, its fill BrewStart's water or, with
+   no BrewStart, the HLT water typed on Brew Day. A BrewStart that hands over to that MashIn heats nothing, so it isn't
+   cut (design/brewday "Strike follow-ups", 3) */
+const swCutStep = s => !!s && (s.type === "BrewStart" || (s.type === "MashInStep" && s.k === "hlt")) && strikeIdx() >= 0 && M.RECIPE.steps[strikeIdx()] === s;
+/* what a step heats the HLT to: the strike water step its temperature less the cut, any other its own */
+const bsTo = s => s && swCutStep(s) && typeof s.temp === "number" ? heatOf(s.temp).heat : s ? s.temp : null;
 /* the strike water step heated under its strike */
-const bsUnder = s => s && s.type === "BrewStart" && typeof s.temp === "number" && heatOf(s.temp).d > 0;
+const bsUnder = s => s && swCutStep(s) && typeof s.temp === "number" && heatOf(s.temp).d > 0;
 /* where the strike in use comes from: CraftBeerPi's word for it (adjusted where RAISE or LOWER STRIKE wrote it); from an older
    one, the recipe's where it is the recipe's to 0.1, the rest on a recipe without the recipe's strike, else another
    figure from Brew Steps */
@@ -2167,9 +2180,14 @@ function swFailLog() {
 const waitHTML = w => w === true ? "HEATING" : w === WAITING_FOR_YOU ? `<span class="wfy">${w}</span>` : is12() && typeof w === "string" && w.startsWith("STARTS ") ? `STARTS <span class="wt">${w.slice(7)}</span>` : w;
 /* the same in the phone's now line, in lower case, a time in it keeping its AM or PM: "starts 5:53 AM" */
 const waitLow = w => typeof w === "string" && w.startsWith("STARTS ") ? `starts ${w.slice(7)}` : waitHTML(w).toLowerCase();
-/* a step's temperature as its row says it; where CraftBeerPi cuts, BrewStart's is what the HLT heats to, its strike less
-   the cut, always to 0.1 as the recipe's sheet gives a strike ("161.0") */
-const stepTemp = s => (s.type === "SpargeStep" ? "water " : "") + (s.type === "BrewStart" && cutsOn() && typeof s.temp === "number" ? bsTo(s).toFixed(1) : s.temp);
+/* a step's temperature as its row says it; where CraftBeerPi cuts, BrewStart's and the strike water step's always to 0.1
+   as the recipe's sheet gives a strike ("161.0"), the strike water step's what the HLT heats to, its strike less the cut
+   (bsTo) */
+const stepTemp = s => (s.type === "SpargeStep" ? "water " : "") + (cutsOn() && typeof s.temp === "number" && (s.type === "BrewStart" || swCutStep(s)) ? bsTo(s).toFixed(1) : s.temp);
+/* a MashIn on the HLT with no question of its own: what it does, from the figure its row shows, so with the cut what the
+   HLT heats to ("Heats the water to 161.0 °F"), as live.js stepModel and the recipe pages say it. One with its own
+   question keeps the question */
+const hltLine = s => s.type !== "MashInStep" || s.k !== "hlt" ? "" : s.temp != null ? `Heats the water to ${stepTemp(s)} ${M.U}` : "Heats the water";
 const runWord = s => s.type === "SpargeStep" ? "SPARGING" : "NOW";
 /* ---------- BrewStart's box (design/brewday BREWSTART-EDIT.md; BUILD-NOTES "BrewStart on Brew Day") ----------
    BrewStart's time is set on Brew Day the night before, from its row in the step list: Ready by first (the water hot by
@@ -2389,10 +2407,18 @@ const bsHltName = () => DEMO_MODE ? DEMO.KNAME.hlt : (M.K && M.K.hlt && M.K.hlt.
 function bsWaterOf(B) {
   const s = B.neu ? null : M.RECIPE.steps[bsIdx()];
   if (DEMO_MODE) return s ? {kn: DEMO.KNAME[s.k], watts: s.watts, temp: s.temp, vol: s.vol ?? null, volU: "gal"}
-    : {kn: DEMO.KNAME.hlt, watts: DEMO.SW_WATTS, temp: bsNewTemp(), vol: DEMO.SW_NEED, volU: "gal", from: "recipe"};
+    : {kn: DEMO.KNAME.hlt, watts: DEMO.SW_WATTS, temp: bsNewTemp(), volU: "gal", ...bsNewWater()};
   if (s) { const W = s.water || {}; return {kn: W.kn || bsHltName(), watts: W.watts, temp: W.temp, vol: W.vol, volU: W.volU || "gal"}; }
   const F = B.fill || {};
   return {kn: F.kn || bsHltName(), watts: F.watts, temp: bsNewTemp(), vol: F.vol ?? null, volU: F.volU || "gal", from: F.from, past: F.past, lacks: F.lacks};
+}
+/* the demo's new BrewStart's water, as the recipe pages fill one: the recipe's, worked out from its mash numbers
+   (SW_NEED); where it can't be (swd.lacks: why not, in live.js waterLacks' words), the water of the newest brew that was
+   brewed and recorded it (swd.past: its name, day and water, as pastWater gives it); else none */
+function bsNewWater() {
+  const X = st.swd || {};
+  if (!X.lacks) return {vol: DEMO.SW_NEED, from: "recipe"};
+  return X.past ? {vol: X.past.vol, from: "past", past: X.past, lacks: X.lacks} : {vol: null, from: null, lacks: X.lacks};
 }
 /* the box's time in words, or that it has passed (past), or that it is too soon to wait for, so SET starts the heating
    (soon); null while what's typed isn't a time (B.m, the time the box stands for) */
@@ -2415,31 +2441,46 @@ function bsSays(B) {
    says so, and after RAISE or LOWER STRIKE the grain it was adjusted for. Its water and temperature are changed with ALL
    SETTINGS, on Brew Steps, where the liquid level warnings are said */
 function bsWater(B) {
-  const w = bsWaterOf(B), U = M.U, el = `The ${esc(w.kn)}'s ${w.watts ? `${w.watts} W ` : ""}element heats`, to = w.temp == null ? "" : ` to ${w.temp.toFixed(1)} ${U}`;
-  const bs = bsBeerSmith(), ag = !B.neu && strikeAdjusted(bsIdx()) ? strikeAdjustedFor() : null;
-  const asIs = w.temp != null && bs != null && Math.abs(w.temp - bs) < 0.05;
-  const from = w.temp == null ? "" : ag != null ? `, adjusted for ${Math.round(ag)} ${U} grain` : asIs ? ", the recipe's strike" : "";
+  const w = bsWaterOf(B), U = M.U, S = M.RECIPE.steps, si = strikeIdx(), s = B.neu ? null : S[bsIdx()];
+  /* in the older shape BrewStart hands over to the strike water step, a MashIn on the HLT, which heats the water: the
+     figures are that step's, cut for BrewStart's water (design/brewday "Strike follow-ups", 3) */
+  const hs = s && si >= 0 && S[si] !== s && S[si].type === "MashInStep" && S[si].k === "hlt" ? S[si] : null;
+  const T = hs ? (typeof hs.temp === "number" ? hs.temp : null) : w.temp;
+  const el = `The ${esc(w.kn)}'s ${w.watts ? `${w.watts} W ` : ""}element heats`, to = T == null ? "" : ` to ${T.toFixed(1)} ${U}`;
+  const bs = bsBeerSmith(), ag = !B.neu && strikeAdjusted(hs ? si : bsIdx()) ? strikeAdjustedFor() : null;
+  const asIs = T != null && bs != null && Math.abs(T - bs) < 0.05;
+  const from = T == null ? "" : ag != null ? `, adjusted for ${Math.round(ag)} ${U} grain` : asIs ? ", the recipe's strike" : "";
+  /* no element power: Ready by can't plan the heating without it (BrewStart's err_ready_watts, code no_watts); Start at
+     doesn't need it. Where to give it, under the rows or the sentence (design/brewday "Strike follow-ups", 4) */
+  const noW = !(w.watts > 0), need = noW && B.kind !== "start", wl = need ? `<p class="vover">${esc(bsNoWattsWhere(w.kn))}</p>` : "";
   const none = B.neu && w.lacks ? `${w.lacks}, and no past brew recorded the HLT's water. Give it` : "give it";
-  if (w.vol == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: ${none} with ALL SETTINGS before you START.</p>`;
+  if (w.vol == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: ${none} with ALL SETTINGS before you START.</p>${wl}`;
   /* heated under the strike (the cut), the key figures as labelled rows to read at a glance (bsFigs) in place of the
      sentence: the strike and whose it is, what the HLT heats to, the mash's rest and the HLT's water. A new one's cut is
      for the water it would heat */
-  const H = w.temp == null ? {d: 0} : heatOf(w.temp, B.neu ? w.vol : null);
-  /* a new one's water from a past brew, not the recipe: which brew, and why the recipe's own can't be worked out, still
-     said under the rows, as the sentence without a cut says it */
-  const past = B.neu && w.from === "past" && w.past ? `<p class="bswat">${+w.vol.toFixed(2)} ${w.volU} is the water the HLT heated for ${esc(brewWords(w.past))}, the last brew that recorded it: ${w.lacks}.</p>` : "";
-  if (H.d > 0) return bsFigs(w.temp, H, w.vol, w.volU, ag != null ? `adjusted for ${Math.round(ag)}&nbsp;${U} grain` : asIs ? "from the recipe" : "set on Brew Steps") + past;
+  const H = T == null ? {d: 0} : heatOf(T, B.neu ? w.vol : null);
+  /* a new one's water from a past brew, not the recipe: WATER FROM, which brew and why the recipe's own can't be worked
+     out, a row in the same grid */
+  const lacks = w.lacks ? `${w.lacks[0].toUpperCase()}${w.lacks.slice(1)}` : "";
+  const past = B.neu && w.from === "past" && w.past ? `${esc(brewWords(w.past))}, the last brew that recorded it. ${esc(lacks)}.` : "";
+  if (H.d > 0) return bsFigs(T, H, w.vol, w.volU, ag != null ? `adjusted for ${Math.round(ag)}&nbsp;${U} grain` : asIs ? "from the recipe" : "set on Brew Steps",
+    {fill: hs ? "BrewStart's water" : "", past, watts: noW ? (need ? "need" : "unset") : ""}) + wl;
   /* a new one's water and temperature both the recipe's: said once, "both from the recipe" */
-  if (B.neu) return `<p class="bswat">${el} ${+w.vol.toFixed(2)} ${w.volU}${to}${w.from === "past" && w.past ? `${from}, the water the HLT heated for ${esc(brewWords(w.past))}, the last brew that recorded it: ${w.lacks}` : from === ", the recipe's strike" ? ", both from the recipe" : `${from}, worked out from the recipe`}.</p>`;
-  return `<p class="bswat">${el} ${+w.vol.toFixed(2)} ${w.volU}${to}${from}.</p>`;
+  if (B.neu) return `<p class="bswat">${el} ${+w.vol.toFixed(2)} ${w.volU}${to}${w.from === "past" && w.past ? `${from}, the water the HLT heated for ${esc(brewWords(w.past))}, the last brew that recorded it: ${w.lacks}` : from === ", the recipe's strike" ? ", both from the recipe" : `${from}, worked out from the recipe`}.</p>${wl}`;
+  return `<p class="bswat">${el} ${+w.vol.toFixed(2)} ${w.volU}${to}${from}.</p>${wl}`;
 }
 /* Heat strike water's key figures, with a cut: the strike (whose: the recipe's, adjusted for the grain, or set on Brew
    Steps), what the HLT heats to and how far under, the mash's rest that the HLT's leftover heat brings it up to, and
-   the HLT's water, which must be no more than it says, as the cut is worked out from it. Label, figure and a few words,
-   no sentences */
-function bsFigs(T, H, V, volU, whose) {
-  const U = M.U, rest = cardIn().rest, row = (k, v, n = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt">${n}</dd>`;
-  return `<dl class="bswat bsfig">${row("Strike", `${T.toFixed(1)}&nbsp;${U}`, whose)}${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;${U}`, `${H.d.toFixed(1)}&nbsp;${U} under`)}${rest != null ? row("Mash rest", `${+(+rest).toFixed(1)}&nbsp;${U}`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, "fill exactly this")}</dl>`;
+   the HLT's water, which must be no more than it says, as the cut is worked out from it: "fill exactly this", or for a
+   MashIn on the HLT where its fill came from (o.fill: "BrewStart's water"). Label, figure and a few words, no sentences.
+   After the water, where a new one's water came from when it is a past brew's (o.past: WATER FROM, its words across the
+   figure's and the note's columns); and where the element's power isn't known, ELEMENT "– –" (o.watts), its note in
+   Note Amber where Ready by needs it ("need") */
+function bsFigs(T, H, V, volU, whose, o = {}) {
+  const U = M.U, rest = cardIn().rest, row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
+  return `<dl class="bswat bsfig">${row("Strike", `${T.toFixed(1)}&nbsp;${U}`, whose)}${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;${U}`, `${H.d.toFixed(1)}&nbsp;${U} under`)}${rest != null ? row("Mash rest", `${+(+rest).toFixed(1)}&nbsp;${U}`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, o.fill || "fill exactly this")}`
+    + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
+    + (o.watts ? row("Element", "– –", "not set", o.watts === "need" ? " amb" : "") : "") + "</dl>";
 }
 const bsHint = B => `${B.kind === "start" ? "start at" : "ready by"} ${B.m == null ? "– –" : tod(B.m * 60)} ${dShort(B.day)}`;
 /* a time that can't be read, said once the time box is left and by SET; in 24-hour SET says it as before */
@@ -2485,7 +2526,9 @@ function bsHTML() {
   const off = busy ? WAIT : "", ws = bsSays(B), run = !B.neu && bsRuns(), heat = run ? st.recipe.bsHeat : null, w = bsWaterOf(B);
   const held = run && !bsRetimes() ? BS_HELD : "", hoff = off || held, hdis = hoff ? ` aria-disabled="true" data-why="${esc(hoff)}"` : "";
   const key = (d, l, a) => `<button type="button" data-cmd="bs:step:${d}" aria-label="${a}"${hdis}>${l}</button>`;
-  const at = w.temp == null ? "" : ` ${heat === "holding" ? "at" : "to"} ${w.temp.toFixed(1)} ${U}`;
+  /* while it heats or holds the water, what the HLT heats to, the strike less the cut (bsTo) */
+  const toT = s && typeof s.temp === "number" ? bsTo(s) : w.temp;
+  const at = toT == null ? "" : ` ${heat === "holding" ? "at" : "to"} ${toT.toFixed(1)} ${U}`;
   const head = wait ? `<p class="bsw">Waiting: ${bsKind(s) === "start" ? `heating starts at ${todS(bsTime(s))}` : `heating starts about ${st.recipe.wait.slice(7)}`}.${held ? "" : " A change here plans it again at once."}</p>`
     : heat === "heating" ? `<p class="bsw">Heating the ${esc(w.kn)}'s water${at}. A new time here changes when it should be ready; the heating carries on.</p>`
     : heat === "holding" ? `<p class="bsw">Holding the ${esc(w.kn)}'s water${at} for you to move it.</p>`
@@ -2544,7 +2587,11 @@ function bsAllGo(B) {
   const s = B.neu ? null : M.RECIPE.steps[bsIdx()], found = s || (B.then === "all" && bsIdx() >= 0 ? M.RECIPE.steps[bsIdx()] : null);
   if (st.bs === B) { st.bsOpen = false; st.bs = null; }
   if (st.alarm && st.alarm.cmd === "bs:again") st.alarm = null;
-  if (DEMO_MODE) { renderAll(); bsBack(B.neu && !found ? "new" : "row"); return toast(`Mockup: this opens Brew Steps at ${(found || s || {n: HSW}).n}'s settings.`); }
+  if (DEMO_MODE) {
+    renderAll(); bsBack(B.neu && !found ? "new" : "row");
+    if (s && !(s.watts > 0)) return bsWattsGo();
+    return toast(`Mockup: this opens Brew Steps at ${(found || s || {n: HSW}).n}'s settings.`);
+  }
   renderAll();
   go(found && found.id != null ? `/step/${encodeURIComponent(found.id)}` : "/mashprofile", {from: "brewday", bsadd: !found});
 }
@@ -2702,6 +2749,7 @@ function bsCmd(x, y) {
     return bsOpen({neu: x === "new"});
   }
   if (x === "again") { if (st.bsOpen && st.bs) return bsSet(); st.alarm = null; return renderAll(); }
+  if (x === "watts") return bsWattsGo();
   const B = st.bs;
   if (!B) return;
   if (x === "x") return bsClose();
@@ -2770,6 +2818,8 @@ function bsSet() {
   send("bs", "set", label, () => {
     Object.assign(s, {ready: B.kind === "ready" ? hm : null, start: B.kind === "start" ? hm : null, date});
     st.bsOpen = false; st.bs = null;
+    /* saved with Ready by and no element power: CraftBeerPi's warning, in Brew Day's words (bsNoWattsSaved) */
+    if (B.kind === "ready" && !(s.watts > 0)) soon(() => bsNoWattsSaved(s));
     /* while BrewStart heats or holds the water, a new timing or time changes nothing in the heating, which carries on
        (BrewStart 1.3.0.post7's change_settings) */
     if (M.RECIPE.steps[r.cur] === s && bsWaits()) {
@@ -3032,7 +3082,7 @@ function stepHTML(s, i) {
      its figure, so its "Add the malt when…" line goes; while the malt is asked for, its own line says where the mash
      lands after it and when it comes up (doughNote), which the title bar's question doesn't, so it stays beside it */
   const dough = doughNote(i);
-  const nt = pre != null ? "" : s.note || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsAsk(s) : "");
+  const nt = pre != null ? "" : s.note || hltLine(s) || (state === "cur" && s.type === "BrewStart" && r.bsHeat === "holding" ? bsAsk(s) : "");
   const own = [dough].filter(Boolean).map(x => `<span class="p pn">${x}</span>`).join("");
   const note = (nt ? `<span class="p pn${state === "cur" && st.banner && st.banner.title === s.n ? " asked" : ""}">${esc(nt)}</span>` : "") + own;
   /* a row with a line under it (the grain line, the stall line) is the row and the line in one list item */
@@ -4328,7 +4378,8 @@ function bkRetarget(was = false) {
    boil point), so a hold left from the day before can't stop a boil. (Demo.) */
 function stepTarget(s) {
   const pw = bkNew(s.k), was = pw && bkHolding();
-  st.v[s.k].sv = pw && s.boil ? boilFrom() : s.temp;
+  /* the strike water step sets the HLT's to what it heats it to, its strike less the cut (bsTo) */
+  st.v[s.k].sv = pw && s.boil ? boilFrom() : swCutStep(s) ? bsTo(s) : s.temp;
   if (st.v[s.k].mode !== "auto") setMode(s.k, "auto");
   else if (s.k === "mt") { st.v.hlt.sv = +(s.temp + M.HERMS_DELTA).toFixed(1); hermsHeat(); wortAsk(); }
   else if (pw) bkRetarget(was);
@@ -4354,7 +4405,7 @@ function stepStart(i) {
     r.bsHeat = null;
     soon(() => {
       logEvent(`${was.n} finished, HLT AUTO off`, "by recipe", "");
-      logEvent(`${s.n} started${s.temp != null ? `, ${kettleWord(s.k)} target ${s.temp.toFixed(1)} ${M.U}` : ""}`, "by recipe", "");
+      logEvent(`${s.n} started${s.temp != null ? `, ${kettleWord(s.k)} target ${bsTo(s).toFixed(1)} ${M.U}` : ""}`, "by recipe", "");
     });
   }
   /* on to the boil kettle: the mash tun's AUTO, and a mash step's HERMS with it, has done its work */
@@ -4499,13 +4550,13 @@ function swSet(t) {
     if (hs.type === "BrewStart") bsHeating(hs); else swHeating(hs);
   } else if (run && r.cur === bi && bsWaits()) r.wait = `STARTS ${tod(bsHeatAt(S[bi], H.pv))}`;
 }
-/* the strike water step heats until the water is half a degree short of its temperature, then asks for it to be moved
-   (its Notification), and holds it */
+/* the strike water step heats until the water is half a degree short of what it heats it to (bsTo), then asks for it to
+   be moved (its Notification; with none of its own, MashInStep's), and holds it */
 function swHeating(s) {
-  const r = st.recipe;
-  if (st.v.hlt.pv < s.temp - 0.5) { r.wait = true; return; }
+  const r = st.recipe, ask = s.note || DEMO.MASHIN_ASK;
+  if (st.v.hlt.pv < bsTo(s) - 0.5) { r.wait = true; return; }
   r.wait = WAITING_FOR_YOU;
-  soon(() => { st.banner = {tone: "prompt", title: s.n, text: s.note, act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: ${s.note}`, "waiting for you", "wait"); });
+  soon(() => { st.banner = {tone: "prompt", title: s.n, text: ask, act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: ${ask}`, "waiting for you", "wait"); });
 }
 /* BrewStart, started: it heats nothing yet, and waits for the time its plan works out: with Ready by, as early as
    heating the water needs; with Start at, the time itself (bsHeatAt). Without a time it can't plan, and says so in its
@@ -4514,8 +4565,50 @@ function swWaitBegin(s) {
   const r = st.recipe, pv = st.v.hlt.pv;
   r.bsHeat = null;
   if (bsAt(s) == null) { r.wait = WAITING_FOR_YOU; soon(() => logEvent(`${s.n}: Error: The time is blank - set it`, "from CraftBeerPi", "bad")); return; }
+  /* Ready by without the element's power can't plan either: it waits for the power, asking in Brew Day's words */
+  if (bsKind(s) !== "start" && !(s.watts > 0)) { r.wait = WAITING_FOR_YOU; soon(() => bsNoWattsAsk(s)); return; }
   r.wait = `STARTS ${tod(bsHeatAt(s, pv))}`;
   soon(() => logEvent(bsPlanLine(s, pv), "from CraftBeerPi", ""));
+}
+/* Ready by without the element's power (design/brewday "Strike follow-ups", 4), in the demo. Saved with SET: CraftBeerPi's
+   warning in Brew Day's words, which waits for OK. After START: BrewStart's question, its button ALL SETTINGS, which
+   opens Brew Steps at this step, not NEXT STEP, which would move on with the water cold. Once the power is saved there,
+   BrewStart plans the heating again and the question goes (bsWattsSaved). Live, the same words come by the code
+   BrewStart sends with its own (no_watts: logAlert, liveRecipe, liveBanner) */
+function bsNoWattsSaved(s) {
+  st.banner = {tone: "prompt", cbpi: true, title: s.n, text: BS_NOWATTS_SAVED, act: "OK", cmd: "b:ok"};
+  logEvent(`${s.n}: ${BS_NOWATTS_SAVED}`, "from CraftBeerPi", "wait");
+  say(`${s.n}. ${BS_NOWATTS_SAVED}`);
+}
+function bsNoWattsAsk(s) {
+  st.banner = DEMO.bsNoWattsBanner(s);
+  logEvent(`${s.n}: ${BS_NOWATTS_ASK}`, "waiting for you", "wait");
+  say(`${s.n}. ${BS_NOWATTS_ASK}`, true);
+}
+/* the element's power saved in this step's Element box on Brew Steps (the demo saves SW_WATTS): BrewStart's question
+   goes and, started, it plans the heating at once, as a new time does while it waits: STARTS on its row and its plan
+   in LOG. The caller draws the screen */
+function bsWattsSaved() {
+  const bi = bsIdx(), s = bi >= 0 ? M.RECIPE.steps[bi] : null, r = st.recipe;
+  if (!s || s.watts > 0) return;
+  s.watts = DEMO.SW_WATTS;
+  if (st.banner && st.banner.nowatts && st.banner.title === s.n) { st.banner = null; questionGone(s.n, "no longer needed"); }
+  if (r && r.state === "running" && r.cur === bi && !r.bsHeat) {
+    const pv = st.v.hlt.pv;
+    r.wait = `STARTS ${tod(bsHeatAt(s, pv))}`;
+    logEvent(bsPlanLine(s, pv), "from CraftBeerPi", "");
+  }
+}
+/* ALL SETTINGS from BrewStart's question: Brew Steps at its settings, where its Element box is. The demo says so, and
+   has the power saved there 3 s on */
+function bsWattsGo() {
+  const bi = bsIdx(), s = bi >= 0 ? M.RECIPE.steps[bi] : null;
+  if (!DEMO_MODE) {
+    renderAll();
+    return go(s && s.id != null ? `/step/${encodeURIComponent(s.id)}` : "/mashprofile", {from: "brewday", bsadd: false});
+  }
+  toast(`Mockup: this opens Brew Steps at ${(s || {n: HSW}).n}'s settings, with its Element box. Here the power is saved 3 s on.`);
+  timers.push(setTimeout(() => { if (st) { bsWattsSaved(); renderAll(); } }, 3000));
 }
 /* BrewStart (1.3.0) with Ready by, at its heating start: it heats the HLT itself to its own temperature, the strike
    water's, on the HLT's AUTO, with the HLT pump on as the brew morning has it, and stays the current step (bsHeat:
@@ -4556,7 +4649,8 @@ function bsFmt(t) { const d = dayDate(dayOf(t)); return `${tcase(DOW[d.getUTCDay
    by's (notify_ready_scheduled), as swPlanLine says it for 07:00, for any time; Start at's (notify_scheduled) */
 function bsPlanLine(s, pv) {
   if (bsKind(s) === "start") return `${s.n}: Brew start scheduled for ${bsFmt(bsAt(s))}`;
-  return `${s.n}: Ready by ${bsFmt(bsAt(s))}: heating starts about ${bsFmt(bsHeatAt(s, pv))}. ${pv.toFixed(1)} °F to ${s.temp.toFixed(1)} °F takes about ${Math.round((s.temp - pv) / DEMO.SW_RATE)} min, plus ${DEMO.SW_SPARE} min spare.`;
+  const to = bsTo(s);
+  return `${s.n}: Ready by ${bsFmt(bsAt(s))}: heating starts about ${bsFmt(bsHeatAt(s, pv))}. ${pv.toFixed(1)} °F to ${to.toFixed(1)} °F takes about ${Math.round((to - pv) / DEMO.SW_RATE)} min, plus ${DEMO.SW_SPARE} min spare.`;
 }
 /* BrewStart's notification for a new time taken while it waits (change_time's notify_time_changed): the time it had,
    then its plan as above */
@@ -4564,7 +4658,7 @@ const bsChangedLine = (s, pv, was) => `${s.n}: Time changed, was ${bsFmt(was)}. 
 /* BrewStart's notification as a new ready time makes it start heating at once (_due_message): on time if heating the
    water from pv, without the spare minutes, still makes it; else when the water will be ready */
 function bsDueLine(s, pv) {
-  const at = bsAt(s), heat = (s.temp - pv) / DEMO.SW_RATE, eta = st.t + Math.round(heat * 60);
+  const at = bsAt(s), heat = (bsTo(s) - pv) / DEMO.SW_RATE, eta = st.t + Math.round(heat * 60);
   return eta <= at ? `${s.n}: Time to heat - the water should be ready by ${bsFmt(at)}.`
     : `${s.n}: Heating has to start now: from ${pv.toFixed(1)} °F it needs about ${Math.round(heat)} min, so the water will be ready around ${bsFmt(eta)}, after ${bsFmt(at)}.`;
 }
@@ -4572,10 +4666,11 @@ function bsDueLine(s, pv) {
    the recipe's water to BeerSmith's strike (bsNewTemp); every step after it moves down one. Its water is a figure the
    check is worked out from, so CraftBeerPi works it out again */
 function bsAdd(B, hm, date) {
+  const vol = bsNewWater().vol;
   M.RECIPE.steps.unshift({n: HSW, type: "BrewStart", k: "hlt", ready: B.kind === "ready" ? hm : null, start: B.kind === "start" ? hm : null,
-    date, temp: bsNewTemp(), vol: DEMO.SW_NEED, watts: DEMO.SW_WATTS});
+    date, temp: bsNewTemp(), vol, watts: DEMO.SW_WATTS});
   st.bsOpen = false; st.bs = null;
-  if (st.swd) swRework(Math.abs(DEMO.SW_NEED - (st.swd.vol ?? 0)) >= 0.05 ? "vol" : "grain");
+  if (st.swd) swRework(Math.abs((vol ?? 0) - (st.swd.vol ?? 0)) >= 0.05 ? "vol" : "grain");
   if (B.then === "all") return bsAllGo(B);
   bsBack("row");
 }
@@ -4584,7 +4679,7 @@ function bsAdd(B, hm, date) {
    pump stops for the dough-in (Stop_Pump_At_Strike), so the probe reads the HLT's water. Below the rest, the coil
    brings it up first */
 function swMovedIn(s) {
-  const r = st.recipe, {S, si} = swDemoSteps(), T = si >= 0 ? S[si].temp : st.v.hlt.sv;
+  const r = st.recipe, {S, si} = swDemoSteps(), T = si >= 0 ? bsTo(S[si]) : st.v.hlt.sv;
   st.fill.mtLiq = true;
   if (T == null) return;
   st.v.mt.pv = +T.toFixed(1);
@@ -4937,6 +5032,7 @@ function phCheck() {
    again only where what it shows changes. The demo's BrewScribe answers within a second (600 ms), or with the moment's
    get "none" not at all */
 function phAsk() {
+  if (!scribeOn()) return;
   const x = st.banner, who = phWho(x);
   Object.assign(st, {scribeAsking: who, scribeTried: who, scribeAt: Date.now()});
   const took = A => {
@@ -4967,14 +5063,13 @@ function phView() { const o = phOffer(); return o ? JSON.stringify([o.A.log, o.A
 const lvVV = () => lvMode() && st.scribe ? JSON.stringify(st.scribe.vessel_volumes || []) : "";
 /* every real second: while a reminder BrewScribe names is up, or one it hasn't answered for, Brew Day asks again every
    15 s, so a reading saved on BrewScribe's page shows here too. With the levels on, it asks every 15 s while a recipe is
-   loaded, reminder or not, where BrewScribe is installed (its tab), so a volume typed on BrewScribe's page shows within
-   15 s; with them off, only for a reminder, as before */
-const scribeHere = () => !!(root && root.querySelector('.tabs a[data-tab="BrewScribe"]'));
+   loaded, reminder or not, so a volume typed on BrewScribe's page shows within 15 s; with them off, only for a reminder,
+   as before. Never where BrewScribe isn't installed (scribeOn) */
 function phPoll() {
-  if (!st || !("scribe" in st) || st.scribeAsking || st.link === "lost") return;
+  if (!st || !("scribe" in st) || st.scribeAsking || st.link === "lost" || !scribeOn()) return;
   const x = st.banner, who = phWho(x);
   const rem = who != null && x.tone === "prompt" && x.timer == null && !(st.scribeSeen === who && !phOffer(x));
-  if (!rem && !(lvMode() && M.RECIPE && M.RECIPE.steps.length && scribeHere())) return;
+  if (!rem && !(lvMode() && M.RECIPE && M.RECIPE.steps.length)) return;
   if (Date.now() - st.scribeAt >= PH_ASK * 1000) phAsk();
 }
 /* RECORD pH: the box opens under the reminder, LOG's list closing (one at a time), the pH empty and focus in it with its
@@ -6943,10 +7038,16 @@ function liveRecipe(snap) {
   /* BrewStart 1.3.0 heating the HLT itself (its _brewstart_heating, kept with the step), then holding the water for the
      move once it has asked (_brewstart_asked), until Next: its row says HEATING, then WAITING FOR YOU */
   const heat = s.type === "BrewStart" && state !== "ready" && props._brewstart_heating ? (props._brewstart_asked ? "holding" : "heating") : null;
+  /* BrewStart 1.3.0.post16 waiting for the element's power (its _brewstart_problem no_watts): WAITING FOR YOU, and Brew
+     Day's question in the title bar (liveBanner). Once a save gives the power it plans, and the question's line says
+     "no longer needed" */
+  const nowatts = s.type === "BrewStart" && state === "running" && props._brewstart_problem === "no_watts";
+  if (nowatts) st.nwSeen = true;
+  else if (st.nwSeen) { st.nwSeen = false; nwGone(); }
   let wait = null;
   // a question CraftBeerPi asks under the step's own name that holds the step up - the malt, a notification step,
   // the boil's hold - but not one asked while the step's timer runs on (the whirlpool's "Heat and hold?")
-  if (((state === "running" && left == null) || state === "ready") && st.prompts.some(q => String(q.title || "") === s.n)) wait = WAITING_FOR_YOU;
+  if (nowatts || (((state === "running" && left == null) || state === "ready") && st.prompts.some(q => String(q.title || "") === s.n))) wait = WAITING_FOR_YOU;
   else if (state === "running" && heat) wait = heat === "holding" ? WAITING_FOR_YOU : "HEATING";
   else if (state === "running" && s.type === "BrewStart") {
     // cbpi4_BrewStart: "Start Fri Oct 30, 07:00 · 2:35:10 to go", "Ready … · heating from Fri Oct 30, 05:30 · …", or on
@@ -6972,7 +7073,7 @@ function liveRecipe(snap) {
   // CraftBeerPi's question under its name, whose button starts it. NEXT STEP is greyed then (HELD_NEXT), and the
   // question's button takes a held press, as START does
   const held = state === "ready" && !!s.boil && S.some(x => x.status === "D") && st.prompts.some(q => String(q.title || "") === s.n);
-  return {state, cur, left: left ?? (s.min ? s.min * 60 : 0), wait, adds, held, started: s.type === "SpargeStep" && !!props._sparge_started, bsHeat: heat};
+  return {state, cur, left: left ?? (s.min ? s.min * 60 : 0), wait, adds, held, started: s.type === "SpargeStep" && !!props._sparge_started, bsHeat: heat, nowatts};
 }
 // The title bar: no connection first, then a command that failed, then CraftBeerPi's errors, then the rest by how urgent
 // (rank, below). For its first few seconds a page that has not connected yet says so calmly. fresh: it has just arrived,
@@ -7019,10 +7120,19 @@ function liveBanner() {
   const rank = p => promptTimer(p) ? 0
     : /^(warning|error)$/i.test(String(p.type || "")) || (cur && String(p.title || "") === cur.n) ? 1 : 3;
   const asks = st.prompts.map((p, i) => [rank(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  /* BrewStart waiting for the element's power: Brew Day's question, its button ALL SETTINGS (Brew Steps at the step),
+     not NEXT STEP, which would move on with the water cold */
+  if (st.recipe && st.recipe.nowatts && cur) queue.push({tone: "prompt", title: ut(cur.n), text: BS_NOWATTS_ASK, act: "ALL SETTINGS", cmd: "bs:watts", nowatts: true});
   asks.filter(a => a[0] < 2).forEach(a => queue.push(ask(a[2])));
   st.warnings.forEach(w => queue.push({tone: "warning", title: ut(w.title || "Warning"), text: ut(w.message || ""), act: "OK", cmd: `w:${w.id}`, fresh: isNew(w.id)}));
   asks.filter(a => a[0] > 2).forEach(a => queue.push(ask(a[2])));
   st.banner = queue.length ? {...queue[0], more: queue.length - 1} : null;
+}
+/* BrewStart has its element power and plans: its question's line, waiting for you, says "no longer needed" */
+function nwGone() {
+  let changed = false;
+  for (const e of st.events) if (e[2] === "waiting for you" && e[1].endsWith(`: ${BS_NOWATTS_ASK}`)) { e[2] = "no longer needed"; e[3] = ""; changed = true; }
+  if (changed) saveEvents();
 }
 /* a warning stays in the title bar until OK; the same one again is not shown twice. Ten at most: a newer one pushes the
    oldest out, and its line turns plain (warningsGone) */
@@ -7113,7 +7223,8 @@ function stepStartLine(m, resumed, s) {
   if (s && s.type === "WhirlpoolStep") return `${m.n} ${resumed ? "resumed" : "started"}${m.min ? `, ${m.min} min` : ""}`;
   /* the proposed boil kettle shows a target at or above where BOIL starts as BOIL, never as a temperature, as its window
      and TARGET's editor do. An older BoilPower shows the temperature */
-  const tgt = m.temp == null ? "" : m.boil && M.BKNEW && m.temp >= bkLetGo() ? "BOIL" : `${m.temp.toFixed(1)} ${M.U}`;
+  /* the strike water step's target is what it heats the HLT to, its strike less the cut (bsTo) */
+  const tgt = m.temp == null ? "" : m.boil && M.BKNEW && m.temp >= bkLetGo() ? "BOIL" : `${(swCutStep(m) ? bsTo(m) : m.temp).toFixed(1)} ${M.U}`;
   return `${m.n} ${resumed ? "resumed" : "started"}${tgt ? `, ${M.VNAME[m.k].toLowerCase()} target ${tgt}` : ""}`;
 }
 /* a question's words in the event line: a timer's alarm as "<name> finished", any other "title: message" */
@@ -7159,8 +7270,8 @@ function observe(prev, snap) {
     syncBrewClock(true);
     logEvent("Connection to CraftBeerPi back", "", "");
     if (!PAGE && !st.recipe) loadBook();
-    // a plugin comes or goes with a restart: ask again whether BrewScribe is there, and the simulator
-    probeBrewScribe();
+    // a plugin comes or goes with a restart: CraftBeerPi says again whether BrewScribe is there as it connects; ask the
+    // simulator
     simvAsk();
   }
   /* What came in this update is logged in the order it happened,
@@ -7214,7 +7325,7 @@ function observe(prev, snap) {
     // a SpargeStep's Sparge started pressed elsewhere: its timer starts at the press, not at a temperature
     if (sparge && !(o.props || {})._sparge_started && (s.props || {})._sparge_started
       && !(own.sparge && own.sparge.id === s.id && Date.now() - own.sparge.at < 10000)) logStep(spargeStartedLine(m), "from another screen", "", s.name);
-    if (s.status === "A" && bsHeatsNow(s) && !bsHeatsNow(o)) heatLines.push(`${m.n}: heating${m.temp != null ? `, ${kettleWord(m.k)} target ${m.temp.toFixed(1)} ${M.U}` : ""}`);
+    if (s.status === "A" && bsHeatsNow(s) && !bsHeatsNow(o)) heatLines.push(`${m.n}: heating${m.temp != null ? `, ${kettleWord(m.k)} target ${bsTo(m).toFixed(1)} ${M.U}` : ""}`);
     if (o.status === s.status && parseLeft(o.state_text) != null) continue;
     if (o.status !== "A" && s.status === "A") {
       /* the step after a BrewStart that heated the HLT itself starts with the strike water moved: said whoever moved on */
@@ -7274,6 +7385,14 @@ function firstLines(snap) {
 function logAlert(a) {
   const id = String(a.id), type = String(a.type || "").toLowerCase(), title = ut(a.title), msg = ut(a.message), line = `${title}: ${msg}`;
   bsHear(a);
+  /* BrewStart without the element's power (its code no_watts, 1.3.0.post16), in Brew Day's words in place of its own:
+     saved, its warning; started, its error, which is Brew Day's question with ALL SETTINGS while the step waits for the
+     power (liveRecipe, liveBanner), its line waiting for you until then */
+  if (a.kind === "no_watts" && (type === "warning" || type === "error")) {
+    if (type === "warning") { addWarning(id, a.title, BS_NOWATTS_SAVED); logEvent(`${title}: ${BS_NOWATTS_SAVED}`, "from CraftBeerPi", "wait", "", false, id); say(`${title}. ${BS_NOWATTS_SAVED}`); }
+    else { logEvent(`${title}: ${BS_NOWATTS_ASK}`, "waiting for you", "wait", "", false, id); say(`${title}. ${BS_NOWATTS_ASK}`, true); }
+    return;
+  }
   const tm = Array.isArray(a.action) && a.action.length ? promptTimer(a) : null;
   if (tm) { if (!askedBefore(id, `${tm.name} finished`)) logEvent(`${tm.name} finished`, "waiting for you", "wait", "", false, id); say(`${tm.name}: time's up.`, true); }
   else if (Array.isArray(a.action) && a.action.length) { if (!askedBefore(id, line)) logEvent(line, "waiting for you", "wait", "", false, id); say(`${title}. ${msg}`, true); }
@@ -7300,6 +7419,8 @@ function noLongerWaiting(snap) {
     if (e[2] !== "waiting for you") continue;
     if (e[7] == null) { st.oldAt = Date.now() + 1500; continue; }
     if ((ids && ids.has(e[7])) || shown.has(e[7])) continue;
+    // Brew Day's own question for BrewStart's element power waits while the step does (liveRecipe's nowatts)
+    if (st.recipe && st.recipe.nowatts && e[1].endsWith(`: ${BS_NOWATTS_ASK}`)) continue;
     e[2] = "no longer waiting"; e[3] = ""; changed = true;
   }
   if (changed) saveEvents();
@@ -7618,8 +7739,8 @@ function gOut(v) {
    [temperature, its words on the graph], or null */
 function gGoalNow(v) {
   if (!cutsOn() || !st.recipe) return null;
-  const S = M.RECIPE.steps, bi = bsIdx(), mi = mwIdx(), cur = st.recipe.cur, ph = swPhase();
-  if (v === "hlt" && bi >= 0 && cur === bi && ph === "heat") { const h = bsTo(S[bi]); return h == null ? null : [h, `HEAT TO ${h.toFixed(1)}`]; }
+  const S = M.RECIPE.steps, si = strikeIdx(), mi = mwIdx(), cur = st.recipe.cur, ph = swPhase();
+  if (v === "hlt" && si >= 0 && cur === si && ph === "heat") { const h = bsTo(S[si]); return h == null ? null : [h, `HEAT TO ${h.toFixed(1)}`]; }
   if (v === "mt" && mi >= 0 && cur === mi && ph === "moved" && S[mi].temp != null) return [S[mi].temp, `REST ${stepTemp(S[mi])}`];
   return null;
 }
@@ -7806,10 +7927,11 @@ export function createBrewDay(el, o = {}) {
   // the name: the demo's (?name= tries another, as in the mockup); live, CraftBeerPi's once its settings arrive (applyLive)
   brewery = null;
   if (DEMO_MODE) setBrewery(o.name != null ? o.name : "CraftBeerPi Brewery");
-  // BREWSCRIBE: in the demo unless ?brewscribe=none, as in the mockup; live, as this device last found it, until asked
-  let bsKept = false;
-  if (!DEMO_MODE) { try { bsKept = localStorage.getItem(BS_KEY) === "1"; } catch (e) { /* private mode: not shown until asked */ } }
-  showBrewScribe(DEMO_MODE ? o.brewscribe !== "none" : bsKept);
+  // BREWSCRIBE: in the demo unless ?brewscribe=none, as in the mockup; live, as this device last had it, until CraftBeerPi
+  // says
+  scribeIs = false;
+  if (!DEMO_MODE) { try { scribeIs = localStorage.getItem(BS_KEY) === "1"; } catch (e) { /* private mode: not shown until CraftBeerPi says */ } }
+  showBrewScribe(scribeOn());
   if (DEMO_MODE && PAGE) {
     /* the Settings page's mockup: a still title bar, at 14:32 with no alarms; the page hands it the last event and the
        connection (demo below) */
@@ -7822,6 +7944,9 @@ export function createBrewDay(el, o = {}) {
       BOILPOWER: true, BKNEW: true, BKHAND: true, BOIL_TH: DEMO.BOIL_TH, TIMERS: true};
     /* the mash tun's probes: ?probes=, as the mockup's flag, for the moments as they are built (DEMO.setProbes) */
     Object.assign(M, DEMO.setProbes(o.probes));
+  /* the strike water moments' recipe: ?sws=step, the older shape, a strike water step on the HLT after BrewStart; ?sws=hlt,
+     that step alone (DEMO.setSws) */
+  DEMO.setSws(DEMO_MODE ? o.sws : "");
     DEMO.setClock(fmtNow());
     st = (DEMO.SCENES[key] || DEMO.EXTRA[key])();
     /* the boil kettle's steam condenser: the moment's own (the #ss-… moments), or ?slayer=, as the mockup adds it to any
@@ -7873,7 +7998,9 @@ export function createBrewDay(el, o = {}) {
     if (st.swd && st.swd.has === undefined) st.swd.has = SWD.swNow(st, M);
     /* a moment can finish itself once the recipe is built and its figures are known (then): MashIn's pre-heat, and
        RAISE or LOWER STRIKE pressed */
-    if (typeof st.then === "function") { const f = st.then; delete st.then; f(st, {K: () => SWD.cardK(st, M), heat: S => SWD.heatFor(st, M, S), swSet}); }
+    if (typeof st.then === "function") { const f = st.then; delete st.then; f(st, {K: () => SWD.cardK(st, M), heat: S => SWD.heatFor(st, M, S), swSet,
+      /* the power saved: its plan is for what the HLT heats to, the cut CraftBeerPi's state has once it is made */
+      bsWattsSaved: () => { if (st.swd) st.sw = SWD.strikeState(st, M); bsWattsSaved(); }}); }
     // a box or CHECKING… a moment opens belongs to the recipe it shows, as one START opens does
     if (st.pbOpen || st.pend["r:check"]) st.pbFor = recipeOn();
     // CraftBeerPi's answers to the pre-brew check: all pass, unless a moment says otherwise
@@ -8053,6 +8180,8 @@ export function createBrewDay(el, o = {}) {
          speed, a Raspberry Pi's clock after a power cut): the timers it sends from then on are newer than the answer,
          whatever their clock says */
       if (prev && !prev.connected && snap.connected) tAns = null;
+      // whether BrewScribe is there, as CraftBeerPi says as the page connects: the device's copy until then
+      scribeAnswer(snap.brewscribe);
       applyLive(snap);
       // the graphs' step marks: when each step started, as CraftBeerPi keeps it
       if (H) H.steps(snap.steps);
@@ -8066,7 +8195,6 @@ export function createBrewDay(el, o = {}) {
            while connected */
         if (!st.events.length || st.events[0][1] === LOST) logEvent("Connected to CraftBeerPi", "", "");
         if (!PAGE && !st.recipe) loadBook();
-        probeBrewScribe();
         if (simv == null) simvAsk();
       }
       /* CraftBeerPi's clock set back to the computer's time. One heard before this screen opened is old news: the
@@ -8089,6 +8217,8 @@ export function createBrewDay(el, o = {}) {
     say(text, urgent) { if (gen === myGen && st) say(text, urgent); },
     toast(text) { if (gen === myGen && st) toast(text); },
     closeMore() { if (gen === myGen && st) closeMore(); },
+    /* whether BrewScribe is there (scribeOn): the recipe pages and Settings name it in their words only where it is */
+    brewscribe() { return gen === myGen && !!st && scribeOn(); },
     demo(x) {
       if (gen !== myGen || !st || !DEMO_MODE || !PAGE || !x) return;
       if (x.link) st.link = x.link;
