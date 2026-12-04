@@ -8576,9 +8576,11 @@ changes it.
 - BrewScribe's own reminders ("BrewScribe: Check first runnings", …) don't exist without it, as BrewScribe raises them.
 
 **In the mockup:** `?brewscribe=none` stands for CraftBeerPi's `false`: no tab, no RECORD, no readings box, no READ.
-Checked by walking all 212 moments with and without it: 193 show nothing of BrewScribe. The other 19, the `rd-…`
-moments, are BrewScribe's own reminders, titled with its name, which can't happen without it, so they are left as they
-are. The Settings mockup takes `?brewscribe=none` for BREWDAY_LEVELS' words (design/settings BUILD-NOTES).
+Checked by walking all 212 moments with and without it: 186 show nothing of BrewScribe. The other 26 show only its
+name, in moments that can't happen without it: the 20 `rd-…` moments (19 of its reminders, and `#rd-saved`'s LOG line
+for a SAVE), `#ph-end` and `#ph-warm` (its own "Check mash pH before mash-out"), and the LOG line of a pH SAVE already
+sent in `#ph-saved`, `#ph-fail`, `#ph-slow` and `#ph-noclose`. They are left as they are. The Settings mockup takes
+`?brewscribe=none` for BREWDAY_LEVELS' words (design/settings BUILD-NOTES).
 
 **For CraftBeerPi:** report whether BrewScribe loaded (a plugin's name in the loaded list is enough), in the system or
 Brew Day state the screens read on connect. **For `screen.js`:** read it in place of the HEAD; gate the tab, `phAsk`,
