@@ -87,9 +87,7 @@ window.CBPI_STEP_CATALOG = (() => {
             /* as the strike water step's strike, where the HLT heats under it; the figures under the box say how far,
                and why */
             under: {h: "The HLT heats a little under it."}},
-          Volume: {n: "HLT water", unit: "vol", h: "All the HLT's water. Fill exactly this.",
-            /* where the HLT heats under the strike, which is worked out from this */
-            under: {h: "All the HLT's water. Fill exactly this: how far under counts on it."}},
+          Volume: {n: "HLT water", unit: "vol", h: "Fill the HLT with exactly this much water."},
           Volume_Unit: {n: "Water in", h: "The unit for HLT water: gal or L. Blank: gal on a °F brewery, L on a °C one.", opts: {gal: "GAL", L: "L"}},
           Grain_Temp: {n: "Grain temperature", unit: "deg", h: "Only for grain that spends the night away from the boil kettle. Blank: the boil kettle's probe.", blank: "The boil kettle's probe"},
           Heater_Watts: {n: "Element", unit: "W", h: "Volts × amps, measured if you can. Ready by works out from it when to start heating."},

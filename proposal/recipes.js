@@ -697,11 +697,11 @@ function strikeRows(ed, s, label) {
   return rows;
 }
 function strikeLineHTML(ed, s, label) { return readoutsHTML(`sl-${s._k}`, strikeRows(ed, s, label)); }
-/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's strike
-   and its HLT water, where the HLT heats under the strike (hltIn), the words for that (under). K: the recipe's strike,
-   for those two rows */
+/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's
+   strike, where the HLT heats under it (hltIn), the words for that (under). K: the recipe's strike, for the strike's
+   row */
 function helpOf(s, label, m, K) {
-  if (K && K.si === s && (K.prop === label || label === "Volume") && m.under && hltIn(K)) return m.under.h;
+  if (K && K.si === s && K.prop === label && m.under && hltIn(K)) return m.under.h;
   return m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
 }
 /* the dough-in MashIn's pre-heat, under its rest, where it is over it: worked out from the strike, the mash water and
@@ -717,9 +717,8 @@ function grainNote(ed, s, K) {
   return `With no grain temperature probe, it heats to the ${s === K.mi ? "rest" : "strike"} temperature only.`;
 }
 /* after a figure is typed: every line that follows it, on every plate, while the box being typed in keeps its focus and
-   what is typed: the strike's figures, its help and its HLT water's, the dough-in MashIn's pre-heat and its grain
-   probe's note, the mash water's and the grain weight's rows, where the HLT water goes, and where the figures are said
-   on other MashIns */
+   what is typed: the strike's figures and help, the dough-in MashIn's pre-heat and its grain probe's note, the mash
+   water's and the grain weight's rows, where the HLT water goes, and where the figures are said on other MashIns */
 function paintFigs() {
   const ed = E();
   if (!ed) return;
@@ -728,11 +727,8 @@ function paintFigs() {
   const K = strikeOf(ed), F = K.F;
   if (K.si) {
     put(`sl-${K.si._k}`, strikeLineHTML(ed, K.si, K.prop));
-    // the strike's help and its HLT water's both change as the HLT comes to heat under the strike, or stops
-    for (const p of [K.prop, "Volume"]) {
-      const wh = $(`#wh-${K.si._k}-${p}`), h = wh ? helpOf(K.si, p, meta(K.si.type, p), K) : null;
-      if (wh && h && wh.textContent !== h) wh.textContent = h;
-    }
+    const wh = $(`#wh-${K.si._k}-${K.prop}`), h = helpOf(K.si, K.prop, meta(K.si.type, K.prop), K);
+    if (wh && wh.textContent !== h) wh.textContent = h;
   }
   if (K.mi) { put(`pre-${K.mi._k}`, preLineHTML(ed, K.mi)); const gn = $(`#gn-${K.mi._k}`); if (gn) gn.textContent = grainNote(ed, K.mi, K); }
   for (const f of FIG_KEYS) {
@@ -1427,7 +1423,7 @@ function rowHTML(ed, s, label, locked) {
   const was = !changed ? null : isType ? kindName(ov) : isName ? ov : shownValue(s, label, ov);
   // a time box says what it reads, as it's typed now rather than picked. hBook: help only the Recipe Book needs, where a
   // setting may stay blank that Brew Steps needs
-  const h = isName || isType ? m.h : helpOf(s, label, m, strike || split ? K : null);
+  const h = isName || isType ? m.h : helpOf(s, label, m, strike ? K : null);
   const help = h && !isName && !isType && typeOf(s.type, label) === "time" ? `${h} ${TWELVE ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."}` : h;
   return `<div class="row${changed ? " chg" : ""}" id="r-${s._k}-${label}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${s._k}-${label}" id="n-${s._k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${s._k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
     <div class="ct">${ctlHTML(s, label, v, locked, strike ? `wh-${s._k}-${label} sl-${s._k}` : rest ? `wh-${s._k}-${label} pre-${s._k}` : split ? `wh-${s._k}-${label} ws-${s._k}` : "")}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${split ? hltSplitHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
