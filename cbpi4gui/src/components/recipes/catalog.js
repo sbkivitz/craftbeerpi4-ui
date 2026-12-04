@@ -21,7 +21,10 @@ const CATALOG = (() => {
           Temp: {n: "Strike temperature", unit: "deg", h: "The water is heated to this before the malt goes in.",
             /* on the recipe's dough-in MashIn, the first step on the mash tun, Temp is the rest: the strike is the strike
                water step's (BrewStart's strike temperature), and what MashIn heats to before the malt is said under it */
-            rest: {n: "Rest temperature", unit: "deg", h: "Where the mash rests once the malt is in: the recipe's first rest."}},
+            rest: {n: "Rest temperature", unit: "deg", h: "Where the mash rests once the malt is in: the recipe's first rest."},
+            /* on a MashIn on the HLT that heats the strike water, as an older recipe's does, where the HLT heats under
+               it: the same words as BrewStart's strike */
+            under: {h: "The HLT heats a little under it."}},
           AutoMode: AUTO,
           Notification: {n: "Message", h: "What it says when the water is ready. It waits for your answer."},
           Stop_Pump_At_Strike: {n: "Stop the pump for the malt", h: "Yes: the pump stops when MashIn asks for the malt, so the malt goes into still water. It starts again at NEXT STEP.", opts: {Yes: "YES", No: "NO"}},
