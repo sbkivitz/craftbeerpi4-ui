@@ -142,6 +142,9 @@ function stepView(s, pre, live, hot) {
   } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${deg(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
   // the malt is asked for at the pre-heat, so "158.6 °F, then malt" takes the place of "Add the malt when…"
   if (s.type === "MashInStep" && pre != null) v.p = [`${pre.toFixed(1)}${NB}${U}, then malt`, t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
+  // a MashIn on the HLT heats the strike water: its line is its own question, else what it does, to the figure its row
+  // shows, what the HLT heats to where that is under the strike (live.js stepModel)
+  else if (s.type === "MashInStep" && norm(p.Kettle) === hltOf([])) v.note = unitText(p.Notification).trim() || (temp != null ? `Heats the water to ${deg(temp)} ${U}` : "Heats the water");
   else if (s.type === "MashInStep") v.note = temp != null ? `Add the malt when it reaches ${deg(temp)} ${U}` : "Add the malt when it is up to temperature";
   else if (s.type === "NotificationStep" && p.Notification) v.note = unitText(p.Notification);
   if (s.type === "BoilStep") { const a = additions(p); if (a.length) v.adds = a; }
@@ -177,7 +180,7 @@ function fresh() {
     view: "list",       // 899 px and narrower, one at a time: list, recipe or plate
     pick: null,         // 899 px and narrower: the plate shown on its own
     q: "",
-    loaded: null,       // the recipe on Brew Day: CraftBeerPi's brew steps
+    loaded: null,       // the recipe on Brew Day: CraftBeerPi's brew steps; with no BrewStart, the HLT water typed on Brew Day (dayVol)
     pend: {},           // commands waiting for CraftBeerPi's answer
     cmp: null,          // comparing: {a: the open recipe, b: the other (null while it is chosen), only: differences only}
     figTxt: null,       // what is typed in a figure's box, as typed, while it has the focus
@@ -460,12 +463,12 @@ const GRAIN_VOLUME = 0.625 * 29.5735295625 / 28.349523125;
    water has moved brings the mash up to its rest rather than past it: six-tenths of the strike's lead over the rest,
    times the share of the HLT's water that stays behind, (V - M) / V, rounded up to 0.1. V is the HLT's fill and M the
    mash water, both in litres. None where nothing is left above the rest (S at or under it, or V no more than M),
-   without a fill or a mash water, or where it would be under 0.1 */
+   without a fill or a mash water, or where it would be under 0.05 (CraftBeerPi's CUT_LEAST) */
 const CUT = 0.6;
 function strikeCut(S, rest, V, M) {
-  if (S == null || rest == null || !(V > 0) || !(M > 0) || S <= rest || V <= M) return 0;
+  if (S == null || rest == null || !(V > 0) || !(M > 0) || S <= rest + 1e-9 || V <= M + 1e-9) return 0;
   const d = CUT * (S - rest) * (V - M) / V;
-  return d < 0.1 ? 0 : Math.ceil(d * 10 - 1e-9) / 10;
+  return d < 0.05 ? 0 : Math.ceil(d * 10 - 1e-6) / 10;
 }
 const toUnit = c => D.UNIT === "F" ? c * 1.8 + 32 : c;
 const toShown = (k, si, vu) => si == null ? null : k === "grain" ? (MU === "lb" ? si / LB_KG : si) : (vu === "gal" ? si / GAL_L : si);
@@ -637,28 +640,36 @@ function doughIn(S, mn, rest, waterL) {
 }
 /* the strike in a recipe's steps L, as CraftBeerPi's strike water helper finds it: the strike water step (si) and its
    setting (prop), the dough-in MashIn (mi) and its rest, the range its pre-heat is held in (lim), the recipe file's
-   strike (bs), the strike now (S), what the HLT heats to for a strike (hlt: the strike less its cut, for the HLT's fill
-   and the mash water in force), and the pre-heat for a strike (pre), worked out from what the HLT heats to, for the
-   mash water in force (waterL, litres; else the recipe's) */
-function strikeIn(L, mn, waterL) {
+   strike (bs), the strike now (S), the HLT's fill the cut counts on (fill: its figure v and unit u, and the BrewStart it
+   is set under, by, or none for the HLT water typed on Brew Day), what the HLT heats to for a strike (hlt: the strike
+   less its cut, for that fill and the mash water in force), and the pre-heat for a strike (pre), worked out from what
+   the HLT heats to, for the mash water in force (waterL, litres; else the recipe's). day: on Brew Steps, the HLT water
+   typed on Brew Day for this brew, {value, unit} (CraftBeerPi's strike state's inputs.vol, its vol_from "brewday") */
+function strikeIn(L, mn, waterL, day = null) {
   const at = L.findIndex(s => norm((s.props || {}).Kettle) === D.CONFIG.MASH_TUN), mi = at >= 0 && L[at].type === "MashInStep" ? L[at] : null;
   const before = mi ? L.slice(0, at) : [], hlt = hltOf(L), m = mn || {};
   let si = before.find(s => s.type === "MashInStep" && norm(s.props.Kettle) === hlt) || null, prop = si ? "Temp" : null;
   if (!si) { const b = before.find(s => s.type === "BrewStart"); if (b && norm(b.props.Heat_Kettle) === hlt) { si = b; prop = "Ready_Temp"; } }
   const rest = mi ? num(mi.props.Temp) : null, lim = rest == null ? null : [rest, Math.min(rest + RISE, CEIL)];
-  // the HLT's fill is BrewStart's water; a MashIn on the HLT has none, so its strike isn't cut
-  const vol = si && si.type === "BrewStart" ? num(si.props.Volume) : null, vu = si && si.props.Volume_Unit === "L" ? "L" : si && si.props.Volume_Unit === "gal" ? "gal" : D.UNIT === "C" ? "L" : "gal";
-  const V = vol == null ? null : vu === "L" ? vol : vol * GAL_L, M = waterL != null ? waterL : num(m.infuse_l);
+  /* the HLT's fill, whichever step heats the strike water (BrewStart, or a MashIn on the HLT in an older recipe): the
+     water of the first BrewStart before MashIn, else of the first anywhere; with no BrewStart, the HLT water typed on
+     Brew Day. A BrewStart without water leaves none, as Brew Day's box writes the HLT water into the BrewStart */
+  const by = before.find(s => s.type === "BrewStart") || L.find(s => s.type === "BrewStart") || null;
+  const unitOf = b => b.props.Volume_Unit === "L" ? "L" : b.props.Volume_Unit === "gal" ? "gal" : D.UNIT === "C" ? "L" : "gal";
+  const fill = by ? (num(by.props.Volume) > 0 ? {v: num(by.props.Volume), u: unitOf(by), by} : null)
+    : day && num(day.value) > 0 ? {v: num(day.value), u: day.unit === "L" ? "L" : "gal", by: null} : null;
+  const V = fill ? (fill.u === "L" ? fill.v : fill.v * GAL_L) : null, M = waterL != null ? waterL : num(m.infuse_l);
   const hot = v => roundTo(v - strikeCut(v, rest, V, M), 1);
-  return {mi, si, prop, rest, lim, bs: beerSmithStrike(m), S: si ? num(si.props[prop]) : null, hlt: v => v != null ? hot(v) : null,
+  return {mi, si, prop, rest, lim, bs: beerSmithStrike(m), S: si ? num(si.props[prop]) : null, fill, hlt: v => v != null ? hot(v) : null,
     pre: v => mi && lim && v != null ? doughIn(hot(v), m, rest, waterL) : null};
 }
 /* the same for the recipe being changed: its mash water as typed, or a MashIn's own; else the recipe's own figure, unrounded,
-   as CraftBeerPi has it */
+   as CraftBeerPi has it. On Brew Steps, with the HLT water typed on Brew Day for this brew */
 const strikeOf = ed => {
   const F = figsOf(ed), w = F.water;
   const waterL = w.edit != null ? toSi("water", w.edit, F.vu) : w.from === "step" && w.now != null ? toSi("water", w.now, F.vu) : null;
-  return {...strikeIn(live(ed), F.numbers, waterL), F};
+  const day = st.page === "steps" && st.loaded ? st.loaded.dayVol || null : null;
+  return {...strikeIn(live(ed), F.numbers, waterL, day), F};
 };
 /* the dough-in MashIn's pre-heat where it is over the rest: {mi, t}, or null */
 function preheatIn(K) {
@@ -684,9 +695,10 @@ function readoutsHTML(id, rows, attrs = "") {
 const readoutsSaid = rows => rows.map(r => `${r.k} ${r.v}${r.n ? `, ${r.n}` : ""}.`).join(" ");
 /* what the strike does, under its box, as it's typed: what the HLT heats to and how far under, where that is under the
    strike; the dough-in MashIn's pre-heat, or that it heats to the rest; and with the HLT under the strike, the mash's
-   rest, which the HLT's leftover heat brings the mash up to. None while it is blank; no pre-heat where it can't be
-   worked out here: a strike other than the rest on a recipe without its file's mash figures, which Brew Day works out
-   from the Hardware page's mash tun */
+   rest, which the HLT's leftover heat brings the mash up to, and on a MashIn on the HLT, which has no HLT water of its
+   own, the water the cut counts on and where it is set. None while it is blank; no pre-heat where it can't be worked
+   out here: a strike other than the rest on a recipe without its file's mash figures, which Brew Day works out from the
+   Hardware page's mash tun */
 function strikeRows(ed, s, label) {
   const K = strikeOf(ed), v = num(s.props[label]);
   if (K.si !== s || !K.mi || v == null) return [];
@@ -695,6 +707,8 @@ function strikeRows(ed, s, label) {
   if (t != null && t > K.rest + 0.05) rows.push({k: nameIn(K.mi), v: deg(t.toFixed(1)), n: "before the malt"});
   else if (t != null || (K.rest != null && Math.abs(v - K.rest) < 0.05)) rows.push({k: nameIn(K.mi), v: deg(fmt(K.rest)), n: "the rest"});
   if (under) rows.push({k: "Mash rest", v: deg(fmt(K.rest)), n: "the HLT's leftover heat brings it up"});
+  if (under && s.type === "MashInStep") rows.push({k: "HLT water", v: `${fmt(K.fill.v)}${NB}${K.fill.u}`,
+    n: K.fill.by ? `set under ${nameIn(K.fill.by)}, step ${live(ed).indexOf(K.fill.by) + 1}` : "typed on Brew Day"});
   return rows;
 }
 function strikeLineHTML(ed, s, label) { return readoutsHTML(`sl-${s._k}`, strikeRows(ed, s, label)); }
@@ -2220,6 +2234,13 @@ const SCENES = {
     insertAt(ed, s, 0); s._where = "before everything else"; ed.cur = s._k;
     st.after = () => showPart(s._k, `r-${s._k}-Ready_Temp`);
   },
+  // an older recipe whose strike water step is a MashIn on the HLT, the night before on Brew Steps, with 17.7 gal of
+  // HLT water typed on Brew Day: its strike cut as Heat strike water's is, step 1 open at it
+  "strike-hlt": () => {
+    olderRecipe(); loadNew(OLDER); st.loaded.at = "20:31"; st.loaded.dayVol = {value: 17.7, unit: "gal"};
+    st.page = "steps"; st.view = "recipe"; at("20:40", [["20:31:12", `${book(OLDER).name} loaded`, "confirmed", "ok"]]);
+    ensureBs(); const s = st.bs.doc.steps[0]; st.after = () => showPart(s._k, `r-${s._k}-Temp`);
+  },
   // comparing: v4 open, COMPARE tapped; v4 beside v5; only the differences; v5 beside v6, imported this morning, the
   // book's v5 with the Heat strike water the book's one-time fix put first, as v6's import did
   "compare-pick": () => { loadFrom(V5); st.open = V4; st.cmp = {a: V4, b: null}; st.view = "list"; },
@@ -2270,6 +2291,16 @@ function strikeNight(t) {
   st.bs = null; ensureBs();
   const S = st.bs.doc.steps;
   return {bs: S[0], mi: S[1]};
+}
+/* an older recipe whose strike water step is a MashIn on the HLT, made up from Goldilocks Pale Ale's steps and figures:
+   with no BrewStart, LOAD adds no Heat strike water, and CraftBeerPi cuts its strike by the HLT water typed on Brew Day */
+const OLDER = "olderPaleAle0000000001";
+function olderRecipe() {
+  const g = book(GL), sp = g.steps.find(s => s.type === "SpargeStep").props;
+  st.book.push({file: OLDER, name: "Older Pale Ale", author: "John Doe", modified: g.modified - 30 * 86400, mash_numbers: clone(g.mash_numbers),
+    desc: "Made up for the mockup: Goldilocks Pale Ale's figures in an older recipe, its strike water heated by a MashIn on the HLT.",
+    steps: [{name: "Strike water", type: "MashInStep", props: {AutoMode: "Yes", Kettle: sp.Kettle, Sensor: sp.Sensor, Temp: "165", Timer: 0, Notification: "", Stop_Pump_At_Strike: "No"}},
+      ...clone(g.steps.slice(1))]});
 }
 /* a moment that opens at one part of a step's plate: the part at the top of what scrolls, clear of what is pinned */
 function showPart(k, rowId) {

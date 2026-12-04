@@ -23,7 +23,10 @@ window.CBPI_STEP_CATALOG = (() => {
 
             /* on the recipe's dough-in MashIn, the first step on the mash tun, Temp is the rest: the strike is the strike
                water step's (BrewStart's water temperature), and what MashIn heats to before the malt is said under it */
-            rest: {n: "Rest temperature", unit: "deg", h: "Where the mash rests once the malt is in."}},
+            rest: {n: "Rest temperature", unit: "deg", h: "Where the mash rests once the malt is in."},
+            /* on a MashIn on the HLT that heats the strike water, as an older recipe's does, where the HLT heats under
+               it: the same words as BrewStart's strike */
+            under: {h: "The HLT heats a little under it."}},
           AutoMode: AUTO,
           Notification: {n: "Message", h: "Shown until you answer."},
           Stop_Pump_At_Strike: {n: "Stop the pump for the malt", means: [["Yes", "off for the malt, on again at NEXT STEP"], ["No", "keeps running"]], opts: {Yes: "YES", No: "NO"}, blankAs: "Yes"},
