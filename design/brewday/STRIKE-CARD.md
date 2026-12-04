@@ -1,9 +1,19 @@
 # The strike water with the recipe's strike: no card (2 Dec 2026), ready to build
 
 The strike water card (built in UI post78, its grain line approved on 2 Dec) is taken out. What it showed is on the step
-rows, and its one action, ADJUST STRIKE TO, is a line under BrewStart's row that appears only when it has something to
+rows, and its one action, RAISE or LOWER STRIKE, is a line under BrewStart's row that appears only when it has something to
 say. In the mockup it is behind `?strike=bs`, and the `#card-…` moments show it without the flag. The brewer approved
 the simplified flow from a sketch: "strike changes look good", "Yes, draw and build it".
+
+**3 Dec, approved: the HLT heated a little under the strike (its cut), and no jug.** CraftBeerPi heats
+the strike water under the strike in use, so the mash lands a little low and the water the strike leaves in the HLT
+brings it up to the rest, not past it; in the simulator about 7 minutes slower, and every brew within 0.5 °F. The jug,
+which cooled the HLT after the strike, goes. The cut is CraftBeerPi's (`cbpi.strike.cut()`): six-tenths of the strike's
+lead over the rest, times the share of the HLT's water that stays behind, d = 0.6 (S − R)(V − M) / V, rounded up to
+0.1 °F. The strike stays the step's temperature, and the grain check and RAISE or LOWER STRIKE work on it; only the HLT's
+target and MashIn's pre-heat are cut. The figures below are Test Recipe v5's with the moments' 15 gal in the HLT
+(134.6 °F, heated to 132.2 °F); `?recipe=goldilocks` draws the brewer's Goldilocks Pale Ale (165.0 °F, heated to
+161.0 °F); `?cut=0` is Brew Day as it is today.
 
 ## Why
 
@@ -13,54 +23,82 @@ the simplified flow from a sketch: "strike changes look good", "Yes, draw and bu
 - On the recipe pages: "Should generalize to "recipe" instead of "beersmith"". BeerSmith is named only for the file
   that is imported.
 - The one thing a brew day can call for is the grain colder or warmer than the recipe assumed (decision 9 below).
+- The brewer's first priority: "the most important thing is to not have the mash temperature overshoot target
+  sacchrification/rest steps". The cut is how CraftBeerPi now keeps the HLT's leftover heat from doing it.
 
 ## What he sees
 
 **No card.** The step list starts under START, STOP and NEXT STEP, as it does without the strike water.
 
-**BrewStart's row** (named Heat strike water, as CraftBeerPi adds it), unchanged but for its water, all the HLT's (3 Dec):
-"134.6 °F · ready by 7:00 AM Sat · HLT 15 gal". After ADJUST STRIKE TO: "137.4 °F adjusted · ready by 7:00 AM Sat ·
-HLT 15 gal".
+**BrewStart's row** (named Heat strike water, as CraftBeerPi adds it): what the HLT heats to, the strike less its cut,
+always to 0.1 °F as a strike is given, and nothing more on the row: "132.2 °F · ready by 7:00 AM Sat · HLT 15 gal"
+(Goldilocks: "161.0 °F · ready by 7:00 AM Sat · HLT 17.7 gal"). Its screen-reader words add "2.4 °F under the recipe's
+134.6 °F strike". After RAISE STRIKE: "134.3 °F adjusted · ready by 7:00 AM Sat · HLT 15 gal".
 
-**Under BrewStart's row, the grain line**, before the water moves and only when there is something to say. While the
-mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works its check out, nothing shows.
-- In Note Amber: "GRAIN 40 °F, colder than the recipe's 65 °F." (or "warmer than"), with ADJUST STRIKE TO 137.4 °F
-  across the column under it. Where the strike isn't the recipe's (adjusted, the rest, or another figure from Brew
-  Steps), "… than the strike allows for." Grain temperatures are said to the whole degree.
+**Under BrewStart's row, the grain line**, before the water moves and only when there is something to say, worked out on
+the uncut strike as before: its landing is where the mash ends up once the HLT's leftover heat has brought it up. While
+the mash would land within 0.5 °F over the rest or 2 °F under it, and while CraftBeerPi works its check out, nothing
+shows.
+- Labelled figures, the box's grid (`bsFigs`): GRAIN 40 °F "recipe 65 °F"; MASH LANDS 123.6 °F "under the 126 °F
+  rest", that row in Note Amber ("over" when warm). Where the strike isn't the recipe's (adjusted, the rest, or another
+  figure from Brew Steps), GRAIN has no note. Grain temperatures are said to the whole degree.
+- Under them, across the column, the button says which way and from what to what: RAISE STRIKE 134.6 → 137.4 °F (LOWER
+  when warm), and under its words, where a cut makes them differ, the HLT's figure from the row to its new one: "HLT
+  132.2 → 134.3 °F". RAISING… or LOWERING… while it is sent.
+- Goldilocks: RAISE STRIKE 165.0 → 167.8 °F, HLT 161.0 → 162.9 °F, for a 35 °F garage (the mash would land 149.6 °F);
+  LOWER STRIKE 165.0 → 163.9 °F, HLT 161.0 → 160.2 °F, for a 70 °F one (152.9 °F): its brew sheet's strikes, cut.
 - Quiet (Soft Steel), why there is no check: "No reading from the boil kettle's probe, so no grain check.", "The boil
   kettle's probe reads 150.0 °F, not a garage's temperature, so no grain check.", "No grain check for these figures:
   LOG says why."
 - A missing figure, the first one only, quiet: "Needs the strike: set it on Brew Steps.", "Needs the HLT water: …",
   "Needs more HLT water: …", "Needs the mash water: …", "Needs the grain weight: …", "Needs MashIn's temperature: …",
   "Needs the mash tun's control interval at 2 or 5 s: set it on the Hardware page."
-- Holding water hotter than the figure ADJUST would set, the button is greyed and says why: "The water is already at
-  134.6 °F, and the HLT can't cool it."
+- Holding water hotter than the HLT would heat to after LOWER, the button is greyed and says why: "The water is already
+  at 132.1 °F, and the HLT can't cool it."
 
-**MashIn's row**, a plain row: "133.0 °F, then malt · 8.26 gal" (no "mash water", no ratio, no "change"), the
-pre-heat as the core works it out (3 Dec; `dough_in_temperature`). It follows ADJUST: "135.8 °F, then malt". While the malt is asked for with the pump stopped, its note says "The Mash Tun's 136 °F is
-coil water, not the mash." beside the title bar's question.
+**MashIn's row**, a plain row: "130.6 °F, then malt · 8.26 gal" (no "mash water", no ratio, no "change"), the
+pre-heat as the core works it out (`dough_in_temperature`) from what the HLT heats to (Goldilocks: "158.6 °F, then malt
+· 8.64 gal"). It follows RAISE STRIKE: "132.7 °F, then malt". While the malt is asked for, two lines beside the title bar's
+question, one line led by a small label: "AFTER MALT ≈123 °F · up to 126 °F once the pump runs" (only with a cut): where
+the mash lands once the malt is in, the heat balance's figure for the HLT's water and the grain (3 to 7 °F under the rest
+in CraftBeerPi's model), so the low reading after NEXT isn't taken for a fault (Goldilocks: "≈149 °F · up to 152 °F").
 
-**The jug** (2 Dec), only when CraftBeerPi gives one: BrewStart's Campden reminder ends "Then draw 1.1 gal into a jug and
-leave it by the HLT: it cools the HLT after the strike."; and while MashIn asks for the malt its row says "Add the malt,
-then pour the jug into the HLT." before the coil water line. The jug is the HLT's own treated water, so no chlorine comes
-back with it.
+**On the Mash Tun's window, with the pump stopped for the dough-in**: the control probe at the HERMS outlet reads the
+water standing in the HLT's coil, which sits in the HLT, not the mash. In place of how far it is from target ("3.4 °F
+above target"), the line under its number says so, in Prompt Amber: "Pump off: tun temp unknown". It was a line on
+MashIn's row ("The Mash Tun's 134 °F is coil water, not the mash."), far from the number it is about. Not with the
+control probe at the tun's outlet.
 
 **Under MashIn's row, a pre-heat stuck short** (CraftBeerPi's `preheat_stall`), in Note Amber: "Stuck 0.4 °F short of
-133.0 °F for 10 min." with ADD THE MALT NOW (at 132.6 °F) under it. It ends the pre-heat where the water is; the water
+130.6 °F for 10 min." with ADD THE MALT NOW (at 130.2 °F) under it. It ends the pre-heat where the water is; the water
 is over the rest, so MashIn stops the pump and asks for the malt at once, as it would have at its figure.
 
-**BrewStart's box**: no grain question. Its water line: "The HLT's 6500 W element heats 15 gal to 134.6 °F, the
-recipe's strike." (after ADJUST: "… to 137.4 °F, adjusted for 40 °F grain."). With no water figure: "How much water
-isn't known yet: give it with ALL SETTINGS before you START." Its ALL SETTINGS goes to Brew Steps, where the HLT water
-is set and where the liquid level warnings are said.
+**BrewStart's box**: no grain question. With a cut, in place of a water sentence, four rows to read at a glance, each a
+label, a figure and a few words (`bsFigs`, a `dl`), no sentences:
+
+| Label | Figure | Note |
+|---|---|---|
+| STRIKE | 134.6 °F | from the recipe |
+| HLT HEATS TO | 132.2 °F | 2.4 °F under |
+| MASH REST | 126 °F | the HLT's leftover heat brings it up |
+| HLT WATER | 15 gal | fill exactly this |
+
+This is the one place the screen says why the HLT's figure is under the recipe's, and that the HLT's water must be what
+it says (a fill lower than the real one under-cuts and could carry the mash past the rest). Before the step is added
+(+ Heat strike water): HLT HEATS TO 131.1 °F, 3.5 °F under; HLT WATER 25.4 gal. After RAISE STRIKE: STRIKE 137.4 °F "adjusted
+for 40 °F grain", HLT HEATS TO 134.3 °F, 3.1 °F under. A figure set on Brew Steps is cut too: STRIKE 140.0 °F "set on
+Brew Steps". Without a cut, the water sentence as today ("The HLT's 6500 W element heats 15 gal to 134.6 °F, the
+recipe's strike."). With no water figure there is no cut: "How much water isn't known yet: give it with ALL SETTINGS
+before you START." Its ALL SETTINGS goes to Brew Steps,
+where the HLT water is set and where the liquid level warnings are said.
 
 ## Decisions
 
 1. **The recipe sets the figures; Brew Steps changes them.** Nothing about the strike water is typed on Brew Day.
-2. **One action, ADJUST STRIKE TO**, only where the grain at the boil kettle's probe would put the mash more than
+2. **One action, RAISE or LOWER STRIKE**, only where the grain at the boil kettle's probe would put the mash more than
    0.5 °F over the rest or more than 2 °F under it, and only before the water moves. Over is held tighter: "the most
-   important thing is to not have the mash temperature overshoot target sacchrification/rest steps". Its figure is the recipe's own strike sum with the probe's grain in
-   place of the recipe's.
+   important thing is to not have the mash temperature overshoot target sacchrification/rest steps". Its figure is the
+   recipe's own strike sum with the probe's grain in place of the recipe's, and the HLT heats to it less its cut.
 3. **Nothing when all is well.** No line within those limits; no tags, no back-to buttons, no warnings, no sparge figure.
 4. **Level warnings where the water is set**: Brew Steps, while CraftBeerPi's WATER_LEVEL_WARNINGS is Yes. MIN stays in
    the drawing.
@@ -70,29 +108,48 @@ is set and where the liquid level warnings are said.
 7. **After the water moves there is nothing to adjust.** The grain line goes once MashIn starts.
 8. **The coil water note stays**, on MashIn's row: it explains a misleading reading during the dough-in.
 9. **The grain is the boil kettle's probe** (1 Dec): "let's just assume the grain is around garage probe temp".
+10. **The rows show what the HLT and MashIn will do** (3 Dec): the strike less its cut, and the pre-heat from it. The
+    strike itself is what the recipe, RAISE or LOWER STRIKE and LOG talk about, and the step keeps it.
+11. **Why it is under the strike is said once, quietly**: in Heat strike water's box, as figures with their labels, not
+    sentences, so they read at a glance against the recipe's sheet; and in the row's screen-reader words. Nothing is added to the row, which
+    shows it on every brew: a note there would be read once and then be clutter. RAISE or LOWER STRIKE carries the HLT's
+    figure under its own, as that is the one moment the two figures meet.
+12. **The low reading after the malt is said before it happens**, with the figure, on MashIn's row while it asks for the malt, where the
+    jug's line was, so it isn't taken for a fault.
+13. **The HLT's water must be real**: the box's HLT WATER row says "fill exactly this", as a fill typed lower than the
+    real one under-cuts and could carry the mash past the rest.
+14. **Short phrases, not sentences**, in the box, on MashIn's row and in the Campden reminder: the brewer reads them
+    in a glance, mid-task.
 
 ## The words
 
-- **BrewStart's row:** "134.6 °F · ready by 7:00 AM Sat · HLT 15 gal", "137.4 °F adjusted · …".
-- **Grain line:** as above. ADJUST STRIKE TO 137.4 °F, ADJUSTING….
-- **MashIn's row:** "133.0 °F, then malt · 8.26 gal", "The Mash Tun's 136 °F is coil water, not the mash.", "Stuck 0.4 °F
-  short of 133.0 °F for 10 min.", ADD THE MALT NOW, "at 132.6 °F".
-- **The jug:** "Then draw 1.1 gal into a jug and leave it by the HLT: it cools the HLT after the strike.", "Add the
-  malt, then pour the jug into the HLT."
-- **LOG:** "Strike adjusted to 137.4 °F for 40 °F grain, was 134.6 °F", "MashIn: pre-heat ended at 132.6 °F, 0.4 °F
-  short".
+- **BrewStart's row:** "132.2 °F · ready by 7:00 AM Sat · HLT 15 gal", "134.3 °F adjusted · …".
+- **BrewStart's box:** STRIKE 134.6 °F from the recipe · HLT HEATS TO 132.2 °F 2.4 °F under · MASH REST 126 °F the
+  HLT's leftover heat brings it up · HLT WATER 15 gal fill exactly this. "Leftover heat" is the recipe pages' word too.
+- **Grain line:** GRAIN 40 °F recipe 65 °F · MASH LANDS 123.6 °F under the 126 °F rest; RAISE STRIKE 134.6 → 137.4 °F,
+  "HLT 132.2 → 134.3 °F" under it, RAISING….
+- **MashIn's row:** "130.6 °F, then malt · 8.26 gal", "AFTER MALT ≈123 °F · up to 126 °F once the pump runs", "Stuck
+  0.4 °F short of
+  130.6 °F for 10 min.", ADD THE MALT NOW, "at 130.2 °F".
+- **The title bar while BrewStart holds the water:** "Hot at 132.2 °F. Move it to the Mash Tun, connect the hoses, then
+  NEXT."
+- **LOG:** "Heat strike water: heating, HLT target 132.2 °F", "Strike 134.6 → 137.4 °F for 40 °F grain · HLT
+  134.3 °F", "MashIn: pre-heat ended at 130.2 °F, 0.4 °F short".
 
 ## Moments
 
-`#card-plan` (nothing to say), `#card-campden` (BrewStart's Campden reminder with the jug, LOG open), `#card-cold`, `#card-used`, `#card-warm`, `#card-noprobe`, `#card-nostrike`,
-`#card-novol`, `#card-nobs`, `#card-noweight`, `#card-working` (nothing to say), `#card-bs`, `#card-heat`,
-`#card-move`, `#card-moved`, `#card-stall`, `#card-asked`. The card's editor moments (`#card-low`, `#card-water`,
-`#card-yours`, `#card-yours-edit`, `#card-strike`, `#card-mine`, `#card-mine-edit`, `#card-hlt`) are gone. Their
-figures are Test Recipe v5's: the recipe's strike 134.6 °F for 8.26 gal and 20 lb, the 126 °F rest, MashIn's pre-heat
-133.0 °F. `#card-cold` is a cold garage (the boil kettle's probe 41.0 °F, 40 °F grain: 2.4 °F under); `#card-warm` a
-warm one (73.0 °F, 72 °F grain: 0.67 °F over, ADJUST STRIKE TO 133.8 °F). In the mockup's heat balance 70 °F grain lands
-0.48 °F over, so 71 °F is the first that shows.
+`#card-plan` (nothing to say), `#card-campden` (BrewStart's Campden reminder, LOG open: "Heat strike water: Campden:
+¾ tablet for 15 gal", the reminder alone, as BrewStart is to word it), `#card-cold`, `#card-used`,
+`#card-warm`, `#card-noprobe`, `#card-nostrike`, `#card-novol`, `#card-nobs`, `#card-noweight`, `#card-working`
+(nothing to say), `#card-bs`, `#card-heat`, `#card-move`, `#card-moved`, `#card-stall`, `#card-asked`. Their figures are
+Test Recipe v5's: the recipe's strike 134.6 °F for 8.26 gal and 20 lb, 15 gal in the HLT, the 126 °F rest, the HLT
+heating to 132.2 °F and MashIn's pre-heat 130.6 °F. `#card-cold` is a cold garage (the boil kettle's probe 41.0 °F,
+40 °F grain: 2.4 °F under); `#card-warm` a warm one (73.0 °F, 72 °F grain: 0.67 °F over, LOWER STRIKE 134.6 → 133.8 °F, HLT
+132.2 → 131.6 °F). In the mockup's heat balance 70 °F grain lands 0.48 °F over, so 71 °F is the first that shows. With
+`?recipe=goldilocks`: Goldilocks's strike 165.0 °F for 8.64 gal and 21 lb at 60 °F, 17.7 gal in the HLT, the 152 °F rest,
+the HLT heating to 161.0 °F and MashIn's pre-heat 158.6 °F; `#card-cold` a 35 °F garage and `#card-warm` a 70 °F one, as
+its brew sheet gives them. `?cut=` sets the cut's factor (0.6), `?cut=0` none.
 
 ## What each part needs
 
-BUILD-NOTES, "The strike water with the recipe's strike, no card".
+BUILD-NOTES, "The strike water with the recipe's strike, no card", and "The HLT heated under the strike, and no jug".

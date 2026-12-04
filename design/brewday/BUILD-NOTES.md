@@ -8048,32 +8048,12 @@ line, after the move, the stall and ADD THE MALT NOW, the coil note beside the q
 "BeerSmith" anywhere he reads, the old box unchanged, and at eight sizes from 1920 × 1080 to 360 × 740 every line whole
 in the column with its button 48 px), and every other suite.
 
-## The jug: cooling the HLT after the strike with its own treated water, ready to build (2 Dec)
+## The jug (2 Dec): withdrawn 3 Dec, to be taken out
 
-The brewer, asked whether the HLT's water left after the strike could be cooled with a jug of the same treated water
-(tap water would bring the chlorine back): "I could totally do that. It needs to be simple though." Two lines, only
-when CraftBeerPi gives a jug (the strike state's `jug`, gal, from `GET /step2/strike`: the strike-small work adds it;
-none, or 0, and nothing is said about a jug). In the mockup it is `sw.jug`, 1.1 gal for Test Recipe v5 (`SW_JUG`,
-`jugGal`).
-
-1. **The night before, in BrewStart's Campden reminder** (its `notify_campden`, sent as the step's water is saved),
-   after its own words: "Then draw 1.1 gal into a jug and leave it by the HLT: it cools the HLT after the strike."
-   That is BrewStart's message, so the sentence is added where BrewStart words it, with the figure from CraftBeerPi;
-   Brew Day shows it as it shows every CraftBeerPi notice, a LOG line "from CraftBeerPi" (`campdenWords`, moment
-   `#card-campden`, LOG open). BrewStart's box shows no Campden dose, so nothing is added there. On a narrow screen
-   the event line cuts this long message before the jug's sentence; LOG has it whole, as the recipe pages' notice
-   does.
-2. **When MashIn asks for the malt**, on MashIn's row: "Add the malt, then pour the jug into the HLT." (`jugNote`),
-   before the coil water line when there is one, in the row's note look. Like the coil water line, it stays beside
-   the title bar's question on one screen (not `.pn.asked`): it says what the question doesn't. It comes however the
-   malt is asked for, ADD THE MALT NOW included, and goes as MashIn ends. Nothing is added to CraftBeerPi's question.
-
-With the other lines: ADD THE MALT NOW ends a stuck pre-heat into the same malt question, so the jug line follows it.
-The coil water line stays true as the jug cools the HLT; it goes by itself once the Mash Tun's reading at the coil's
-outlet falls within 3 °F of where the mash lands.
-
-Checked: `strike_presses` 99 (the reminder's words with and without a jug, the row's two lines and both visible beside
-the question, none before the malt is asked for, after ADD THE MALT NOW), and every other suite.
+Heating the HLT a little under the recipe's strike does what it did (the section "The HLT heated under the strike, and
+no jug", below). Take out what was built for it: the jug in `strike-demo.js` (its 1.1 gal), the sentence after
+BrewStart's Campden reminder, and MashIn's line while it asks for the malt, wherever `screen.js` and `demo.js` show them.
+CraftBeerPi's strike state's `jug` goes unread; removing it is the core's.
 
 ## The mockup's wort pump asked for, as built (web UI post84, 2 Dec)
 
@@ -8349,6 +8329,73 @@ them again too, and typing over part of it is left to the browser (`sgType`, by 
 Checked: `hsw_presses`, its SG part 28 checks (7 new: back into 1.040 and deleted back to "1.0", then "52", then left
 with "1.0"; "1.000" typed in full; "1.0" a reading in °Bx; the whole figure typed over twice; part of it typed over), and
 `ph_presses` 128 and `ph_measure` 134, on this commit's `brew-day.js`.
+
+## The HLT heated under the strike, and no jug (3 Dec): approved, ready to build
+
+CraftBeerPi heats the strike water a little under the strike in use (`cbpi.strike.cut()`, the strike state's `cut` in
+place of `jug`): d = 0.6 (S − R)(V − M) / V, rounded up to 0.1 °F, with S the strike, R MashIn's rest, V the HLT fill
+(BrewStart's water) and M the mash water. The mash lands a little low, and the water the strike leaves in the HLT brings
+it up to the rest through the HERMS rather than past it: in CraftBeerPi's model about 7 minutes slower to mash out, and
+every brew within 0.5 °F. The strike stays BrewStart's temperature (Ready_Temp); only the HLT's target and MashIn's
+pre-heat are cut. The mockup works the cut out as the core does (`CUT_K`, `swCut`, `swHeatOf`, `bsTo` in `brew-day.js`).
+`?recipe=goldilocks` draws the brewer's Goldilocks Pale Ale with the `#card-…` moments (`GOLD`: its steps, its export's
+strike figures, its 17.7 gal); `?cut=0` is Brew Day as it is today. STRIKE-CARD.md has every word.
+
+**What Brew Day shows**
+- **Heat strike water's row:** what the HLT heats to, and nothing more: "132.2 °F · ready by 7:00 AM Sat · HLT 15 gal"
+  (Goldilocks "161.0 °F · … · HLT 17.7 gal"), always to 0.1 °F (`stepTemp`). Its screen-reader words add "2.4 °F under
+  the recipe's 134.6 °F strike".
+- **MashIn's row:** the pre-heat from that figure, `dough_in_temperature(S − d)`: "130.6 °F, then malt" (Goldilocks
+  158.6 °F). While it asks for the malt, where the jug's line was, one line led by a small label (`.pk`, the condensed
+  capitals in Dim Steel): "AFTER MALT ≈123 °F · up to 126 °F once the pump runs" (`doughNote`, only with a cut), the
+  figure the heat balance's landing for the cut strike and the grain, rounded (Goldilocks ≈149 °F).
+- **The coil water line moves to the Mash Tun's window.** With the control probe at the HERMS outlet and the pump
+  stopped for the dough-in (`coilStill`, the old `coilNote`'s test), the line under the Mash Tun's number reads "Pump off: tun temp
+  unknown" in Prompt Amber (`devHTML`), in place of "3.4 °F above target". MashIn's row no longer has a coil line.
+  In the mockup's `#card-asked` the HLT now reads what the coil's still water does (the HERMS ran it over the tun's
+  target), so the two figures agree.
+- **Why, once:** Heat strike water's box, as four rows of label, figure and note, no sentences (`bsFigs`, a `dl` with
+  class `bswat bsfig`: a three-column grid, labels in the condensed face's capitals in Dim Steel, figures at 18 px in the
+  text colour, notes at 14 px in Dim Steel): STRIKE 134.6 °F "from the recipe"; HLT HEATS TO 132.2 °F "2.4 °F under"; MASH
+  REST 126 °F "the HLT's leftover heat brings it up"; HLT WATER 15 gal "fill exactly this" (a fill lower than the real
+  one under-cuts). Before the step is added (+ Heat strike water, the recipe's 25.4 gal): HLT HEATS TO 131.1 °F, 3.5 °F
+  under; HLT WATER 25.4 gal. After RAISE STRIKE: STRIKE 137.4 °F "adjusted for 40 °F grain", HLT HEATS TO 134.3 °F. A figure
+  set on Brew Steps is cut too: STRIKE 140.0 °F "set on Brew Steps". Without a cut the water sentence is as today.
+- **BrewStart's Campden reminder, the reminder alone:** "Campden: ¾ tablet for 15 gal" (`campdenWords`). This is
+  BrewStart's own string (`strings.py`, `notify_campden`), so the plugin's words change with it.
+- **The grain check** stays on the uncut strike, with the same 0.5 °F over and 2 °F under: its landing is where the
+  mash ends up once the leftover heat has brought it up. In place of its sentence ("GRAIN 40 °F, colder than the
+  recipe's 65 °F."), labelled figures in the box's grid (`.bsfig.gfig`): GRAIN 40 °F "recipe 65 °F" (no note where the
+  strike isn't the recipe's) and MASH LANDS 123.6 °F "under the 126 °F rest" ("over" when warm), that row in Note Amber.
+- **ADJUST STRIKE TO becomes RAISE or LOWER STRIKE**, which way and from what to what: "RAISE STRIKE 134.6 → 137.4 °F",
+  and under its words, where a cut makes them differ, the HLT's figure from the row to its new one: "HLT 132.2 → 134.3 °F"
+  (Goldilocks: RAISE 165.0 → 167.8 °F, HLT 161.0 → 162.9 °F, for a 35 °F garage; LOWER 165.0 → 163.9 °F, HLT 161.0 →
+  160.2 °F, for 70 °F). RAISING… or LOWERING… while it is sent. Screen readers: "Raise the strike from 134.6 to 137.4 °F
+  for 40 °F grain: the HLT heats to 134.3 °F". LOG: "Strike 134.6 → 137.4 °F for 40 °F grain · HLT 134.3 °F". It is
+  greyed when the HLT already holds water hotter than that. The command (`strk:adjust`) is unchanged.
+- **The HLT's target follows the cut** wherever BrewStart sets it: as it starts heating ("Heat strike water: heating,
+  HLT target 132.2 °F"), its question ("Hot at 132.2 °F. …"), its heating time, and RAISE or LOWER STRIKE while it heats.
+- **No jug** anywhere.
+- **Goal lines on the HLT and Mash Tun graphs** (asked for while reviewing): where each vessel should settle through
+  the strike and the mash-in, a dashed Goal Blue line (`.g-goal`, #8ec5ff, 1.8px, 8 5) with its words on it (`.g-gt`):
+  the HLT "HEAT TO 161.0" while BrewStart heats or holds (the strike state's `cut.heat_to`, else the strike), the Mash
+  Tun "REST 152" while MashIn runs after the move (MashIn's temperature). `gGoalNow(v)` in `brew-day.js` gives
+  `[°F, words]` or null; graphs.js keeps it as the history row's 6th and 7th fields and draws it, its words just after
+  where the line comes into view on the side away from the PV line, a scale figure that would sit on it left out, and
+  the scale taking it in. The graph's screen-reader sentence adds "; to settle at 152.0 °F (rest)". The mockup's
+  strike moments also draw the Mash Tun's green SV at MashIn's pre-heat (158.6 °F for Goldilocks), not a fixed 126 °F.
+
+**For the builder:** in `screen.js`, Heat strike water's row figure and label, the box's
+rows, the grain line's figures, RAISE or LOWER STRIKE with its second line and LOG line, and MashIn's lines at the malt, all from the strike state's `cut`
+(`heat_to`, `value`, `hlt`); the pre-heat and the HLT's target come from CraftBeerPi. In `strike-demo.js`, the demo's
+`cut` in place of its `jug`, with its HLT target and pre-heat from it, as `swCut`, `bssPreheat` and `card-moved` work
+them out.
+
+Checked: `strike_presses` 108 (the rows, the label, the box's figures, the grain line's figures and RAISE or LOWER STRIKE with the HLT's figures
+at the same grain temperatures as before, LOG, the stall line, the line at the malt and the coil note, a figure from
+Brew Steps, `?cut=0` as today, no jug and no "BeerSmith" in any text, label, reason or LOG line in any moment, Goldilocks
+against its brew sheet, and the lines whole at eight sizes), `hsw_presses` 75, `probes_presses` 191, and every other
+suite.
 
 ## The SG's "1.0" with part of it selected (3 Dec): ready to build
 
