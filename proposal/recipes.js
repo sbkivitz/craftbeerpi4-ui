@@ -13,6 +13,9 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
 const QS = new URLSearchParams(location.search);
+/* whether CraftBeerPi has BrewScribe (its brewscribe, read as the screen connects): the pages name it, and show its tab,
+   only where it has; ?brewscribe=none shows them without it */
+const BREWSCRIBE = QS.get("brewscribe") !== "none";
 const U = "°" + D.UNIT;
 const narrow = () => matchMedia("(max-width:899px)").matches;
 const wide = () => matchMedia("(min-width:1180px)").matches;
@@ -1377,7 +1380,7 @@ function recipePlateHTML() {
       <div class="ct"><textarea class="fld" id="i-r-${k}" rows="1" data-s="r" data-p="${k}"${multi ? "" : ""}>${esc(d[k])}</textarea>${stHTML(ch, ed.orig[k], "r", k)}</div></div>`;
   };
   return `<section class="plate${pickCls("r")}" id="p-r" data-k="r" aria-labelledby="h-r"><div class="phd"><h2 id="h-r">Name and notes</h2><p class="sum">${d.steps.length} ${d.steps.length === 1 ? "step" : "steps"} · ${esc(bookLine(d.steps.filter(s => !s._removed)).split(" · ").slice(1).join(" · ") || "no mash or boil yet")}</p></div>
-    <div class="part">${row("name", "Name", "As the Recipe Book, Brew Day and BrewScribe show it.")}${row("author", "Author", "Put on recipes you write or import: Settings, Recipe author.")}${row("desc", "Description", "A line or two of your own. Shown under the name in the book.", true)}</div></section>`;
+    <div class="part">${row("name", "Name", BREWSCRIBE ? "As the Recipe Book, Brew Day and BrewScribe show it." : "As the Recipe Book and Brew Day show it.")}${row("author", "Author", "Put on recipes you write or import: Settings, Recipe author.")}${row("desc", "Description", "A line or two of your own. Shown under the name in the book.", true)}</div></section>`;
 }
 // a changed row's status line: what it was, and UNDO
 function stHTML(changed, was, k, label, wasShown) {
@@ -1429,7 +1432,7 @@ function rowHTML(ed, s, label, locked) {
   const K = s.type === "BrewStart" || s.type === "MashInStep" ? strikeOf(ed) : null;
   const rest = !!K && s.type === "MashInStep" && label === "Temp" && !!meta(s.type, label).rest && K.mi === s;
   const strike = !!K && K.si === s && K.prop === label, split = s.type === "BrewStart" && label === "Volume";
-  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
+  const m = isName ? {n: "Name", h: BREWSCRIBE ? "As Brew Day, the event line and BrewScribe show it." : "As Brew Day and the event line show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
   const v = isName ? s.name : isType ? s.type : (s.props || {})[label];
   const ov = !o ? undefined : isName ? o.name : isType ? o.type : (o.props || {})[label];
   const changed = !!o && !same(v, ov);
@@ -2308,7 +2311,7 @@ const fitMock = () => { const mk = $("#mock"); if (mk && !QS.has("bare")) docume
 addEventListener("resize", fitMock);
 fitMock();
 if (document.fonts) document.fonts.ready.then(() => { fitMock(); grow(); });
-if (QS.get("brewscribe") === "none") $('.tabs a[data-tab="BrewScribe"]').remove();
+if (!BREWSCRIBE) $('.tabs a[data-tab="BrewScribe"]').remove();
 addEventListener("hashchange", scene);
 scene();
 })();
