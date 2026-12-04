@@ -7934,6 +7934,11 @@ export function createBrewDay(el, o = {}) {
       if (gen !== myGen || DEMO_MODE || !snap) return;
       const prev = last;
       last = snap;
+      /* a timers command's answer stands until the websocket's word catches up with it on CraftBeerPi's clock
+         (timersMsg). Connected again, CraftBeerPi may have restarted with its clock behind where it was (a simulator's
+         speed, a Raspberry Pi's clock after a power cut): the timers it sends from then on are newer than the answer,
+         whatever their clock says */
+      if (prev && !prev.connected && snap.connected) tAns = null;
       applyLive(snap);
       // the graphs' step marks: when each step started, as CraftBeerPi keeps it
       if (H) H.steps(snap.steps);
