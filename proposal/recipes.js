@@ -1034,7 +1034,7 @@ function unloadAskHTML() {
 /* a brew step as CraftBeerPi's book_data() keeps it (server change 8): the recipe, not this brew. A BrewStart's day,
    which Brew Day sets as a date so that a START after midnight still means the same morning, goes in as Tomorrow with
    its time; its grain temperature goes in blank, as tonight's grain belongs to the brew. CraftBeerPi also puts back a
-   strike Brew Day's ADJUST STRIKE TO adjusted for tonight's grain, as it was before (StrikeController.recipe_temps) */
+   strike Brew Day's RAISE or LOWER STRIKE set for tonight's grain, as it was before (StrikeController.recipe_temps) */
 function bookStep(s) {
   delete s.status;
   if (s.type === "BrewStart" && s.props) {
