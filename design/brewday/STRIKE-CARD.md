@@ -133,13 +133,12 @@ no box for that step).
 
 **No element power** (BrewStart's Element power blank, on a brewery with no figure for the HLT's element): Ready by
 can't plan when to start heating without it. In the box, after the rows, ELEMENT "– –" with "not set" in Note Amber, and
-under the rows, in Note Amber: "Ready by needs the HLT's element power. Give it on the Hardware page, or with ALL
-SETTINGS for this step." With Start at, which doesn't need it, just "not set". Without a cut, under the sentence: "Ready
-by needs the HLT's element power. Give it on the Hardware page, or with ALL SETTINGS for this step." After SET, the
+under the rows, in Note Amber: "Ready by needs the HLT's element power. Give it with ALL SETTINGS for this step." With Start at, which doesn't need it, just "not set". Without a cut, under the sentence: "Ready
+by needs the HLT's element power. Give it with ALL SETTINGS for this step." After SET, the
 title bar's warning, with OK, in Brew Day's words in place of BrewStart's:
-"Saved. Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS."
+"Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS."
 After START, BrewStart waits (WAITING FOR YOU) and its question reads "Ready by needs the element's power to plan the
-heating. Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once it's saved.", its button ALL
+heating. Give it with ALL SETTINGS. BrewStart plans again once it's saved.", its button ALL
 SETTINGS,
 which opens Brew Steps at this step, in place of NEXT STEP, which would move on to the mash tun with the water cold. The
 recipe column's NEXT STEP is as it was. Once the power is saved the question goes and the step plans: STARTS 6:17 AM, and
@@ -197,10 +196,8 @@ BrewStart's plan in LOG.
 - **The strike water step on the HLT:** "132.2 °F", "Heats the water to 132.2 °F" (no question of its own).
 - **A new one's water from a past brew:** WATER FROM "Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it.
   This recipe's mash figures lack the volume before the boil or the grain's weight."
-- **No element power:** ELEMENT "– –" "not set"; "Ready by needs the HLT's element power. Give it on the Hardware page,
-  or with ALL SETTINGS for this step."; after SET "Saved. Ready by needs the element's power to plan the heating. Give
-  it on the Hardware page, or with ALL SETTINGS."; after START "Ready by needs the element's power to plan the heating.
-  Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once it's saved.", ALL SETTINGS.
+- **No element power:** ELEMENT "– –" "not set"; "Ready by needs the HLT's element power. Give it with ALL SETTINGS for this step."; after SET "Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS."; after START "Ready by needs the element's power to plan the heating.
+  Give it with ALL SETTINGS. BrewStart plans again once it's saved.", ALL SETTINGS.
 - **LOG:** "Heat strike water: heating, HLT target 132.2 °F", "Strike 134.6 → 137.4 °F for 40 °F grain · HLT
   134.3 °F", "MashIn: pre-heat ended at 130.2 °F, 0.4 °F short".
 

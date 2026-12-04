@@ -8494,20 +8494,17 @@ which moves on to the mash tun with the water cold. The design, under "never sac
 necessary information":
 
 - **The box**, when the power isn't known: one more row, ELEMENT "– –" with, in Note Amber, "not set"
-  (`dd.nt.amb`), and under the rows in Note Amber (`.vover`): "Ready by needs the HLT's element power. Give it on the
-  Hardware page, or with ALL SETTINGS for this step." With Start at, which doesn't need it, the note is "not set",
+  (`dd.nt.amb`), and under the rows in Note Amber (`.vover`): "Ready by needs the HLT's element power. Give it with ALL SETTINGS for this step." With Start at, which doesn't need it, the note is "not set",
   plain, and there is no line.
-  Without a cut (the sentence form), under the sentence: "Ready by needs the HLT's element power. Give it on the
-  Hardware page, or with ALL SETTINGS for this step."
+  Without a cut (the sentence form), under the sentence: "Ready by needs the HLT's element power. Give it with ALL SETTINGS for this step."
 - **After SET**: the title bar's warning (Prompt Amber, OK), titled Heat strike water, in Brew Day's own words in place of
-  BrewStart's: "Saved. Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL
-  SETTINGS." LOG the same, amber while it waits for OK.
+  BrewStart's: "Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS." LOG the same, amber while it waits for OK.
 - **After START**: BrewStart waits, WAITING FOR YOU, and its question in the title bar reads "Ready by needs the
-  element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once
+  element's power to plan the heating. Give it with ALL SETTINGS. BrewStart plans again once
   it's saved." Its button is
   ALL SETTINGS, which opens Brew Steps at this step (the box's ALL SETTINGS route), in place of NEXT STEP. The recipe
   column's NEXT STEP stays as it is.
-- **Once the power is saved**, on Brew Steps or as the HLT's on the Hardware page, the question goes (its LOG line "no
+- **Once the power is saved** on Brew Steps, the question goes (its LOG line "no
   longer needed") and the step plans: its row "STARTS 6:17 AM", BrewStart's plan in LOG. The mockup has the power saved 3 s
   after ALL SETTINGS.
 - **What CraftBeerPi and BrewStart must do:**
@@ -8517,13 +8514,11 @@ necessary information":
   2. Not offer Next Step for this error. As `_offer_heat_now` already avoids it for a passed time, the error after START
      has no Next Step action; Brew Day gives ALL SETTINGS itself, and other pages show it without a button.
   3. Plan again when it can: while BrewStart waits in this error, saving its settings (`on_props_saved`,
-     `change_settings`) or the HLT's element power plans the heating at once, as `change_time` does, takes the question
+     `change_settings`) plans the heating at once, as `change_time` does, takes the question
      down (`withdraw`) and gives its plan. If BrewStart can't plan again on a save, the question's words must instead end
-     "then STOP and START again": "Ready by needs the element's power to plan the heating. Give it on the Hardware
-     page, or with ALL SETTINGS, then STOP and START again."
+     "then STOP and START again": "Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS, then STOP and START again."
   4. Say where to give it in BrewStart's own words too, which Brew Steps, the Recipe Book's editor and the title bar on
-     other pages show: `err_ready_watts` becomes "Ready by needs the element's power in watts, more than 0. Give it
-     in this step's Element power, or as the HLT's on the Hardware page." The German string changes to match.
+     other pages show: `err_ready_watts` becomes "Ready by needs the element's power in watts, more than 0. Give it in this step's Element power." The German string changes to match.
 - **screen.js:** `bsWater`/`bsFigs` with the ELEMENT row and the line, from the BrewStart's `watts`; the warning and the
   question by their code, the question's act ALL SETTINGS (Brew Steps at the step) where BrewStart's has Next Step; the
   question taken down as CraftBeerPi withdraws it.

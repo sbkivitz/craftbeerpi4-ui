@@ -4147,8 +4147,8 @@ function swWaitBegin(s) {
    warning, which waits for OK. After START: BrewStart's question, its button ALL SETTINGS, which opens Brew Steps at
    this step, not NEXT STEP, which would move on with the water cold. Once the power is saved CraftBeerPi plans the
    heating again and takes the question down (bsWattsSaved) */
-const BS_NOWATTS_SAVED = "Saved. Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS.";
-const BS_NOWATTS_ASK = "Ready by needs the element's power to plan the heating. Give it on the Hardware page, or with ALL SETTINGS. BrewStart plans again once it's saved.";
+const BS_NOWATTS_SAVED = "Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS.";
+const BS_NOWATTS_ASK = "Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS. BrewStart plans again once it's saved.";
 function bsNoWattsSaved(s) {
   st.banner = {tone: "prompt", cbpi: true, title: s.n, text: BS_NOWATTS_SAVED, act: "OK", cmd: "b:ok"};
   logEvent(`${s.n}: ${BS_NOWATTS_SAVED}`, "from CraftBeerPi", "wait");
@@ -4160,8 +4160,7 @@ function bsNoWattsAsk(s) {
   logEvent(`${s.n}: ${BS_NOWATTS_ASK}`, "waiting for you", "wait");
   say(`${s.n}. ${BS_NOWATTS_ASK}`, true);
 }
-/* the element's power saved, on Brew Steps or as the HLT's on the Hardware page (the mockup saves the HLT element's
-   SW_WATTS): BrewStart's question goes and, started, it plans the heating at once, as a new time does while it waits:
+/* the element's power saved in this step's Element box on Brew Steps (the mockup saves SW_WATTS): BrewStart's question goes and, started, it plans the heating at once, as a new time does while it waits:
    STARTS on its row and its plan in LOG. The caller draws the screen */
 function bsWattsSaved() {
   const {S, bi} = swSteps(), s = bi >= 0 ? S[bi] : null, r = st.recipe;
@@ -4436,9 +4435,9 @@ function bsNewWater() {
 }
 /* a past brew in words, as live.js brewWords says it: "Rye Pale Ale, brewed Sat 7 Nov" */
 const brewWords = p => p.name ? `${p.name}${p.day ? `, brewed ${p.day}` : ""}` : p.day ? `the brew of ${p.day}` : "an earlier brew";
-/* where Ready by's missing element power is given: on the Hardware page, the HLT's element, which CraftBeerPi fills
-   BrewStart's from, or this step's own Element box on Brew Steps, which ALL SETTINGS opens */
-const bsNoWattsWhere = k => `Ready by needs the ${KNAME[k]}'s element power. Give it on the Hardware page, or with ALL SETTINGS for this step.`;
+/* where Ready by's missing element power is given: this step's own Element box on Brew Steps, which ALL SETTINGS opens.
+   No kettle or Hardware field holds an element's power on a real rig; a new BrewStart copies the newest one's */
+const bsNoWattsWhere = k => `Ready by needs the ${KNAME[k]}'s element power. Give it with ALL SETTINGS for this step.`;
 function bsWater(B) {
   const {S, bi, si} = swSteps(), s = B.neu ? null : S[bi], k = s ? s.k : "hlt", W = s ? s.watts : SW_WATTS, sw = swWaterAt();
   /* in the older shape BrewStart hands over to the strike water step, a MashIn on the HLT, which heats the water: the
