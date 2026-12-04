@@ -8410,6 +8410,137 @@ In `screen.js`: in the SG box's typing (the mockup's `sgType`), a selection insi
 Checked: `hsw_presses`, its SG part with 3 new checks (the "0", the "1" and the point of a "1.0" alone selected, then
 "45" typed: 1.045), and `ph_presses` and `ph_measure`, on this commit's `brew-day.js`.
 
+## Strike follow-ups (3 Dec): ready to build
+
+Four small follow-ups to "The HLT heated under the strike, and no jug" above, each drawn in `brew-day.js` with its own
+moments. Every figure is Test Recipe v5's unless it says Goldilocks (`?recipe=goldilocks`). STRIKE-CARD.md has every word
+in its place.
+
+**1. A new Heat strike water's water from a past brew, in the rows.** Where + Heat strike water's box has a cut and the
+new one's water comes from the newest past brew that recorded it (screen.js `bsWaterOf`: `from === "past"`, `past`,
+`lacks`), the sentence that followed the rows goes, and the same grid gets one more row after HLT WATER:
+
+- WATER FROM: "Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it. This recipe's mash figures lack the
+  volume before the boil or the grain's weight." That is `` `${brewWords(w.past)}, the last brew that recorded it.
+  ${lacks}.` `` with `lacks` (live.js `waterLacks`) given a capital and a full stop. It keeps every fact of the sentence
+  it replaces: the water (HLT WATER's figure above it), the brew and its day, that it was the last to record it, and why
+  the recipe's own can't be worked out.
+- The rows above it are as before, the cut worked out for that water: STRIKE 134.6 °F "from the recipe", HLT HEATS TO
+  132.6 °F "2.0 °F under", MASH REST 126 °F, HLT WATER 13.4 gal "fill exactly this" (Goldilocks: 165.0 °F, 162.2 °F,
+  2.8 °F under, 152 °F, 13.4 gal).
+- Its words take the figure's and the note's columns (`dd.wide`: `grid-column: 2 / -1`, the notes' 14 px condensed
+  face at 500, letter-spacing .03em, in `--text-2`, wrapping). Measured: the box is 310 px wide from 1180 to 1440 px, the
+  words 190 px across in five lines; 410 px at 1920 px (290 px, three lines); 336 px on a 390 px phone (216 px, four
+  lines). Nothing is cut, squeezed or outside the box.
+- Without a cut the sentence stays as built ("… 13.4 gal to 134.6 °F, the recipe's strike, the water the HLT heated for
+  Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it: …").
+- **screen.js:** in `bsWater`, the `past` paragraph after `bsFigs(...)` goes; `bsFigs` takes the row (the mockup's
+  `o.past`) and draws it after HLT WATER. brewday.css: `.bsfig dd.wide` as above.
+
+**2. What the HLT heats to, not the strike, wherever a line names the HLT's target for the strike water.** UNLOAD's
+greyed sentence said the strike ("waiting to have the HLT at 165 °F") though the HLT heats to the strike less the cut.
+Now, to 0.1 °F:
+
+- UNLOAD, BrewStart waiting: "Craftbeerpi Goldilocks Pale Ale is running: Heat strike water, waiting to have the HLT at
+  161.0 °F by 7:00 AM. Stop it first." (v5: 132.2 °F). Heating: "… Heat strike water, heating the water to 161.0 °F. Stop
+  it first." The older shape's strike water step heating: "… Strike water, heating to 161.0 °F. Stop it first." BrewStart
+  waiting for the brewer (its time blank, or no element power, below): "… Heat strike water, waiting for you. Stop it
+  first."
+- BrewStart's box while it heats: "Heating the HLT's water to 161.0 °F. …" (it said the strike).
+- BrewStart's plan in LOG, when Brew Day writes it (the demo, and a new time while it waits): "60.6 °F to 161.0 °F takes
+  about 46 min", and the minutes of its late notice, worked out to what it heats to, as BrewStart's own
+  `notify_ready_scheduled` does from `_heat_to`.
+- NEXT STEP's question for the strike water step: "Skip the rest of Heat strike water and start Strike water at
+  161.0 °F?".
+- **screen.js:** `unloadRunWhy` (`s.temp` → `bsTo(s)` for BrewStart and the strike water step; BrewStart waiting takes the
+  strike water step's figure, itself or the MashIn it hands over to), `bsHTML`'s `at` (`w.temp` → what it heats to),
+  `confirmHTML`'s `nx.temp` for the strike water step, and the demo's plan lines.
+
+**3. The older shape: the strike water step, a MashIn on the HLT, cut as CraftBeerPi cuts it.** CraftBeerPi's cut is for
+the strike water step (`cut.step`, `step_ids.strike`): BrewStart heating the HLT itself, or a MashIn on the HLT
+(MashInStep `_cut_heat_to`), its fill BrewStart's Volume, else the HLT water typed on Brew Day, and no cut with no fill.
+A BrewStart that hands over to that MashIn isn't cut (its `_heat_to` cuts only its own step). Brew Day showed the full
+strike there; it now follows the core (`swCutStep`, `bsTo` in the mockup), the same as for BrewStart:
+
+- The strike water step's row: "161.0 °F" (v5 "132.2 °F"), always to 0.1 °F.
+- Its line, where it has no question of its own: "Heats the water to 161.0 °F", the row's figure, as the recipe pages'
+  row says it; live.js `stepModel` gives that line from the cut figure where the strike state's `cut.step` is this
+  step's id ("Heats the water to 165 °F" from its Temp where there is no cut). One with its own question keeps the
+  question ("Move the strike water to the Mash Tun, then press Next").
+- The HLT's target while it heats and holds (161.0 °F), its threshold for asking (half a degree under that), LOG
+  "Strike water started, HLT target 161.0 °F", the water it moves into the tun, and the HLT graph's goal line "HEAT TO
+  161.0" (`gGoalNow` on the strike water step, not BrewStart).
+- Its question, as the water is hot, is its own (no figure in it); the moments said BrewStart's "Hot at …" there, now the
+  step's own.
+- MashIn's pre-heat "158.6 °F, then malt" (v5 "130.6 °F") and RAISE or LOWER STRIKE's "HLT 161.0 → 162.9 °F" were
+  already from the cut.
+- BrewStart's row there gives its own temperature, the strike, "165.0 °F · ready by 7:00 AM Sat · HLT 17.7 gal", as it
+  heats nothing; its box shows the strike water step's figures in the same rows, HLT WATER's note saying where the fill
+  came from: "BrewStart's water". With no BrewStart the fill is the HLT water typed on Brew Day, and the recipe pages'
+  rows say "typed on Brew Day"; Brew Day has no box for that step, so it has no rows for it.
+- Goldilocks with a MashIn on the HLT at 165 °F and 17.7 gal typed on Brew Day: HLT 161.0 °F, 4.0 °F under, MashIn
+  158.6 °F, the same as the BrewStart version.
+- **screen.js:** `bsTo`, `bsUnder` and `stepTemp` for the step at `strikeIdx()` where it is the cut's step, not only a
+  BrewStart; `gGoalNow` on `strikeIdx()`; the BrewStart box's rows from the strike water step where BrewStart hands over,
+  with `fill`; the MashIn on the HLT's line. **live.js:** `stepModel`'s `Heats the water to …` from the cut figure.
+- Seen, not changed: a MashIn on the HLT with no question of its own asks MashInStep's default once the water is hot,
+  "Target Temp reached. Please add malt and click next to move on.", which is wrong for the HLT. That is CraftBeerPi's
+  default Notification, drawn as it is.
+
+**4. Heat strike water with no element power.** Core post107 fills BrewStart's Element power from the HLT's figure, so
+this is only a brewery with no figure at all. Ready by works out when to start heating from it; without it BrewStart's
+words (`saved_problem` with `err_ready_watts`) didn't say where to give it, and after START its error offered Next Step,
+which moves on to the mash tun with the water cold. The design, under "never sacrifice functionality or conveying
+necessary information":
+
+- **The box**, when the power isn't known: one more row, ELEMENT "– –" with, in Note Amber, "not set · Ready by needs it"
+  (`dd.nt.amb`), and under the rows in Note Amber (`.vover`): "Give the HLT's element power on the Hardware page, or with
+  ALL SETTINGS for this step." With Start at, which doesn't need it, the note is "not set", plain, and there is no line.
+  Without a cut (the sentence form), under the sentence: "The element's power isn't set, and Ready by needs it. Give the
+  HLT's element power on the Hardware page, or with ALL SETTINGS for this step."
+- **After SET**: the title bar's warning (Prompt Amber, OK), titled Heat strike water, in Brew Day's own words in place of
+  BrewStart's: "Saved. Ready by can't plan the heating without the element's power: give it on the Hardware page, or with
+  ALL SETTINGS." LOG the same, amber while it waits for OK.
+- **After START**: BrewStart waits, WAITING FOR YOU, and its question in the title bar reads "No element power, so the
+  heating can't be planned. Give it on the Hardware page or with ALL SETTINGS; it plans again once saved." Its button is
+  ALL SETTINGS, which opens Brew Steps at this step (the box's ALL SETTINGS route), in place of NEXT STEP. The recipe
+  column's NEXT STEP stays as it is.
+- **Once the power is saved**, on Brew Steps or as the HLT's on the Hardware page, the question goes (its LOG line "no
+  longer needed") and the step plans: its row "STARTS 6:17 AM", BrewStart's plan in LOG. The mockup has the power saved 3 s
+  after ALL SETTINGS.
+- **What CraftBeerPi and BrewStart must do:**
+  1. Give Brew Day a code for the missing power, not only the sentence: BrewStart's warning on save and its error after
+     START carry a reason code (for example `no_watts`, in the notification and the step's state), so Brew Day puts its
+     own words in by the code, never by matching BrewStart's sentence, which is translated.
+  2. Not offer Next Step for this error. As `_offer_heat_now` already avoids it for a passed time, the error after START
+     has no Next Step action; Brew Day gives ALL SETTINGS itself, and other pages show it without a button.
+  3. Plan again when it can: while BrewStart waits in this error, saving its settings (`on_props_saved`,
+     `change_settings`) or the HLT's element power plans the heating at once, as `change_time` does, takes the question
+     down (`withdraw`) and gives its plan. If BrewStart can't plan again on a save, the question's words must instead end
+     "then STOP and START again": "No element power, so the heating can't be planned. Give it on the Hardware page or with
+     ALL SETTINGS, then STOP and START again."
+- **screen.js:** `bsWater`/`bsFigs` with the ELEMENT row and the line, from the BrewStart's `watts`; the warning and the
+  question by their code, the question's act ALL SETTINGS (Brew Steps at the step) where BrewStart's has Next Step; the
+  question taken down as CraftBeerPi withdraws it.
+
+**New moments.** `#bs-new-past` (+ Heat strike water's box, Rye Pale Ale's 13.4 gal, both recipes). `#card-wait`
+(BrewStart waiting overnight), `#card-unload-wait` and `#card-unload-heat` (UNLOAD tapped while it waits and while it
+heats). `?sws=step` draws the `#card-…` moments in the older shape, BrewStart then a strike water step on the HLT
+(`#card-plan`, `#card-bs`, `#card-heat`, `#card-move`, `#card-moved`, `#card-cold`, `#card-unload-wait`); `?sws=hlt`
+that step alone as step 1, no question of its own, its fill the HLT water typed on Brew Day (`#card-plan`, `#card-heat`).
+`#bs-nowatts` (the box), `#bs-nowatts-set` (after SET), `#bs-nowatts-err` (after START) and `#bs-nowatts-saved` (the power
+saved, the heating planned).
+
+**Checked:** `strike_presses` 150, 42 of them new (the four items' rows, words, LOG lines and title bar; SET, START and
+ALL SETTINGS pressed; both recipes, `?sws=step`, `?sws=hlt` and `?cut=0`; no "BeerSmith" and no jug in the new moments;
+the box and the title bar whole at six sizes from 1920 × 1080 to 360 × 740), and `unload_presses` 68, 7 of them new
+(UNLOAD's sentence in both recipes, with `?cut=0` and in both older shapes). Every other suite as before: `bs_presses`
+293, `sw7_presses` 28, `sw8_presses` 38, `tm2_presses` 72, `tm2_col_presses` 41, `clock_presses` 17, `bk_presses` 23,
+`tplace_presses` 151 (a running timer read a second apart once, passed on a second run), `tplace_side` 267, `ph_presses`
+128, `ph_measure` 134, `twelve_presses` 189, `simspeed_presses` 65, `give_presses` 93, `wk_presses` 17, `hsw_presses` 78,
+`probes_presses` 191, `wortask_presses` 15; `clock_measure` only measures. `review_check` can't run here: it opens
+`review.html`, which isn't in `design/brewday`.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

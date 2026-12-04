@@ -586,6 +586,11 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .bsfig dt{font:600 14px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
 .bsfig dd{margin:0;font:600 18px/1.2 var(--cond);letter-spacing:.02em;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bsfig dd.nt{font:500 14px/1.25 var(--cond);letter-spacing:.03em;color:var(--text-3);white-space:normal}
+/* WATER FROM, a new one's water from a past brew: its words across the figure's and the note's columns, in the notes'
+   face at the figures' colour, as they are the reason for the figure above; ELEMENT's note in Note Amber where Ready by
+   needs the power */
+.bsfig dd.wide{grid-column:2/-1;font:500 14px/1.3 var(--cond);letter-spacing:.03em;color:var(--text-2);white-space:normal}
+.bsfig dd.nt.amb{color:#ffd9a0}
 /* the grain line's figures (the same grid): where the mash would land, against the rest, in Note Amber */
 .gfig{padding:2px 2px 0}.gfig dd.off,.gfig dd.nt.off{color:#ffd9a0}
 /* a label leading a row's note line (MashIn's at the malt), in the condensed capitals */

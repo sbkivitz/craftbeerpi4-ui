@@ -15,6 +15,11 @@ target and MashIn's pre-heat are cut. The figures below are Test Recipe v5's wit
 (134.6 °F, heated to 132.2 °F); `?recipe=goldilocks` draws the brewer's Goldilocks Pale Ale (165.0 °F, heated to
 161.0 °F); `?cut=0` is Brew Day as it is today.
 
+**3 Dec, four follow-ups, ready to build:** a new Heat strike water's water from a past brew said in the box's rows (WATER
+FROM); UNLOAD's sentence, and every line naming the HLT's target, giving what the HLT heats to, not the strike; the older
+recipe shape's strike water step, a MashIn on the HLT, cut as CraftBeerPi cuts it; and Heat strike water with no element
+power saying what is missing and where to give it, its way forward the power, not NEXT STEP. Each is below.
+
 ## Why
 
 - The brewer, on the strike figures typed on the card: "the main point is that I don't know where those manually
@@ -34,6 +39,23 @@ target and MashIn's pre-heat are cut. The figures below are Test Recipe v5's wit
 always to 0.1 °F as a strike is given, and nothing more on the row: "132.2 °F · ready by 7:00 AM Sat · HLT 15 gal"
 (Goldilocks: "161.0 °F · ready by 7:00 AM Sat · HLT 17.7 gal"). Its screen-reader words add "2.4 °F under the recipe's
 134.6 °F strike". After RAISE STRIKE: "134.3 °F adjusted · ready by 7:00 AM Sat · HLT 15 gal".
+
+**The older shape, a strike water step on the HLT** (`?sws=step`: BrewStart, then a MashIn on the HLT that heats the
+water; `?sws=hlt`: that MashIn alone as step 1, with no BrewStart). CraftBeerPi cuts that step, not BrewStart, which only
+hands over to it; the cut takes its HLT fill from BrewStart's water, else the HLT water typed on Brew Day, and with no
+fill there is no cut. So that step's figures are what the HLT heats to, as BrewStart's are in the usual shape: its row
+"161.0 °F" (Goldilocks; v5 "132.2 °F"); its line, where it has no question of its own, "Heats the water to 161.0 °F" (one
+with its own question keeps it: "Move the strike water to the Mash Tun, then press Next"); the HLT's target while it
+heats and holds; LOG "Strike water started, HLT target 161.0 °F"; the HLT graph's goal line HEAT TO 161.0; MashIn's
+pre-heat "158.6 °F, then malt"; RAISE STRIKE's "HLT 161.0 → 162.9 °F"; NEXT STEP's question "… start Strike water at
+161.0 °F?". BrewStart's row there gives its own temperature, the strike ("165.0 °F · ready by 7:00 AM Sat · HLT 17.7
+gal"), as it heats nothing.
+
+**UNLOAD, greyed while the strike water is on its way**, gives what the HLT heats to: "Craftbeerpi Goldilocks Pale Ale
+is running: Heat strike water, waiting to have the HLT at 161.0 °F by 7:00 AM. Stop it first." and, while it heats,
+"…: Heat strike water, heating the water to 161.0 °F. Stop it first." (v5: 132.2 °F). The same figure is in BrewStart's
+plan in LOG ("60.6 °F to 161.0 °F takes about 46 min") and its box's line while it heats ("Heating the HLT's water to
+161.0 °F.").
 
 **Under BrewStart's row, the grain line**, before the water moves and only when there is something to say, worked out on
 the uncut strike as before: its landing is where the mash ends up once the HLT's leftover heat has brought it up. While
@@ -92,6 +114,36 @@ recipe's strike."). With no water figure there is no cut: "How much water isn't 
 before you START." Its ALL SETTINGS goes to Brew Steps,
 where the HLT water is set and where the liquid level warnings are said.
 
+**A new one's water from a past brew** (+ Heat strike water on a recipe whose mash figures can't give the HLT water): the
+same rows, the cut worked out for that water, then one more row whose words take the figure's and the note's columns:
+
+| Label | Figure and note |
+|---|---|
+| HLT WATER | 13.4 gal · fill exactly this |
+| WATER FROM | Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it. This recipe's mash figures lack the volume before the boil or the grain's weight. |
+
+The second sentence is CraftBeerPi's reason (live.js `waterLacks`), with a capital and a full stop. Test Recipe v5:
+STRIKE 134.6 °F, HLT HEATS TO 132.6 °F, 2.0 °F under; Goldilocks: 165.0 °F, 162.2 °F, 2.8 °F under. Without a cut, the
+sentence as today: "… 13.4 gal to 134.6 °F, the recipe's strike, the water the HLT heated for Rye Pale Ale, brewed Sat 7
+Nov, the last brew that recorded it: …".
+
+**In the older shape** BrewStart's box gives the strike water step's figures, the same rows, with HLT WATER's note saying
+where its fill came from: "BrewStart's water" (with no BrewStart, the recipe pages say "typed on Brew Day"; Brew Day has
+no box for that step).
+
+**No element power** (BrewStart's Element power blank, on a brewery with no figure for the HLT's element): Ready by
+can't plan when to start heating without it. In the box, after the rows, ELEMENT "– –" with "not set · Ready by needs
+it" in Note Amber, and under the rows, in Note Amber: "Give the HLT's element power on the Hardware page, or with ALL
+SETTINGS for this step." With Start at, which doesn't need it, just "not set". Without a cut, under the sentence: "The
+element's power isn't set, and Ready by needs it. Give the HLT's element power on the Hardware page, or with ALL
+SETTINGS for this step." After SET, the title bar's warning, with OK, in Brew Day's words in place of BrewStart's:
+"Saved. Ready by can't plan the heating without the element's power: give it on the Hardware page, or with ALL
+SETTINGS." After START, BrewStart waits (WAITING FOR YOU) and its question reads "No element power, so the heating can't
+be planned. Give it on the Hardware page or with ALL SETTINGS; it plans again once saved.", its button ALL SETTINGS,
+which opens Brew Steps at this step, in place of NEXT STEP, which would move on to the mash tun with the water cold. The
+recipe column's NEXT STEP is as it was. Once the power is saved the question goes and the step plans: STARTS 6:17 AM, and
+BrewStart's plan in LOG.
+
 ## Decisions
 
 1. **The recipe sets the figures; Brew Steps changes them.** Nothing about the strike water is typed on Brew Day.
@@ -120,6 +172,12 @@ where the HLT water is set and where the liquid level warnings are said.
     real one under-cuts and could carry the mash past the rest.
 14. **Short phrases, not sentences**, in the box, on MashIn's row and in the Campden reminder: the brewer reads them
     in a glance, mid-task.
+15. **The screens follow the core** (3 Dec): where CraftBeerPi cuts the older shape's strike water step, a MashIn on
+    the HLT, Brew Day shows the cut figure there, with the same rows, as it does for BrewStart.
+16. **A step that can't start says what is missing and where to give it** (3 Dec), and its way forward fixes it: ALL
+    SETTINGS, not NEXT STEP, for a Heat strike water with no element power.
+17. **Nothing is lost by the rows** (3 Dec): a new one's water from a past brew keeps every fact of its sentence (the
+    water, the brew, that it was the last to record it, and why the recipe's own can't be worked out).
 
 ## The words
 
@@ -133,6 +191,15 @@ where the HLT water is set and where the liquid level warnings are said.
   130.6 °F for 10 min.", ADD THE MALT NOW, "at 130.2 °F".
 - **The title bar while BrewStart holds the water:** "Hot at 132.2 °F. Move it to the Mash Tun, connect the hoses, then
   NEXT."
+- **UNLOAD, greyed:** "… is running: Heat strike water, waiting to have the HLT at 132.2 °F by 7:00 AM. Stop it first.",
+  "… Heat strike water, heating the water to 132.2 °F. …", in the older shape "… Strike water, heating to 132.2 °F. …".
+- **The strike water step on the HLT:** "132.2 °F", "Heats the water to 132.2 °F" (no question of its own).
+- **A new one's water from a past brew:** WATER FROM "Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it.
+  This recipe's mash figures lack the volume before the boil or the grain's weight."
+- **No element power:** ELEMENT "– –" "not set · Ready by needs it"; "Give the HLT's element power on the Hardware page,
+  or with ALL SETTINGS for this step."; after SET "Saved. Ready by can't plan the heating without the element's power:
+  give it on the Hardware page, or with ALL SETTINGS."; after START "No element power, so the heating can't be planned.
+  Give it on the Hardware page or with ALL SETTINGS; it plans again once saved.", ALL SETTINGS.
 - **LOG:** "Heat strike water: heating, HLT target 132.2 °F", "Strike 134.6 → 137.4 °F for 40 °F grain · HLT
   134.3 °F", "MashIn: pre-heat ended at 130.2 °F, 0.4 °F short".
 
@@ -150,6 +217,14 @@ heating to 132.2 °F and MashIn's pre-heat 130.6 °F. `#card-cold` is a cold gar
 the HLT heating to 161.0 °F and MashIn's pre-heat 158.6 °F; `#card-cold` a 35 °F garage and `#card-warm` a 70 °F one, as
 its brew sheet gives them. `?cut=` sets the cut's factor (0.6), `?cut=0` none.
 
+The follow-ups: `#card-wait` (BrewStart waiting overnight), `#card-unload-wait` and `#card-unload-heat` (UNLOAD tapped
+while it waits and while it heats); `#bs-new-past` (+ Heat strike water's box, the water Rye Pale Ale's 13.4 gal);
+`#bs-nowatts` (the box with no element power), `#bs-nowatts-set` (after SET), `#bs-nowatts-err` (after START) and
+`#bs-nowatts-saved` (the power saved, the heating planned). `?sws=step` draws the `#card-…` moments in the older shape,
+BrewStart then a strike water step on the HLT; `?sws=hlt` that step alone, its fill the HLT water typed on Brew Day
+(`#card-plan`, `#card-heat`).
+
 ## What each part needs
 
-BUILD-NOTES, "The strike water with the recipe's strike, no card", and "The HLT heated under the strike, and no jug".
+BUILD-NOTES, "The strike water with the recipe's strike, no card", "The HLT heated under the strike, and no jug", and
+"Strike follow-ups (3 Dec): ready to build".
