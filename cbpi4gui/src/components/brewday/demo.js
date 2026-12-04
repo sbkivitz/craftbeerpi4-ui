@@ -1292,7 +1292,7 @@ const SCENES = {
   "sw-gave": () => Object.assign(SCENES["sw-typed"](), {base: "sw-typed", open: {swOpen: "give"}}),
   /* the strike water with the recipe's strike (STRIKE-CARD.md), the moments with the recipe's figures as the plan:
      BrewStart's temperature is the recipe's strike, 134.6 °F for Test Recipe v5 (swd.plan), which CraftBeerPi heats the
-     HLT a little under (its cut), to 132.2 °F with its 15 gal. There is no card: the
+     HLT a little under (its cut), to 132.0 °F with its 15 gal. There is no card: the
      figures are on BrewStart's and MashIn's rows, and the grain check says something under BrewStart's row only when it
      has something to say. #card-plan the night before, nothing to say; #card-campden BrewStart's Campden reminder, LOG
      open; #card-cold a cold garage, the boil kettle's probe reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the
@@ -1654,7 +1654,7 @@ function cardOf(s) {
   return s;
 }
 /* the HLT's target for the recipe's strike in the morning moments, before the moment is built: the recipe's strike less
-   the cut CraftBeerPi works out for its rest, 15 gal in the HLT and its mash water (132.2 °F for Test Recipe v5) */
+   the cut CraftBeerPi works out for its rest, 15 gal in the HLT and its mash water (132.0 °F for Test Recipe v5) */
 const swHeat0 = () => +(SW_FROM.bs - strikeCut(SW_FROM.bs, SW_PLAN0, SW_VOL0, SW_FROM.forGrain + SW_FROM.dead)).toFixed(1);
 /* brew day, from BrewStart's heating start: BrewStart (1.3.0) heats the HLT on its own AUTO at the rig's rate to plan,
    and once the water is half a degree short of it, as it counts it there, holds it and asks for it to be moved; it

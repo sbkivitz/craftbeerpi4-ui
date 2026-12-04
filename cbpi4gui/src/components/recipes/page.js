@@ -847,7 +847,7 @@ function hltIn(K) {
    the dough-in MashIn's */
 const listFigs = K => ({pre: preheatIn(K), hot: hltIn(K)});
 /* figures to read at a glance under a box, drawn as Brew Day's key figures are: a label, a figure and a few words a row
-   ({k, v, n}; amb: in the note colour). A screen reader hears each row as a phrase, "HLT heats to: 161.0 °F, 4.0 °F
+   ({k, v, n}; amb: in the note colour). A screen reader hears each row as a phrase, "HLT heats to: 160.6 °F, 4.4 °F
    under.", from words only it gets (.sr); readoutsSaid gives the same phrases for the live region */
 function readoutsHTML(id, rows, attrs = "") {
   const row = r => `<dt>${esc(r.k)}<span class="sr">: </span></dt><dd${r.amb ? ' class="amb"' : ""}>${esc(r.v)}</dd><dd class="nt${r.amb ? " amb" : ""}">${r.n ? `<span class="sr">, </span>${esc(r.n)}` : ""}<span class="sr">. </span></dd>`;

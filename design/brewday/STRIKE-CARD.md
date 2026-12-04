@@ -8,9 +8,11 @@ the simplified flow from a sketch: "strike changes look good", "Yes, draw and bu
 **3 Dec, approved: the HLT heated a little under the strike (its cut), and no jug.** CraftBeerPi heats
 the strike water under the strike in use, so the mash lands a little low and the water the strike leaves in the HLT
 brings it up to the rest, not past it; in the simulator about 7 minutes slower, and every brew within 0.5 °F. The jug,
-which cooled the HLT after the strike, goes. The cut is CraftBeerPi's (`cbpi.strike.cut()`): six-tenths of the strike's
-lead over the rest, times the share of the HLT's water that stays behind, d = 0.6 (S − R)(V − M) / V, rounded up to
-0.1 °F. The strike stays the step's temperature, and the grain check and RAISE or LOWER STRIKE work on it; only the HLT's
+which cooled the HLT after the strike, goes. The cut is CraftBeerPi's (`cbpi.strike.cut()`): 0.65 of the strike's
+lead over the rest, times the share of the HLT's water that stays behind, d = 0.65 (S − R)(V − M) / V, rounded up to
+0.1 °F (core post109; 0.6 before, which the figures below were worked out with: at 0.65 Test Recipe v5's 134.6 °F heats
+to 132.0 °F, 2.6 °F under, MashIn's pre-heat 130.4 °F; after RAISE STRIKE to 137.4 °F, 134.0 °F and 132.4 °F; before
+the step is added, with 25.4 gal, 130.8 °F, 3.8 °F under; Goldilocks's 165.0 °F, 160.6 °F). The strike stays the step's temperature, and the grain check and RAISE or LOWER STRIKE work on it; only the HLT's
 target and MashIn's pre-heat are cut. The figures below are Test Recipe v5's with the moments' 15 gal in the HLT
 (134.6 °F, heated to 132.2 °F); `?recipe=goldilocks` draws the brewer's Goldilocks Pale Ale (165.0 °F, heated to
 161.0 °F); `?cut=0` is Brew Day as it is today.
@@ -213,7 +215,7 @@ heating to 132.2 °F and MashIn's pre-heat 130.6 °F. `#card-cold` is a cold gar
 132.2 → 131.6 °F). In the mockup's heat balance 70 °F grain lands 0.48 °F over, so 71 °F is the first that shows. With
 `?recipe=goldilocks`: Goldilocks's strike 165.0 °F for 8.64 gal and 21 lb at 60 °F, 17.7 gal in the HLT, the 152 °F rest,
 the HLT heating to 161.0 °F and MashIn's pre-heat 158.6 °F; `#card-cold` a 35 °F garage and `#card-warm` a 70 °F one, as
-its brew sheet gives them. `?cut=` sets the cut's factor (0.6), `?cut=0` none.
+its brew sheet gives them. `?cut=` sets the cut's factor (0.65), `?cut=0` none.
 
 The follow-ups: `#card-wait` (BrewStart waiting overnight), `#card-unload-wait` and `#card-unload-heat` (UNLOAD tapped
 while it waits and while it heats); `#bs-new-past` (+ Heat strike water's box, the water Rye Pale Ale's 13.4 gal);

@@ -8397,6 +8397,17 @@ Brew Steps, `?cut=0` as today, no jug and no "BeerSmith" in any text, label, rea
 against its brew sheet, and the lines whole at eight sizes), `hsw_presses` 75, `probes_presses` 191, and every other
 suite.
 
+## The cut at 0.65 (4 Dec): built
+
+CraftBeerPi's cut goes from 0.6 to 0.65 (core 4.7.7.post109, `StrikeController.CUT_SHARE`), for PID_HERMS
+0.0.9.post17's rest band, which holds the mash 0.25 °F under a rest by a checked probe. Brew Day and the recipe pages
+work the cut out themselves where CraftBeerPi's state has none yet (+ Heat strike water's box, the recipe pages' rows,
+the demo) from `CUT_SHARE` in `util/strike.js`, now 0.65 as well, so they say what CraftBeerPi will heat to; the demo's
+`per` reads it rather than a 0.6 of its own, and the mockup's `CUT_K` is 0.65. The sections above were worked out at
+0.6. At 0.65, Test Recipe v5 with 15 gal in the HLT: 134.6 °F heats to 132.0 °F, 2.6 °F under, MashIn's pre-heat
+130.4 °F; after RAISE STRIKE, 137.4 °F heats to 134.0 °F, 3.4 °F under, MashIn's 132.4 °F; before the step is added,
+with the recipe's 25.4 gal, 130.8 °F, 3.8 °F under. Goldilocks's 163.7 °F with 17.7 gal heats to 159.8 °F.
+
 ## The SG's "1.0" with part of it selected (3 Dec): ready to build
 
 To keep the two SG boxes the same, as BrewScribe's dev65 has it: while the box holds "1.0" alone with SG chosen, digits

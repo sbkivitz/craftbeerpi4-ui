@@ -1815,7 +1815,7 @@ function swMashName(S) {
    little under (its cut), so the mash lands a little low and the HLT's leftover heat brings it up to its rest rather
    than past it. MashIn then heats the moved water to a little less before it asks for the malt (its pre-heat): the
    strike already pays for warming the tun's steel, which the HERMS warms again. Nothing is typed on Brew Day: the
-   figures are on the step rows, what the HLT heats to ("132.2 °F · ready by 7:00 AM Sat · HLT 15 gal", "130.6 °F, then
+   figures are on the step rows, what the HLT heats to ("132.0 °F · ready by 7:00 AM Sat · HLT 15 gal", "130.4 °F, then
    malt · 8.26 gal"), and are changed on Brew Steps.
    Under BrewStart's row (the strike water step's), before the water moves and only when there is something to say, one
    line (grainLineHTML): the grain at the boil kettle's probe and where the mash lands, with RAISE or LOWER STRIKE,
@@ -1862,7 +1862,7 @@ function cardK(N) {
 /* ---------- the HLT heated a little under the strike (design/brewday "The HLT heated under the strike, and no jug") ----------
    CraftBeerPi heats the strike water a little under the strike in use (core 4.7.7.post104, the strike state's cut), so
    the mash lands a little low and the water the strike leaves in the HLT brings it up through the HERMS to the rest
-   rather than past it: d = 0.6 (S − R)(V − M) / V, up to the 0.1 above, S the strike, R MashIn's rest, V the HLT's fill
+   rather than past it: d = 0.65 (S − R)(V − M) / V (CUT_SHARE), up to the 0.1 above, S the strike, R MashIn's rest, V the HLT's fill
    and M the mash water. The strike stays the step's temperature, which the grain check and RAISE or LOWER STRIKE work
    on; only what the HLT heats to and MashIn's pre-heat are cut. A CraftBeerPi that cuts says so with a cut in its
    state, null where there is none; an older one, without it, heats to the strike */
@@ -2023,7 +2023,7 @@ function strikeRefusedSays(what) {
 /* RAISE or LOWER STRIKE (ADJUST STRIKE TO): the strike set to the check's figure for the grain at the boil kettle's probe
    (POST /step2/strike, do "adjust"), written as the strike water step's temperature, BrewStart's while it hasn't handed
    on, and the HLT's target, that less its cut, while it heats, LOG saying so with the grain it was for and, where a cut
-   makes it differ, what the HLT heats to: "Strike 134.6 → 137.4 °F for 40 °F grain · HLT 134.3 °F", CraftBeerPi's
+   makes it differ, what the HLT heats to: "Strike 134.6 → 137.4 °F for 40 °F grain · HLT 134.0 °F", CraftBeerPi's
    figure from its answer. Focus goes to BrewStart's row, as the button goes */
 function strikeAdjust() {
   const N = cardIn(), C = grainCheck(N), U = M.U;
@@ -2185,7 +2185,7 @@ const waitLow = w => typeof w === "string" && w.startsWith("STARTS ") ? `starts 
    (bsTo) */
 const stepTemp = s => (s.type === "SpargeStep" ? "water " : "") + (cutsOn() && typeof s.temp === "number" && (s.type === "BrewStart" || swCutStep(s)) ? bsTo(s).toFixed(1) : s.temp);
 /* a MashIn on the HLT with no question of its own: what it does, from the figure its row shows, so with the cut what the
-   HLT heats to ("Heats the water to 161.0 °F"), as live.js stepModel and the recipe pages say it. One with its own
+   HLT heats to ("Heats the water to 160.6 °F"), as live.js stepModel and the recipe pages say it. One with its own
    question keeps the question */
 const hltLine = s => s.type !== "MashInStep" || s.k !== "hlt" ? "" : s.temp != null ? `Heats the water to ${stepTemp(s)} ${M.U}` : "Heats the water";
 const runWord = s => s.type === "SpargeStep" ? "SPARGING" : "NOW";

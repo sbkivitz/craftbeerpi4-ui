@@ -993,7 +993,7 @@ const SCENES = {
   "sw-gave": () => Object.assign(SCENES["sw-typed"](), {base: "sw-typed", open: {swOpen: "give"}}),
   /* the strike water with the recipe's strike (STRIKE-CARD.md), the moments with the recipe's figures as the plan:
      BrewStart's temperature is the recipe's strike (sw.plan), which CraftBeerPi heats the HLT a little under (swCut):
-     Test Recipe v5's 134.6 °F to 132.2 °F with its 15 gal, Goldilocks's 165.0 °F to 161.0 °F. There is no card: the figures
+     Test Recipe v5's 134.6 °F to 132.0 °F with its 15 gal, Goldilocks's 165.0 °F to 160.6 °F. There is no card: the figures
      are on BrewStart's and MashIn's rows, and the grain check says something under BrewStart's row only when it has
      something to say. #card-plan the night before, nothing to say; #card-cold a cold garage, the boil kettle's probe
      reading 41.0 °F (40.0 °F without its offset; for Goldilocks 36.0 °F, its brew sheet's 35 °F garage), so GRAIN says
@@ -3780,7 +3780,7 @@ const head0 = (N, under) => `<div class="swhead">${swWin(N)}${under}</div>`;
    little under (swCut), so the mash lands a little low and the HLT's leftover heat brings it up to its rest rather
    than past it. MashIn then heats the moved water to a little less before it asks for the malt (its pre-heat): the
    strike already pays for warming the tun's steel, which the HERMS warms again. Nothing is typed on Brew Day: the
-   figures are on the step rows, what the HLT heats to ("132.2 °F · ready by 7:00 AM Sat · HLT 15 gal", "130.6 °F, then
+   figures are on the step rows, what the HLT heats to ("132.0 °F · ready by 7:00 AM Sat · HLT 15 gal", "130.4 °F, then
    malt · 8.26 gal"), and are changed on Brew Steps.
    Under BrewStart's row, before the water moves and only when there is something to say, one line (grainLineHTML):
    the grain at the boil kettle's probe colder or warmer than the recipe's, with ADJUST STRIKE TO where CraftBeerPi's
@@ -3795,16 +3795,15 @@ const bssOn = () => !!st && !!st.sw && (STRIKE === "bs" || st.strikeBs === true)
 const BS_MALT = 0.38, BS_STEEL = 0.12, BSS_OFF = 2, BSS_OVER = 0.5;
 /* the cut: how far under the strike in use CraftBeerPi heats the HLT (cbpi.strike.cut(), the strike state's `cut`), so
    the mash lands a little under its rest and the water the strike leaves in the HLT, hotter than the rest, brings it up
-   through the HERMS to the rest rather than past it: six-tenths of the strike's lead over the rest, times the share of
-   the HLT's water that stays behind, d = 0.6 (S − R)(V − M) / V, rounded up to 0.1 °F. S the strike in use, R MashIn's
-   rest, V the HLT fill (BrewStart's water, or with no BrewStart the HLT water typed on Brew Day), M the mash water. It
-   is for the strike water step (swCutStep): BrewStart heating the HLT itself, or the older shape's MashIn on the HLT,
-   whose row, line, HLT target, question and goal line then give the cut figure. None where nothing is left above the
-   rest (S ≤ R, V ≤ M),
-   without V or M, or under 0.1 °F. The strike itself stays the step's temperature, which the grain check and ADJUST
-   STRIKE TO work on; only the HLT's target and MashIn's pre-heat are cut. ?cut= sets the factor for review: ?cut=0 is
-   Brew Day as it is today */
-const CUT_K = (v => v !== null && v !== "" && Number.isFinite(+v) && +v >= 0 ? +v : 0.6)(new URLSearchParams(location.search).get("cut"));
+   through the HERMS to the rest rather than past it: 0.65 of the strike's lead over the rest, times the share of
+   the HLT's water that stays behind, d = 0.65 (S − R)(V − M) / V, rounded up to 0.1 °F (core post109; 0.6 before).
+   S the strike in use, R MashIn's rest, V the HLT fill (BrewStart's water, or with no BrewStart the HLT water typed on
+   Brew Day), M the mash water. It is for the strike water step (swCutStep): BrewStart heating the HLT itself, or the
+   older shape's MashIn on the HLT, whose row, line, HLT target, question and goal line then give the cut figure. None
+   where nothing is left above the rest (S ≤ R, V ≤ M), without V or M, or under 0.1 °F. The strike itself stays the
+   step's temperature, which the grain check and ADJUST STRIKE TO work on; only the HLT's target and MashIn's pre-heat
+   are cut. ?cut= sets the factor for review: ?cut=0 is Brew Day as it is today */
+const CUT_K = (v => v !== null && v !== "" && Number.isFinite(+v) && +v >= 0 ? +v : 0.65)(new URLSearchParams(location.search).get("cut"));
 function swCut(S, R, V, M) {
   if ([S, R, V, M].some(x => typeof x !== "number" || !Number.isFinite(x)) || S <= R || V <= M) return 0;
   const d = Math.ceil(CUT_K * (S - R) * (V - M) / V * 10 - 1e-9) / 10;
@@ -3885,7 +3884,7 @@ function bssFrom(S, K) {
   if (K.bs == null && K.R != null && Math.abs(S - K.R) < 0.05) return "rest";
   return (st.bss && st.bss.from) || "you";
 }
-/* MashIn's pre-heat where it differs from the rest: the dough-in MashIn's figure on its row ("130.6 °F, then malt"),
+/* MashIn's pre-heat where it differs from the rest: the dough-in MashIn's figure on its row ("130.4 °F, then malt"),
    worked out from what the HLT heats to, the strike less its cut (strike.mashin) */
 function bssPreheat(i) {
   if (!bssOn() || i !== swSteps().mi) return null;

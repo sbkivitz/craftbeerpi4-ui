@@ -6,7 +6,7 @@
 // the mockup's numbers and answers, and the screen draws the demo's moments and CraftBeerPi's alike.
 import { SW_MODEL } from "./strike-model";
 import { leastWater } from "../util/mashwater";
-import { strikeCut } from "../util/strike";
+import { strikeCut, CUT_SHARE } from "../util/strike";
 
 /* a figure more than this above the rest is too far to trust (MashInStep.MAX_STRIKE_RISE_C, 15 °C), and so is one over
    MashInStep's ceiling, the hottest strike water the box sets (MAX_STRIKE_ABS_C, 82 °C); a room's reading is 35-120 °F,
@@ -222,7 +222,7 @@ export function cardK(st, M) {
   const pre = x => R == null || W == null || x == null ? R : cap(x - Cw * Math.max(0, R - Tw) / W);
   return {bs, R, top, known, W, Cs, Tt, G, tmi, pre: x => known ? pre(x) : R, land, use, plan: inputs.planned, grain: inputs.grain};
 }
-/* the cut, as CraftBeerPi works it out (cbpi.strike.cut(), core 4.7.7.post104): how far under strike S it heats the HLT,
+/* the cut, as CraftBeerPi works it out (cbpi.strike.cut(), core 4.7.7.post104, 0.65 from post109): how far under strike S it heats the HLT,
    for the moment's rest, the HLT's water (BrewStart's, else the brew day's) and the mash water, as the state's cut
    gives it, or null where there is none */
 export function cutFor(st, M, S) {
@@ -231,7 +231,7 @@ export function cutFor(st, M, S) {
   const R = s.inputs.rest, V = s.inputs.vol, W = s.strikeVol, d = strikeCut(S, R, V, W);
   if (!(d > 0)) return null;
   return {value: d, heat_to: +(S - d).toFixed(1), unit: "F", vol_unit: "gal", hlt: V, mash: +W.toFixed(2), strike: S, rest: R,
-    share: +((V - W) / V).toFixed(3), per: +(0.6 * (V - W) / V).toFixed(4), step: s.si >= 0 ? (s.S[s.si].id ?? s.S[s.si].n) : null};
+    share: +((V - W) / V).toFixed(3), per: +(CUT_SHARE * (V - W) / V).toFixed(4), step: s.si >= 0 ? (s.S[s.si].id ?? s.S[s.si].n) : null};
 }
 /* what the HLT heats the strike water to for strike S: S less the cut */
 export const heatFor = (st, M, S) => { const c = cutFor(st, M, S); return c ? c.heat_to : S; };
