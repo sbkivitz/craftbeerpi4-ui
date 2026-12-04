@@ -430,8 +430,8 @@ const recipeNumbers = () => st.page === "steps" ? (st.loaded || {}).mash_numbers
    it heats the moved water to its pre-heat, the strike settled after warming the share of the tun's steel the recipe
    file counted (cbpi.api.strike dough_in_temperature, worked out here from the figures as they are typed) */
 const FIG = {
-  grain: {field: "grain_kg", name: "grain", places: 1, label: "Grain weight", one: "grain weight", prop: "Grain_Kg", help: "All the grain in the mash, as the recipe's grain bill has it."},
-  water: {field: "infuse_l", name: "water", places: 2, label: "Mash water", one: "mash water", prop: "Mash_Water", help: "The strike water that goes to the mash tun, not the sparge."}
+  grain: {field: "grain_kg", name: "grain", places: 1, label: "Grain weight", one: "grain weight", prop: "Grain_Kg", help: "All the grain in the mash."},
+  water: {field: "infuse_l", name: "water", places: 2, label: "Mash water", one: "mash water", prop: "Mash_Water", help: "The strike water that goes to the mash tun."}
 };
 const FIG_KEYS = ["water", "grain"];
 const MU = D.UNIT === "F" ? "lb" : "kg";
@@ -562,11 +562,12 @@ function hltSplitHTML(ed, s) {
   rows.push({k: "HLT keeps", v: volText(l.value, F.vu), n: "over the element and coil"});
   return readoutsHTML(`ws-${s._k}`, rows, ` data-s="${s._k}"`);
 }
-/* on a MashIn that isn't the figures' plate: where they are set, and what they are now */
+/* on a MashIn that isn't the figures' plate: where they are set, then what they are now, as figures; a dash for one
+   not given */
 function figsElsewhereHTML(ed, host, s) {
   if (!host) return "";
-  const F = figsOf(ed), i = live(ed).indexOf(host), part = (name, x, u) => `${name}${x.now != null ? ` (${x.now}${NB}${u})` : ""}`;
-  return `<p class="foot figelse" id="figelse-${s._k}" data-s="${s._k}">${esc(`${part("The grain weight", F.grain, F.mu)} and ${part("the mash water", F.water, F.vu)} are set under ${nameIn(host)}, step ${i + 1}.`)}</p>`;
+  const F = figsOf(ed), i = live(ed).indexOf(host), fig = (k, x, u) => ({k, v: x.now != null ? `${x.now}${NB}${u}` : "–"});
+  return `<div class="foot figelse" id="figelse-${s._k}" data-s="${s._k}"><p>${esc(`Set under ${nameIn(host)}, step ${i + 1}:`)}</p>${readoutsHTML(`fe-${s._k}`, [fig("Grain weight", F.grain, F.mu), fig("Mash water", F.water, F.vu)])}</div>`;
 }
 /* SAVE: the recipe's mash figures with the changes, as CraftBeerPi keeps those changed in the recipe editor: a figure
    changed from the file's is named in typed, and the file's own is kept in beersmith, as the pre-heat is worked out
@@ -697,28 +698,63 @@ function strikeRows(ed, s, label) {
   return rows;
 }
 function strikeLineHTML(ed, s, label) { return readoutsHTML(`sl-${s._k}`, strikeRows(ed, s, label)); }
-/* a setting's help as its row shows it: with the Recipe Book's own part there (hBook); on the strike water step's
-   strike, where the HLT heats under it (hltIn), the words for that (under). K: the recipe's strike, for the strike's
-   row */
+/* a setting's help line as its row shows it: on the strike water step's strike, where the HLT heats under it (hltIn),
+   the words for that (under); a line that follows another setting (hBy: that setting, then a line for each of its
+   values, its blank taken as the step takes it); else its own. K: the recipe's strike, for the strike's row */
 function helpOf(s, label, m, K) {
   if (K && K.si === s && K.prop === label && m.under && hltIn(K)) return m.under.h;
-  return m.h && m.hBook && st.page !== "steps" ? `${m.h} ${m.hBook}` : m.h;
+  if (m.hBy) { const [p, by] = m.hBy, v = norm((s.props || {})[p]) || meta(s.type, p).blankAs; return by[v] || ""; }
+  return m.h || "";
 }
+/* what each of a setting's choices or special values does, a row each, [label, words] (means), with the Recipe Book's
+   own rows there (meansBook: blank, where Brew Steps needs a figure); for a time box, how to type one, first */
+function meansOf(s, label, m) {
+  const rows = [...(m.means || []), ...(st.page !== "steps" ? m.meansBook || [] : [])];
+  if (typeOf(s.type, label) === "time") rows.unshift(["Type", TWELVE ? "7, 7:30 or 730, then tap AM or PM" : "7, 7:30 or 19:30"]);
+  return rows;
+}
+/* which of a setting's rows says what it does now, lit as its button is: the choice it shows (a blank one as the step
+   takes it, blankAs), BLANK or NONE while it's blank, 0 at nought; -1 for none */
+function litOf(s, label, v, rows) {
+  const m = meta(s.type, label), blank = norm(v) === "", cur = blank && m.blankAs ? m.blankAs : norm(v);
+  const say = Array.isArray(typeOf(s.type, label)) && cur !== "" ? String((m.opts || {})[cur] || cur).toLowerCase() : null;
+  return rows.findIndex(([k]) => { const l = k.toLowerCase(); return say != null ? l === say : blank ? l === "blank" || l === "none" : l === "0" && num(v) === 0; });
+}
+/* a row's help: its line (wh), then what each choice or special value does (whl), the label as the control reads it,
+   the row for what it does now lit (on). A screen reader hears each row as a phrase, "Yes: AUTO on as it starts, off
+   as it ends."; each row's words have an id, so a choice button can be described by its own */
+const meansHTML = (id, rows, on = -1) => rows.length ? `<dl class="whl"${id ? ` id="${id}"` : ""}>${rows.map(([k, w], i) => `<dt${i === on ? ' class="on"' : ""}>${esc(k)}<span class="sr">: </span></dt><dd${id ? ` id="${id}-${i}"` : ""}${i === on ? ' class="on"' : ""}>${esc(w)}<span class="sr">.</span></dd>`).join("")}</dl>` : "";
+const helpHTML = (id, h, rows, on) => `${h ? `<p class="wh" id="wh-${id}">${esc(h)}</p>` : ""}${meansHTML(`whl-${id}`, rows, on)}`;
 /* the dough-in MashIn's pre-heat, under its rest, where it is over it: worked out from the strike, the mash water and
    the rest as they are typed */
 function preLineHTML(ed, s) {
   const K = strikeOf(ed), p = K.mi === s ? preheatIn(K) : null;
   return readoutsHTML(`pre-${s._k}`, p ? [{k: "Heats to", v: `${p.t.toFixed(1)}${NB}${U}`, n: "before the malt"}] : []);
 }
-/* the note under a MashIn's grain probe, where its grain weight and mash water are the recipe's: with a pre-heat, the
-   pre-heat comes first and the probe isn't used */
+/* what a MashIn's grain probe does, as its row's help: on the dough-in MashIn with a pre-heat, the pre-heat allows for
+   the grain and the probe isn't used; else what NONE does, and with a probe chosen but the grain weight or the mash
+   water missing, that it isn't used without what's missing (the figures are drawn under the probe's row) */
 function grainNote(ed, s, K) {
-  if (s === K.mi && K.S != null && K.pre(K.S) != null) return "While it has a pre-heat, the grain temperature probe isn't used.";
-  return `With no grain temperature probe, it heats to the ${s === K.mi ? "rest" : "strike"} temperature only.`;
+  if (s === K.mi && K.S != null && K.pre(K.S) != null) return {h: `Not used: ${nameIn(s)} heats before the malt instead.`, means: []};
+  const none = [["None", `heats to the ${s === K.mi ? "rest" : "strike"} only`]];
+  const lack = [K.F.grain.now == null && "the grain weight", K.F.water.now == null && "the mash water"].filter(Boolean);
+  if (norm((s.props || {}).Grain_Sensor) && lack.length) return {h: `Not used without ${lack.join(" and ")} below.`, means: none};
+  return {h: meta(s.type, "Grain_Sensor").h, means: none};
+}
+/* a row's help redrawn where what it says has changed: the row lit for a value typed, or the grain probe's as the mash
+   figures are typed. Only the column beside the control is redrawn, so the box being typed in keeps its focus */
+function paintHelp(ed, s, label) {
+  const lb = $(`#r-${s._k}-${label} > .lb`), c = $(`#i-${s._k}-${label}`);
+  if (!lb) return;
+  const t = document.createElement("div");
+  t.innerHTML = rowHTML(ed, s, label, st.page === "steps" && isRunning(s));
+  const nl = $(".lb", t), nc = t.querySelector(`#i-${s._k}-${label}`);
+  if (nl && lb.innerHTML !== nl.innerHTML) lb.innerHTML = nl.innerHTML;
+  if (c && nc) { const d = nc.getAttribute("aria-describedby"); if (d) c.setAttribute("aria-describedby", d); else c.removeAttribute("aria-describedby"); }
 }
 /* after a figure is typed: every line that follows it, on every plate, while the box being typed in keeps its focus and
-   what is typed: the strike's figures and help, the dough-in MashIn's pre-heat and its grain probe's note, the mash
-   water's and the grain weight's rows, where the HLT water goes, and where the figures are said on other MashIns */
+   what is typed: the strike's figures and help, the dough-in MashIn's pre-heat, every MashIn's grain probe help, the
+   mash water's and the grain weight's rows, where the HLT water goes, and where the figures are said on other MashIns */
 function paintFigs() {
   const ed = E();
   if (!ed) return;
@@ -730,7 +766,8 @@ function paintFigs() {
     const wh = $(`#wh-${K.si._k}-${K.prop}`), h = helpOf(K.si, K.prop, meta(K.si.type, K.prop), K);
     if (wh && wh.textContent !== h) wh.textContent = h;
   }
-  if (K.mi) { put(`pre-${K.mi._k}`, preLineHTML(ed, K.mi)); const gn = $(`#gn-${K.mi._k}`); if (gn) gn.textContent = grainNote(ed, K.mi, K); }
+  if (K.mi) put(`pre-${K.mi._k}`, preLineHTML(ed, K.mi));
+  live(ed).filter(x => x.type === "MashInStep").forEach(x => paintHelp(ed, x, "Grain_Sensor"));
   for (const f of FIG_KEYS) {
     const row = $(`#r-fig-${f}`);
     if (!row) continue;
@@ -1388,7 +1425,7 @@ function stepPlateHTML(ed, s, i) {
   const moving = ed.mv === s._k ? `<p class="pnote mv">Moving it: tap <b>PUT IT HERE</b> in the steps where it goes, or FIRST or LAST above them.</p>` : "";
   const placed = ch.tag === "new" && s._where ? `<p class="pnote"><b>Went in as step ${li + 1}, ${esc(s._where)}.</b> MOVE puts it elsewhere.</p>` : "";
   const parts = kc ? kc.parts : [{rows: Object.keys(s.props || {})}];
-  const K = strikeOf(ed), host = figHost(ed);
+  const host = figHost(ed);
   const body = [{rows: ["name", "type"]}, ...parts].map(p => {
     // the recipe's grain weight and mash water: under BrewStart's water, beside its HLT water; on a MashIn in place of
     // its own Grain_Kg and Mash_Water, on the figures' plate or saying where they are
@@ -1403,8 +1440,7 @@ function stepPlateHTML(ed, s, i) {
     const rows = p.adds ? addsHTML(ed, s, run) : rowList.join("");
     const when = p.when ? `<p class="whenl" id="when-${s._k}">${whenHTML(ed, s)}</p>` : "";
     const fill = p.fill && s._fill && ch.tag === "new" ? `<p class="pnote fill">${esc(s._fill)}</p>` : "";
-    const grain = figPart && s.type === "MashInStep", note = grain ? grainNote(ed, s, K) : p.note;
-    return `<div class="part">${p.h ? `<h3>${esc(p.h)}</h3>` : ""}${p.when ? cbClockHTML() : ""}${fill}${rows}${when}${note ? `<p class="foot"${grain ? ` id="gn-${s._k}"` : ""}>${esc(note)}</p>` : ""}</div>`;
+    return `<div class="part">${p.h ? `<h3>${esc(p.h)}</h3>` : ""}${p.when ? cbClockHTML() : ""}${fill}${rows}${when}</div>`;
   }).join("");
   return `<section class="plate${run ? " locked" : ""}${pickCls(s._k)}" id="p-${s._k}" data-k="${s._k}" aria-labelledby="h-${s._k}">${head}${lockNote}${moving}${placed}${body}</section>`;
 }
@@ -1415,50 +1451,57 @@ function rowHTML(ed, s, label, locked) {
   const K = s.type === "BrewStart" || s.type === "MashInStep" ? strikeOf(ed) : null;
   const rest = !!K && s.type === "MashInStep" && label === "Temp" && !!meta(s.type, label).rest && K.mi === s;
   const strike = !!K && K.si === s && K.prop === label, split = s.type === "BrewStart" && label === "Volume";
-  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "What it does. Changing it keeps the settings the new kind also has."} : rest ? meta(s.type, label).rest : meta(s.type, label);
+  const m = isName ? {n: "Name", h: "As Brew Day, the event line and BrewScribe show it."} : isType ? {n: "Kind of step", h: "Changing it keeps the settings both kinds have."} : rest ? meta(s.type, label).rest : meta(s.type, label);
   const v = isName ? s.name : isType ? s.type : (s.props || {})[label];
   const ov = !o ? undefined : isName ? o.name : isType ? o.type : (o.props || {})[label];
   const changed = !!o && !same(v, ov);
   const key = isName ? "name" : isType ? `type · ${s.type}` : label;
   const was = !changed ? null : isType ? kindName(ov) : isName ? ov : shownValue(s, label, ov);
-  // a time box says what it reads, as it's typed now rather than picked. hBook: help only the Recipe Book needs, where a
-  // setting may stay blank that Brew Steps needs
-  const h = isName || isType ? m.h : helpOf(s, label, m, strike ? K : null);
-  const help = h && !isName && !isType && typeOf(s.type, label) === "time" ? `${h} ${TWELVE ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."}` : h;
-  return `<div class="row${changed ? " chg" : ""}" id="r-${s._k}-${label}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${s._k}-${label}" id="n-${s._k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${s._k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
-    <div class="ct">${ctlHTML(s, label, v, locked, strike ? `wh-${s._k}-${label} sl-${s._k}` : rest ? `wh-${s._k}-${label} pre-${s._k}` : split ? `wh-${s._k}-${label} ws-${s._k}` : "")}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${split ? hltSplitHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${s._k}-${label}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
+  // the help: its line, and what each choice or special value does, the one for its value now lit; a MashIn's grain
+  // probe's follows its pre-heat and the mash figures
+  let h = isName || isType ? m.h : helpOf(s, label, m, strike ? K : null), means = isName || isType ? [] : meansOf(s, label, m);
+  if (K && s.type === "MashInStep" && label === "Grain_Sensor") ({h, means} = grainNote(ed, s, K));
+  const id = `${s._k}-${label}`, figs = strike ? `sl-${s._k}` : rest ? `pre-${s._k}` : split ? `ws-${s._k}` : "";
+  // each choice button is described by its own row; the help line, the rows no button has and the figures under the
+  // control describe the control as a whole
+  const t = isName || isType ? null : typeOf(s.type, label);
+  const says = Array.isArray(t) ? (m.opts ? Object.values(m.opts) : t).map(x => String(x).toLowerCase()) : [], own = {}, group = [];
+  means.forEach(([k], i) => { if (says.includes(k.toLowerCase())) own[k.toLowerCase()] = `whl-${id}-${i}`; else group.push(`whl-${id}-${i}`); });
+  const desc = [h && `wh-${id}`, ...(says.length ? group : means.length ? [`whl-${id}`] : []), figs].filter(Boolean).join(" ");
+  return `<div class="row${changed ? " chg" : ""}" id="r-${id}" data-s="${s._k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${id}" id="n-${id}">${esc(m.n)}</label>${helpHTML(id, h, means, litOf(s, label, v, means))}<p class="ky">${esc(key)}</p></div>
+    <div class="ct">${ctlHTML(s, label, v, locked, desc, own)}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${split ? hltSplitHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was)}<p class="why" id="need-${id}">${esc(needOf(s, label) || warnOf(s, label))}</p></div></div>`;
 }
-function ctlHTML(s, label, v, locked, desc) {
-  const id = `i-${s._k}-${label}`, dis = locked ? " disabled" : "", data = ` data-s="${s._k}" data-p="${label}"`;
-  if (label === "name") return `<textarea class="fld" id="${id}" rows="1"${data}${dis}>${esc(v)}</textarea>`;
+function ctlHTML(s, label, v, locked, desc, own = {}) {
+  const id = `i-${s._k}-${label}`, dis = locked ? " disabled" : "", data = ` data-s="${s._k}" data-p="${label}"`, dsc = desc ? ` aria-describedby="${desc}"` : "";
+  if (label === "name") return `<textarea class="fld" id="${id}" rows="1"${data}${dsc}${dis}>${esc(v)}</textarea>`;
   if (label === "type") {
     const known = Object.keys(CAT.KINDS);
-    return `<select class="fld" id="${id}"${data}${dis}>${(known.includes(v) ? known : [v, ...known]).map(t => `<option value="${esc(t)}"${t === v ? " selected" : ""}>${esc(kindName(t))}</option>`).join("")}</select>`;
+    return `<select class="fld" id="${id}"${data}${dsc}${dis}>${(known.includes(v) ? known : [v, ...known]).map(t => `<option value="${esc(t)}"${t === v ? " selected" : ""}>${esc(kindName(t))}</option>`).join("")}</select>`;
   }
   const t = typeOf(s.type, label), m = meta(s.type, label);
   if (Array.isArray(t)) {
     // a blank setting shows the choice the step takes for it (blankAs): a BrewStart saved with no Timing is Ready by
     const opts = m.opts ? Object.keys(m.opts) : t, cur = norm(v) === "" && m.blankAs ? m.blankAs : norm(v);
-    return `<div class="seg" role="radiogroup" aria-labelledby="n-${s._k}-${label}" id="${id}">${opts.map(x => `<button type="button" role="radio" aria-checked="${String(cur === x)}" data-set="${esc(x)}"${data}${locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : ""}>${esc((m.opts || {})[x] || x)}</button>`).join("")}</div>`;
+    return `<div class="seg" role="radiogroup" aria-labelledby="n-${s._k}-${label}"${dsc} id="${id}">${opts.map(x => { const d = own[String((m.opts || {})[x] || x).toLowerCase()]; return `<button type="button" role="radio" aria-checked="${String(cur === x)}"${d ? ` aria-describedby="${d}"` : ""} data-set="${esc(x)}"${data}${locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : ""}>${esc((m.opts || {})[x] || x)}</button>`; }).join("")}</div>`;
   }
   if (t === "kettle" || t === "sensor" || t === "actor") {
     const list = t === "kettle" ? D.KETTLES : t === "sensor" ? D.SENSORS : D.ACTORS;
-    return `<select class="fld" id="${id}"${data}${dis}><option value=""${norm(v) === "" ? " selected" : ""}>${esc(m.blank || "None chosen")}</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+    return `<select class="fld" id="${id}"${data}${dsc}${dis}><option value=""${norm(v) === "" ? " selected" : ""}>${esc(m.blank || "None chosen")}</option>${list.map(x => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
   }
-  if (t === "number") { const u = unitOf(m, s); return `<span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(norm(v))}"${data}${dis}${desc ? ` aria-describedby="${desc}"` : ""}${m.blank ? ` placeholder="${esc(m.blank)}"` : ""}>${u ? `<span>${esc(u)}</span>` : ""}</span>`; }
-  if (t === "time") return timeCtl(s, label, v, locked);
-  if (t === "date") return `<input class="fld" type="date" id="${id}" value="${esc(norm(v))}"${data}${dis}>`;
-  return `<textarea class="fld" id="${id}" rows="1"${data}${dis}>${esc(norm(v))}</textarea>`;
+  if (t === "number") { const u = unitOf(m, s); return `<span class="numf"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(norm(v))}"${data}${dis}${dsc}${m.blank ? ` placeholder="${esc(m.blank)}"` : ""}>${u ? `<span>${esc(u)}</span>` : ""}</span>`; }
+  if (t === "time") return timeCtl(s, label, v, locked, desc);
+  if (t === "date") return `<input class="fld" type="date" id="${id}" value="${esc(norm(v))}"${data}${dsc}${dis}>`;
+  return `<textarea class="fld" id="${id}" rows="1"${data}${dsc}${dis}>${esc(norm(v))}</textarea>`;
 }
 /* a time of day, typed in a box and read by readTime(); with 12-hour times, AM and PM are two buttons beside it, as a
    phone's number keys have no letters. A box with no time yet shows AM: BrewStart's water is nearly always for the
-   morning. It has no example time in it, which would read as a time set; its help line says how to type one, and the
-   box is described by that line and by what's needed under it. What can't be read stays in the box as typed (_tt), and
+   morning. It has no example time in it, which would read as a time set; its help says how to type one (TYPE), and the
+   box is described by its help and by what's needed under it. What can't be read stays in the box as typed (_tt), and
    the step has no time until it can be */
-function timeCtl(s, label, v, locked) {
+function timeCtl(s, label, v, locked, desc) {
   const id = `i-${s._k}-${label}`, t = hm(v), half = t ? halfOf(t) : s._half || "am";
   const why = locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : "";
-  const box = `<input class="fld tmbox" id="${id}" inputmode="numeric" autocomplete="off" maxlength="8" value="${esc(t ? boxText(t) : norm(s._tt))}" data-s="${s._k}" data-p="${label}" aria-describedby="wh-${s._k}-${label} need-${s._k}-${label}"${locked ? " disabled" : ""}>`;
+  const box = `<input class="fld tmbox" id="${id}" inputmode="numeric" autocomplete="off" maxlength="8" value="${esc(t ? boxText(t) : norm(s._tt))}" data-s="${s._k}" data-p="${label}" aria-describedby="${[desc, `need-${s._k}-${label}`].filter(Boolean).join(" ")}"${locked ? " disabled" : ""}>`;
   if (!TWELVE) return box;
   const b = h => `<button type="button" role="radio" aria-checked="${String(half === h)}" data-half="${h}" data-s="${s._k}" data-p="${label}"${why}>${h.toUpperCase()}</button>`;
   return `<div class="tmf" role="group" aria-labelledby="n-${s._k}-${label}">${box}<div class="seg ampm" role="radiogroup" aria-label="AM or PM" id="${id}-half">${b("am")}${b("pm")}</div></div>`;
@@ -1599,6 +1642,7 @@ function paintEdit(k, label) {
         $(`#st-${k}-${label}`).outerHTML = stHTML(ch, ov, k, label, ch ? (label === "name" ? ov : shownValue(s, label, ov)) : null);
       }
     }
+    if (label !== "name") paintHelp(ed, s, label);
     if (s.type === "BrewStart") { const w = $(`#when-${k}`), nd = $(`#need-${k}-${label}`); if (w) w.innerHTML = whenHTML(ed, s); if (nd) nd.textContent = needOf(s, label) || warnOf(s, label); }
     if (label === "name") { const h = $(`#h-${k}`); if (h) h.innerHTML = `<span class="n">${ed.doc.steps.indexOf(s) + 1}</span>${esc(s.name || kindName(s.type))}`; }
   }
@@ -1644,10 +1688,10 @@ const coverTop = () => wide() ? $("#pane").getBoundingClientRect().top : stickTo
 /* while BrewStart's time is set, its time box (with AM and PM) stays in view, and so does what is said under it: the
    time in words, which shows a slip of twelve hours, or with no time yet what it needs. Where both don't fit, the box
    wins. The page scrolls as little as it can, clear of the sticky tool row and the pinned clock above, and of a phone's
-   save bar and tabs below (their scroll margins in recipes.css), and doesn't leave When's heading cut in two. Called as
-   When opens and after a key or a tap, never as a box is left: a scroll between a finger going down and coming up can
-   put the tap on another control. A phone's on-screen keyboard covers the page without making it shorter, so the
-   visual viewport is checked too */
+   save bar and tabs below (their scroll margins in recipes.css), and doesn't leave When's heading or a setting's row
+   cut in two. Called as When opens and after a key or a tap, never as a box is left: a scroll between a finger going
+   down and coming up can put the tap on another control. A phone's on-screen keyboard covers the page without making
+   it shorter, so the visual viewport is checked too */
 function keepWhenInView(k) {
   const box = $(`#i-${k}-StartTime`);
   if (!box) return;
@@ -1662,9 +1706,14 @@ function keepWhenInView(k) {
     if (over > 0 && room > 0) sc.scrollTop += Math.min(over, room);
   }
   if (sc.scrollTop === was) return;
-  // When's heading goes out of view whole rather than cut in two; the box is well below it, so stays in view
-  const h = ctl.closest(".part").querySelector(":scope > h3"), top = coverTop(), r = h && h.getBoundingClientRect();
-  if (r && r.top < top - 1 && r.bottom > top + 1) sc.scrollTop += r.bottom - top;
+  // what the pinned bars cut goes out of view whole: When's heading, or a setting's row under the clock band, so no
+  // help shows without its control. The time's own row stays, and the box is well below what goes
+  const part = ctl.closest(".part"), top = coverTop(), band = $(".cbbar", part), own = box.closest(".row");
+  const h = part.querySelector(":scope > h3"), r = h && h.getBoundingClientRect();
+  if (r && r.top < top - 1 && r.bottom > top + 1) return void (sc.scrollTop += r.bottom - top);
+  const under = band ? Math.max(top, band.getBoundingClientRect().bottom) : top;
+  const cut = $$(".row", part).filter(x => x !== own).map(x => x.getBoundingClientRect()).find(b => b.top < under - 1 && b.bottom > under + 1);
+  if (cut) sc.scrollTop += cut.bottom - under;
 }
 /* a new BrewStart opens at its When settings with its time box ready: the time is the one thing only the brewer knows.
    The column (or, one thing at a time, the way back) still says where it went */
