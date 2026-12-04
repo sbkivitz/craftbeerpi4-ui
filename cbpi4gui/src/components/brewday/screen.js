@@ -174,8 +174,9 @@ const TNAMES = ["Hop stand", "Yeast", "Vorlauf"], TNLEN = 24, TNMAX = 6;
 const tfmt = DEMO.tfmt;
 // SOUND, for the timers and CraftBeerPi's alerts, on this device only: the phone can stay quiet while the monitor beeps
 const SOUND_KEY = "cbpi.brewday.sound";
-// how CraftBeerPi words a timer's alarm (TimersController._finish), to know it before the timers' own message names it
-const TIMER_RAN_OUT = /^The \d+(?::\d\d){1,2} timer has run out\.$/;
+// how CraftBeerPi words a timer's alarm (TimersController._ring), to know it before the timers' own message names it:
+// "15:00 timer done" from core 4.7.7.post108, "The 15:00 timer has run out." before it
+const TIMER_RAN_OUT = /^(?:\d+(?::\d\d){1,2} timer done|The \d+(?::\d\d){1,2} timer has run out\.)$/;
 
 /* ---------- the screen's markup: the mockup's page, after layout B's moves ---------- */
 const MORE = [["#/dashboard", "Dashboard"], ["#/fermenterprofile", "Fermenter profile"], ["#/plugins", "Plugins"], ["#/system", "System"], ["#/about", "About"]];
@@ -5095,7 +5096,7 @@ function scribeTake(b) {
   if (SM.ids[b.entry_id] != null) return SM.ids[b.entry_id] === key ? [200, ok()] : [409, {error: "BrewScribe already has a different reading saved under this one's ID, so this one wasn't saved.", reason: "entry_id_reused"}];
   if (!S.log) return [409, {error: S.why_not, reason: "no_open_log"}];
   if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so this reading wasn't saved. Check BrewScribe's page, then try again.", reason: "log_changed"}];
-  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved: record it on BrewScribe's page.`, reason: "vessel_unknown"}];
+  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved. Record it on BrewScribe's page.`, reason: "vessel_unknown"}];
   SM.ids[b.entry_id] = key;
   rd.saved = {entry_id: b.entry_id, value: b.value, text, occurred_at: new Date().toISOString()};
   return [201, ok()];
@@ -5707,7 +5708,7 @@ function rdTake(b) {
   if (L.every(r => SM.ids[r.entry_id] != null)) return [200, ok(L.map(r => said[r.entry_id]))];
   if (!S.log) return [409, {error: S.why_not, reason: "no_open_log"}];
   if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so this reading wasn't saved. Check BrewScribe's page, then try again.", reason: "log_changed"}];
-  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved: record it on BrewScribe's page.`, reason: "vessel_unknown"}];
+  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved. Record it on BrewScribe's page.`, reason: "vessel_unknown"}];
   return [201, ok(L.map((r, i) => { if (SM.ids[r.entry_id] == null) { SM.ids[r.entry_id] = keys[i]; said[r.entry_id] = DEMO.rdApply(S, b.title, r, lvTaken()); } return said[r.entry_id]; }))];
 }
 function cmdLoad(i) {
