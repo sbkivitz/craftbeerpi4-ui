@@ -6,7 +6,9 @@
 //   time ("14:35") and the same by CLOCK_FORMAT in parts ({digits: "2:35", half: "PM"}, util/timefmt.js timeParts), how
 //   fast the brewing clock runs, and for the new boil kettle, under BoilPower 0.0.3.post7 or later, {from: its boil
 //   point, edge: where its targets stop being BOIL, hold: the temperature it holds or null} (else null).
-//   hist = {start, steps: [[t, n]], v: {hlt, mt, bk: [[t, PV, SV or null, OUT % or null]]}}, a row every 10 s.
+//   hist = {start, steps: [[t, n]], v: {hlt, mt, bk: [[t, PV, SV or null, OUT % or null, (unused), goal or null, the
+//   goal's words]]}}, a row every 10 s. The goal: where the vessel should settle through the strike and the mash-in, a
+//   dashed blue line with its words on it ("HEAT TO 161.0", "REST 152"), the screen's gGoalNow.
 //   t is seconds since local midnight: the demo's clock, or CraftBeerPi's brewing clock (history.js).
 // Not here: the mockup's option B, a DRAWING / GRAPHS panel, and the mockup's demo history, which is
 // demo data (demo.js history()). Temperatures follow the unit: the mockup's thresholds are in °F.
@@ -29,7 +31,8 @@ export function graphSummary(G, v) {
   const B = v === "bk" && G.BK;
   const tgt = B ? (last[2] == null ? "" : last[2] < B.edge ? `; target ${last[2].toFixed(1)} ${G.U}` : `; the boil counts from ${B.from.toFixed(1)} ${G.U}`)
     : last[2] != null ? `; target ${last[2].toFixed(1)} ${G.U}` : "";
-  return `${G.VNAME[v]}, ${GSAY[G.span]}: ${how}${tgt}${last[3] != null ? `; element ${last[3]} %` : ""}.`;
+  const goal = last[5] != null ? `; to settle at ${last[5].toFixed(1)} ${G.U} (${String(last[6] || "").toLowerCase().replace(/ [\d.]+$/, "")})` : "";
+  return `${G.VNAME[v]}, ${GSAY[G.span]}: ${how}${tgt}${goal}${last[3] != null ? `; element ${last[3]} %` : ""}.`;
 }
 /* from the last three minutes of readings; only while heading for the target, and only up to two hours away. The new boil
    kettle heads for its hold, or for the boil point while its target is BOIL */
@@ -75,7 +78,7 @@ export function graphSVG(G, v, w, h, id, tw = w) {
   let lo = Infinity, hi = -Infinity;
   for (const p of pts) {
     if (p[0] < t0) continue;
-    for (const x of [p[1], svOf(p), hoOf(p)]) if (x != null) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    for (const x of [p[1], svOf(p), hoOf(p), p[5]]) if (x != null) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
   }
   if (lo === Infinity) lo = hi = G.V[v].pv ?? (G.U === "°C" ? 20 : 68);
   const pad = Math.max(0.5, (hi - lo) * 0.08), least = (G.span === "10" ? 4 : G.span === "30" ? 8 : 20) * per(G);
@@ -84,10 +87,13 @@ export function graphSVG(G, v, w, h, id, tw = w) {
   const X = t => (t - t0) / (t1 - t0) * w, Y = T => yB - (T - lo) / (hi - lo) * (yB - yT);
   let grid = "", gl = "", tl = "", marks = "", nums = "";
   const gs = [0.5, 1, 2, 5, 10, 20, 25, 50, 100].find(s => (yB - yT) * s / (hi - lo) >= 24) || 100;
+  /* a scale figure is left out where it would sit on a goal line */
+  const goals = [...new Set(pts.filter(p => p[0] >= t0 && p[5] != null).map(p => Y(p[5])))];
   for (let g = Math.ceil(lo / gs) * gs; g <= hi; g += gs) {
     const y = Y(g);
     if (y < yT + 11 || y > yB - 2) continue;
     grid += `M0 ${f(y)}H${w}`;
+    if (goals.some(q => q > y - 14 && q < y + 4)) continue;
     gl += `<text x="3" y="${f(y - 3)}">${gs < 1 ? g.toFixed(1) : Math.round(g)}</text>`;
   }
   /* the time labels by the clock's setting (G.tparts): in 12-hour AM or PM on the first label and wherever the half
@@ -112,8 +118,16 @@ export function graphSVG(G, v, w, h, id, tw = w) {
   }
   /* PV and SV lines (and the new boil kettle's hold), broken where readings stopped; OUT as a stepped band */
   let pv = "", sv = "", ho = "", out = "", pen = false, svOn = false, hoOn = false, outOn = false, prev = -1e9, lastPv = null;
+  /* the goal: a dashed line, broken where it changes, and its words just after where its last run comes into view */
+  let goal = "", goalOn = false, goalAt = null, goalLab = "";
   for (const p of pts) {
     const x = f(X(p[0])), gap = p[0] - prev > gapAfter, s2 = svOf(p), h2 = hoOf(p);
+    if (p[5] == null || (goalAt && (p[5] !== goalAt[1] || p[6] !== goalLab))) goalOn = false;
+    if (p[5] != null) {
+      const y = f(Y(p[5]));
+      if (!goalOn) { goal += `M${x} ${y}`; goalAt = [Math.max(0, X(p[0])), p[5]]; goalLab = p[6] || ""; } else goal += `H${x}`;
+      goalOn = true;
+    }
     if (gap || p[1] == null) pen = false;
     if (p[1] != null) { pv += `${pen ? "L" : "M"}${x} ${f(Y(p[1]))}`; pen = true; lastPv = p; }
     if (gap || s2 == null) svOn = false;
@@ -132,10 +146,20 @@ export function graphSVG(G, v, w, h, id, tw = w) {
   const gapRect = lastPv && t1 - lastPv[0] > late ? `<rect class="g-gap" x="${f(X(lastPv[0]))}" y="${yT}" width="${f(w - X(lastPv[0]))}" height="${f(yB - yT)}"/>` : "";
   const dot = lastPv ? `<circle class="g-dot" cx="${f(X(lastPv[0]))}" cy="${f(Y(lastPv[1]))}" r="3"/>` : "";
   const outLabel = all.some(p => p[3] != null) ? "OUT" : "OUT – –";
+  let goalText = "";
+  if (goalAt && goalLab) {
+    /* its words just after where it comes into view, on the side away from the PV line there, where there's room */
+    const gy = Y(goalAt[1]), gx = Math.min(Math.max(goalAt[0], 30) + 4, w - 4), end = gx > w - 90;
+    const near = pts.filter(q => q[1] != null && Math.abs(X(q[0]) - (end ? gx - 40 : gx + 40)) <= 40).map(q => Y(q[1]));
+    const pvAbove = near.length ? near.reduce((a, b) => a + b) / near.length < gy : false;
+    const roomAbove = gy - 5 >= yT + 11, roomBelow = gy + 14 <= yB - 2;
+    const above = pvAbove ? !roomBelow : roomAbove;
+    goalText = `<text class="g-gt" x="${f(gx)}" y="${f(above ? gy - 5 : gy + 14)}"${end ? ' text-anchor="end"' : ""}>${goalLab}</text>`;
+  }
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="${lost ? "stale" : ""}" aria-hidden="true" focusable="false">`
     + `<defs><clipPath id="${id}-c"><rect x="0" y="${yT - 3}" width="${w}" height="${yB - yT + 6}"/></clipPath></defs>`
     + `<path class="g-grid" d="${grid}"/>${gapRect}<path class="g-mark" d="${marks}"/>`
     + `<path class="g-base" d="M0 ${yO}H${w}"/>${out ? `<path class="g-out" d="${out}"/>` : ""}<text class="g-bl" x="3" y="${yO - 2}">${outLabel}</text>`
-    + `<g clip-path="url(#${id}-c)">${pw ? `<path class="g-ref" d="${sv}"/><path class="g-sv" d="${ho}"/>` : `<path class="g-sv" d="${sv}"/>`}<path class="g-pv" d="${pv}"/></g>${dot}`
-    + `<g class="g-gl">${gl}</g><g class="g-tl">${tl}</g><g class="g-mn">${nums}</g></svg>`;
+    + `<g clip-path="url(#${id}-c)">${pw ? `<path class="g-ref" d="${sv}"/><path class="g-sv" d="${ho}"/>` : `<path class="g-sv" d="${sv}"/>`}${goal ? `<path class="g-goal" d="${goal}"/>` : ""}<path class="g-pv" d="${pv}"/></g>${dot}`
+    + `${goalText}<g class="g-gl">${gl}</g><g class="g-tl">${tl}</g><g class="g-mn">${nums}</g></svg>`;
 }

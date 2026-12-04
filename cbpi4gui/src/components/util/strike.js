@@ -66,3 +66,16 @@ export function doughIn(S, mn, unit, rest, waterL) {
   const v = num(S) - Cw * Math.max(0, num(rest) - (Tt || 0)) / W;
   return lim[1] < lim[0] ? null : Math.round(Math.max(lim[0], Math.min(lim[1], v)) * 10) / 10;
 }
+
+/* how far under the strike CraftBeerPi heats the HLT (cbpi.strike.cut(), core 4.7.7.post104), so the heat the HLT keeps
+   once the strike water has moved brings the mash up to its rest rather than past it: six-tenths of the strike's lead
+   over the rest, times the share of the HLT's water that stays behind, d = 0.6 (S - R)(V - M) / V, rounded up to 0.1.
+   V is the HLT's fill and M the mash water in force, in one unit. 0 where nothing is left above the rest (S at or under
+   it, or V no more than M), without a fill or a mash water, or where it would be under 0.05 (CUT_LEAST) */
+export const CUT_SHARE = 0.6;
+export function strikeCut(S, rest, V, M) {
+  const s = num(S), r = num(rest), v = positive(V), m = positive(M);
+  if (s == null || r == null || v == null || m == null || s <= r + 1e-9 || v <= m + 1e-9) return 0;
+  const d = CUT_SHARE * (s - r) * (v - m) / v;
+  return d < 0.05 ? 0 : Math.ceil(d * 10 - 1e-6) / 10;
+}

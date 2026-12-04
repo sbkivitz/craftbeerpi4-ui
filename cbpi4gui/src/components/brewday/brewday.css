@@ -475,6 +475,17 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .bssay.past{color:#ffd9a0}
 :where(html.bd-page) .bswat{font:500 15px/1.35 var(--sans);color:var(--text-2)}
 :where(html.bd-page) .bswat b{font-weight:600;color:var(--prompt)}
+/* Heat strike water's key figures, with a cut (bsFigs): label, figure and a few words a row, to read at a glance */
+:where(html.bd-page) .bsfig{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);column-gap:12px;row-gap:6px;align-items:baseline;margin:0}
+:where(html.bd-page) .bsfig dt{font:600 14px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+:where(html.bd-page) .bsfig dd{margin:0;font:600 18px/1.2 var(--cond);letter-spacing:.02em;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+:where(html.bd-page) .bsfig dd.nt{font:500 14px/1.25 var(--cond);letter-spacing:.03em;color:var(--text-3);white-space:normal}
+/* the grain line's figures (the same grid): where the mash would land, against the rest, in Note Amber */
+:where(html.bd-page) .gfig{padding:2px 2px 0}
+:where(html.bd-page) .gfig dd.off,:where(html.bd-page) .gfig dd.nt.off{color:#ffd9a0}
+/* a label leading a row's note line (MashIn's at the malt), in the condensed capitals */
+:where(html.bd-page) .step .pk{margin-right:6px;font:600 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+:where(html.bd-page) .step[aria-current] .pk{color:#b8cde0}
 /* BrewStart's water more than the HLT holds, where the Hardware page gives its capacity: a line in Note Amber under the
    water's figure, in the BrewStart box, in FORECAST and in the HLT water box (hltOver). It refuses nothing */
 :where(html.bd-page) .vover{margin:2px 0 0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
@@ -491,7 +502,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .swsp{margin:0}
 /* the strike water with the recipe's strike (STRIKE-CARD.md): no card. A line under a step's row, only when there is
    something to say: under BrewStart's, GRAIN small at its start, then the grain colder or warmer than the recipe's in
-   Note Amber with ADJUST STRIKE TO across the column under it, or why there is no grain check in Soft Steel; under
+   Note Amber with RAISE or LOWER STRIKE across the column under it, or why there is no grain check in Soft Steel; under
    MashIn's, a pre-heat stuck short, with ADD THE MALT NOW. The row and its line are one list item */
 :where(html.bd-page) .sline{display:grid;gap:6px;padding:8px 2px 2px}
 :where(html.bd-page) .cchk{margin:0;min-width:0;font:500 16px/1.35 var(--sans);color:var(--text);text-wrap:pretty}
@@ -1190,6 +1201,11 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .g-sv{fill:none;stroke:var(--sv);stroke-width:1.6;stroke-linejoin:round}
 :where(html.bd-page) .g-sv.g-dash{stroke-dasharray:7 5}
 :where(html.bd-page) .g-ref{fill:none;stroke:var(--text-3);stroke-width:1.4;stroke-dasharray:7 5}
+/* where the vessel should settle through the strike and the mash-in (graphs.js goal): dashed blue, its words on it */
+:where(html.bd-page) .g-goal{fill:none;stroke:#8ec5ff;stroke-width:1.8;stroke-dasharray:8 5}
+:where(html.bd-page) .g-gt{font:600 12px var(--cond);letter-spacing:.06em;fill:#8ec5ff;paint-order:stroke;stroke:var(--face);stroke-width:3px;stroke-linejoin:round}
+:where(html.bd-page) svg.stale .g-goal{stroke:#6b7785}
+:where(html.bd-page) svg.stale .g-gt{fill:#6b7785}
 :where(html.bd-page) .g-pv{fill:none;stroke:var(--pv);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 3px rgb(255 75 62/.5))}
 :where(html.bd-page) .g-dot{fill:var(--pv)}
 :where(html.bd-page) .g-gap{fill:#0b1117}

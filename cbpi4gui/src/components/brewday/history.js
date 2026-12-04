@@ -160,7 +160,7 @@ export function createHistory() {
       const rows = hist.v[v], r = row(v, slot), p = rows.length ? rows[rows.length - 1] : null;
       for (let k = fill - 1; k >= 1; k--) {
         const t = slot - k * STEP, pv = p && p[1] != null && r[1] != null ? +(p[1] + (r[1] - p[1]) * (t - p[0]) / (slot - p[0])).toFixed(2) : r[1];
-        rows.push([t, pv, r[2], r[3]]);
+        rows.push([t, pv, r[2], r[3], null, r[5] ?? null, r[6] ?? null]);
       }
       rows.push(r);
       const old = slot - MAX_BACK - 1800;

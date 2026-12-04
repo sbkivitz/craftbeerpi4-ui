@@ -23,6 +23,7 @@
 // lv-read-sparge, lv-read-last, lv-read-boil, lv-read-hop, lv-read-after and lv-read-sensor) runs on
 // this, so it can be compared with the mockup pixel for pixel.
 import { swModel, SW_MORNING, SW_LEVER_S } from "./strike-demo";
+import { strikeCut } from "../util/strike";
 import { bsHoldWords, HSW } from "./live";
 import { formatTimeOfDay, TWELVE_HOUR } from "../util/timefmt";
 
@@ -1290,26 +1291,32 @@ const SCENES = {
   "sw-give-open": () => Object.assign(SCENES["sw-missing-steps"](), {base: "sw-missing-steps", open: {swOpen: "give"}}),
   "sw-gave": () => Object.assign(SCENES["sw-typed"](), {base: "sw-typed", open: {swOpen: "give"}}),
   /* the strike water with the recipe's strike (STRIKE-CARD.md), the moments with the recipe's figures as the plan:
-     BrewStart's temperature is the recipe's strike, 134.6 °F for Test Recipe v5 (swd.plan). There is no card: the
+     BrewStart's temperature is the recipe's strike, 134.6 °F for Test Recipe v5 (swd.plan), which CraftBeerPi heats the
+     HLT a little under (its cut), to 132.2 °F with its 15 gal. There is no card: the
      figures are on BrewStart's and MashIn's rows, and the grain check says something under BrewStart's row only when it
-     has something to say. #card-plan the night before, nothing to say; #card-campden BrewStart's Campden reminder with
-     the jug, LOG open; #card-cold a cold garage, the boil kettle's probe reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the recipe's and offers ADJUST STRIKE
-     TO; #card-used ADJUST STRIKE TO pressed; #card-warm a warm garage, the probe reading 73.0 °F (72.0 °F without its
+     has something to say. #card-plan the night before, nothing to say; #card-campden BrewStart's Campden reminder, LOG
+     open; #card-cold a cold garage, the boil kettle's probe reading 41.0 °F (40.0 °F without its offset), so GRAIN says it is colder than the
+     recipe's and offers RAISE STRIKE; #card-used RAISE STRIKE pressed; #card-warm a warm garage, the probe reading 73.0 °F (72.0 °F without its
      offset), so the mash would land 0.67 °F over the rest, more than the 0.5 °F it may; #card-novol no HLT water given;
      #card-nobs a recipe without its strike figures; #card-working the check being worked out, nothing to say;
      #card-heat BrewStart heating; #card-move the water hot and held; #card-moved the water in the mash tun, MashIn's
      pre-heat; #card-stall the pre-heat stuck short, ADD THE MALT NOW; #card-asked the malt asked for, the Mash Tun
      reading coil water. bss: where the strike in use came from as the moment set it (from, with ADJUST's grain), and a
      stalled pre-heat (stall), as CraftBeerPi keeps them. then: finished once the recipe is built, with the strike
-     water's figures (H.K(), strike-demo.js cardK) */
+     water's figures (H.K(), strike-demo.js cardK) and what the HLT heats to for a strike (H.heat) */
   "card-plan": () => cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})),
   "card-cold": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 41.0; return Object.assign(s, {base: "card-plan"}); },
-  /* #card-campden: the night before, BrewStart's water just saved: its Campden reminder, with the jug, at the top of LOG */
-  "card-campden": () => { const s = SCENES["card-plan"](); s.events.unshift(["21:12:20", `${HSW}: ${campdenWords(s.swd.vol, s.swd.jug)}`, "from CraftBeerPi", ""]); return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
+  /* #card-campden: the night before, BrewStart's water just saved: its Campden reminder at the top of LOG */
+  "card-campden": () => { const s = SCENES["card-plan"](); s.events.unshift(["21:12:20", `${HSW}: ${campdenWords(s.swd.vol)}`, "from CraftBeerPi", ""]); return Object.assign(s, {base: "card-plan", open: {logOpen: true}}); },
   "card-used": () => {
     const s = SCENES["card-cold"]();
     s.bss = {from: "adjusted"};
-    s.then = (st, H) => { const K = H.K(), g = K.grain, u = K.use(g); st.bss.grain = g; st.events.unshift(["21:12:40", `Strike adjusted to ${u.toFixed(1)} °F for ${Math.round(g)} °F grain, was 134.6 °F`, "confirmed", "ok"]); H.swSet(u); };
+    s.then = (st, H) => {
+      const K = H.K(), g = K.grain, u = K.use(g), was = st.swd.plan, h = H.heat(u);
+      st.bss.grain = g;
+      st.events.unshift(["21:12:40", `Strike ${was.toFixed(1)} → ${u.toFixed(1)} °F for ${Math.round(g)} °F grain${Math.abs(h - u) >= 0.05 ? ` · HLT ${h.toFixed(1)} °F` : ""}`, "confirmed", "ok"]);
+      H.swSet(u);
+    };
     return s;
   },
   "card-warm": () => { const s = SCENES["card-plan"](); s.v.bk.pv = 73.0; return Object.assign(s, {base: "card-plan"}); },
@@ -1324,18 +1331,20 @@ const SCENES = {
   "card-noweight": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; s.swd.rec = {water: 8.26}; return Object.assign(s, {base: "card-plan"}); },
   "card-nobs": () => { const s = cardOf(swDay(21 * 3600 + 12 * 60 + 5, {})); s.swd.from = null; s.swd.plan = 126; return Object.assign(s, {base: "card-plan"}); },
   "card-working": () => { const s = SCENES["card-plan"](); s.swd.has = null; s.swd.work = {since: s.t - 8, why: "recipe"}; return Object.assign(s, {base: "card-plan"}); },
-  "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, SW_FROM.bs)),
-  "card-move": () => cardOf(swMorning(DAY2 + 6 * 3600 + 51 * 60 + 10, SW_FROM.bs)),
+  "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, swHeat0())),
+  "card-move": () => cardOf(swMorning(DAY2 + 6 * 3600 + 51 * 60 + 10, swHeat0())),
   /* the water in the mash tun 40 s after NEXT: MashIn heats it to its pre-heat with the pump running, and asks for the
-     malt there. Its target and reading follow the card's figures, set once the recipe is built */
+     malt there. Its target and reading follow the card's figures, set once the recipe is built; the HLT, its water
+     left after the strike, 2.3 °F under what it was heated to, as the model has it for v5 */
   "card-moved": () => {
-    const s = cardOf(swMorning(SW_MOVED + 40, SW_FROM.bs));
+    const s = cardOf(swMorning(SW_MOVED + 40, swHeat0()));
     s.banner = null; s.recipe.wait = true; s.a.wortPump = {on: true};
     s.events = s.events.filter(e => !/add malt/.test(e[1]));
     s.then = (st, H) => {
-      const t = H.K().pre(st.swd.plan);
+      const h = H.heat(st.swd.plan), t = H.K().pre(h);
       st.events = st.events.map(e => e[1].startsWith("MashIn started") ? [e[0], `MashIn started, mash tun target ${t.toFixed(1)} °F`, e[2], e[3]] : e);
       Object.assign(st.v.mt, {sv: t, own: t, pv: +(t - 1.6).toFixed(1), mode: "auto"});
+      st.v.hlt.pv = +(h - 2.3).toFixed(1);
     };
     return s;
   },
@@ -1351,6 +1360,9 @@ const SCENES = {
       /* the HERMS outlet reads the water left in the HLT's coil, with nothing flowing through it; the tun's outlet the
          water in the tun. PV is whichever the control probe is (MT_AT); an info-only probe shows the other */
       const coil = +(st.v.mt.sv + 3.4).toFixed(1), tun = +(st.v.mt.sv - 0.2).toFixed(1);
+      /* the coil sits in the HLT's water, which the HERMS ran a little over the tun's target to push heat into it, so
+         the HLT reads what the coil's still water does */
+      Object.assign(st.v.hlt, {pv: coil, sv: +(st.v.mt.sv + 3.6).toFixed(1)});
       st.v.mt.pv = MT_AT === "tun" ? tun : coil;
       if (INFO_AT) st.v.mt.info = INFO_AT === "coil" ? coil : tun;
       st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
@@ -1567,24 +1579,23 @@ function swDay(t, o) {
     ["21:13:01", "Checked before starting: probes, clock, reminders", "all passed", "ok"]);
   return s;
 }
-/* a strike water moment as the card has it (STRIKE-CARD.md): BrewStart's temperature BeerSmith's strike, as ADD
-   BREWSTART fills it, and nothing in LOG about USE, which the card doesn't have */
-/* the jug of the HLT's treated water drawn the night before, to cool the HLT after the strike: CraftBeerPi's figure (the
-   strike state's jug, gal), 1.1 gal for Test Recipe v5 */
-const SW_JUG = 1.1;
-/* BrewStart's Campden reminder (its notify_campden, said as the step's water is saved), its dose in quarter tablets, 1
-   per 20 gal, and after it, with a jug, where the jug comes from (notify_campden_jug) */
-function campdenWords(vol, jug) {
-  const q = Math.max(1, Math.ceil(vol / 20 * 4 - 1e-9)), w = Math.floor(q / 4), tablets = `${w || ""}${["", "¼", "½", "¾"][q % 4]}`;
-  return `Campden: ${tablets} tablet(s) for ${+(+vol).toFixed(2)} gal of brewing water - 1 per 20 gal / 75 L. Crush it and stir it in; it clears chlorine and chloramine within minutes, in cold water or hot.${jug > 0 ? ` Then draw ${+jug.toFixed(1)} gal into a jug and leave it by the HLT: it cools the HLT after the strike.` : ""}`;
+/* a strike water moment as the card has it (STRIKE-CARD.md): BrewStart's temperature the recipe's strike, as an import
+   fills it (the HLT heats to it less the cut), and nothing in LOG about USE, which the card doesn't have */
+/* BrewStart's Campden reminder (its notify_campden, said as the step's water is saved): the dose and the water it is
+   for, its dose in quarter tablets, 1 per 20 gal: "Campden: ¾ tablet for 15 gal", "Campden: 1½ tablets for 25.4 gal" */
+function campdenWords(vol) {
+  const q = Math.max(1, Math.ceil(vol / 20 * 4 - 1e-9)), w = Math.floor(q / 4);
+  return `Campden: ${w || ""}${["", "¼", "½", "¾"][q % 4]} tablet${q > 4 ? "s" : ""} for ${+(+vol).toFixed(2)} gal`;
 }
 function cardOf(s) {
   if (s.swd.from && s.swd.from.bs != null) s.swd.plan = s.swd.from.bs;
-  s.swd.jug = SW_JUG;
   s.swd.was = null;
   s.events = s.events.filter(e => !/^Strike water set to/.test(e[1]));
   return s;
 }
+/* the HLT's target for the recipe's strike in the morning moments, before the moment is built: the recipe's strike less
+   the cut CraftBeerPi works out for its rest, 15 gal in the HLT and its mash water (132.2 °F for Test Recipe v5) */
+const swHeat0 = () => +(SW_FROM.bs - strikeCut(SW_FROM.bs, SW_PLAN0, SW_VOL0, SW_FROM.forGrain + SW_FROM.dead)).toFixed(1);
 /* brew day, from BrewStart's heating start: BrewStart (1.3.0) heats the HLT on its own AUTO at the rig's rate to plan,
    and once the water is half a degree short of it, as it counts it there, holds it and asks for it to be moved; it
    stays the current step until Next (bsHeat: "heating", then "holding"). At SW_MOVED the water is in the mash tun and
@@ -1602,7 +1613,7 @@ function swMorning(t, plan) {
   log.push([hhmmss(heat), `${HSW}: Time to heat - the water should be ready by ${SW_DAY}, ${todS("07:00")}.`, "from CraftBeerPi", ""],
     [hhmmss(heat), `${HSW}: heating, HLT target ${plan.toFixed(1)} °F`, "by recipe", ""]);
   Object.assign(s.a, {hltPump: {on: true}});
-  s.swd.g = {from: 59.8, heat, hot, plan, ask, marks: []};
+  s.swd.g = {from: 59.8, heat, hot, plan, ask, rest: 126, marks: []};
   if (t < SW_MOVED) {
     s.recipe.cur = 0;
     s.recipe.bsHeat = held ? "holding" : "heating";
@@ -1724,6 +1735,8 @@ function gRun(runs, t) {
   for (const [a, b, v] of runs || []) if (t >= a && t < b) return v;
   return null;
 }
+/* a goal is a run of [from, to, value, its words on the graph] */
+const gGoalRun = (runs, t) => (runs || []).find(([a, b]) => t >= a && t < b) || null;
 const gWob = (t, k) => 0.16 * Math.sin(t / 47 + k) + 0.09 * Math.sin(t / 13.7 + 2.3 * k) + 0.05 * Math.sin(t / 5.1 + 1.7 * k);
 
 function gDemo(scene, now, x = {}) {
@@ -1734,7 +1747,9 @@ function gDemo(scene, now, x = {}) {
      (g.ask). The steps' starts are swMorning's (g.marks). #sw-hand: the HLT on its own AUTO from g.heat, and no recipe
      begun. Times run on past midnight, so the end is a day and a bit on. The mash tun's probe sits at the coil's outlet:
      it reads the strike water as it comes through the coil, and with the pump stopped for the dough-in, the HLT's
-     water. x.pv: the moment's readings; x.hltSv: the HLT's target */
+     water. x.pv: the moment's readings; x.hltSv, x.mtSv: the HLT's and the Mash Tun's targets. The goal lines: the HLT's
+     what BrewStart heats the strike water to while it heats and holds it (g.plan, the strike less its cut), the Mash
+     Tun's MashIn's rest from the move (g.rest) */
   const g = x.sw;
   if (g) {
     const Z = now + 3600, start = now - 8 * 3600, hot = g.hot ?? Infinity, mv = g.moved ?? Infinity, kal = g.plan <= 126;
@@ -1755,8 +1770,9 @@ function gDemo(scene, now, x = {}) {
     if (now >= mv) out.push([mv, Z, kal ? [0, 6] : 0]);
     return {
       start, steps: g.marks || [],
-      hlt: {pv: hlt, sv: [[g.heat, Math.min(mv, Z), g.plan], ...(now >= mv ? [[mv, Z, x.hltSv]] : [])], out},
-      mt: {pv: mt, sv: now >= mv ? [[mv, Z, 126]] : []},
+      hlt: {pv: hlt, sv: [[g.heat, Math.min(mv, Z), g.plan], ...(now >= mv ? [[mv, Z, x.hltSv]] : [])], out,
+        goal: g.hand ? [] : [[g.heat, Math.min(mv, Z), g.plan, `HEAT TO ${g.plan.toFixed(1)}`]]},
+      mt: {pv: mt, sv: now >= mv ? [[mv, Z, x.mtSv ?? 126]] : [], goal: now >= mv && g.rest != null ? [[mv, Z, g.rest, `REST ${g.rest}`]] : []},
       bk: {pv: [[start, x.pv.bk - 1.2], [now, x.pv.bk, "s"]], out: [[start, Z, 0]]}
     };
   }
@@ -1938,8 +1954,9 @@ function gDemo(scene, now, x = {}) {
     bk: {pv: [[hms(12, 40), 68.0]], out: [[hms(12, 40), E, 0]]}
   };
 }
-/* one row every 10 s up to now, the moment's own time: [time, PV, SV or null, OUT % or null]. The small wobble fades
-   out at now, so each line ends on the reading its faceplate shows. x: for the pre-brew moments (gDemo) */
+/* one row every 10 s up to now, the moment's own time: [time, PV, SV or null, OUT % or null, (unused), goal or null, the
+   goal's words]. The small wobble fades out at now, so each line ends on the reading its faceplate shows. x: for the
+   pre-brew moments (gDemo) */
 function history(scene, now, x) {
   const d = gDemo(scene, now, x), end = d.until || now, seed = {hlt: 1.3, mt: 2.9, bk: 4.4};
   const h = {start: d.start, steps: d.steps.map(s => s.slice()), v: {}};
@@ -1949,7 +1966,8 @@ function history(scene, now, x) {
       const fade = Math.min(1, (end - t) / 180);
       let out = s.out ? gRun(s.out, t) : null;
       if (Array.isArray(out)) out = Math.round(out[0] + (out[1] - out[0]) * (0.5 + 0.5 * Math.sin(t / 53 + seed[v]) * fade));
-      rows.push([t, +(gKey(s.pv, t) + gWob(t, seed[v]) * fade).toFixed(2), gRun(s.sv, t), out]);
+      const go = gGoalRun(s.goal, t);
+      rows.push([t, +(gKey(s.pv, t) + gWob(t, seed[v]) * fade).toFixed(2), gRun(s.sv, t), out, null, go ? go[2] : null, go ? go[3] : null]);
     }
     h.v[v] = rows;
   });

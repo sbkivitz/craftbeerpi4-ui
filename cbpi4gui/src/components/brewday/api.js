@@ -108,7 +108,7 @@ export const api = {
   // The temperature graphs' history: each log from `since` on (brewing clock seconds), about `points` readings each.
   // Reading a day of logs can take longer than a command.
   logWindow: (names, since, points) => call("POST", "/log/window", { names, since, points }, 20000),
-  // The strike water helper (its contract, version 1). ADJUST STRIKE TO: the strike for the grain at the boil kettle's
+  // The strike water helper (its contract, version 1). RAISE or LOWER STRIKE: the strike for the grain at the boil kettle's
   // probe (core 4.7.7.post98: the figure the grain line showed and the grain it was for, refused as adjust_changed where
   // the figures have moved since). ADD THE MALT NOW: a pre-heat stuck short ended where the water is (core
   // 4.7.7.post100; 409 asked once the malt is asked for, not_preheating while MashIn isn't heating to one). Each carries

@@ -6,6 +6,7 @@
 // the mockup's numbers and answers, and the screen draws the demo's moments and CraftBeerPi's alike.
 import { SW_MODEL } from "./strike-model";
 import { leastWater } from "../util/mashwater";
+import { strikeCut } from "../util/strike";
 
 /* a figure more than this above the rest is too far to trust (MashInStep.MAX_STRIKE_RISE_C, 15 °C), and so is one over
    MashInStep's ceiling, the hottest strike water the box sets (MAX_STRIKE_ABS_C, 82 °C); a room's reading is 35-120 °F,
@@ -221,18 +222,33 @@ export function cardK(st, M) {
   const pre = x => R == null || W == null || x == null ? R : cap(x - Cw * Math.max(0, R - Tw) / W);
   return {bs, R, top, known, W, Cs, Tt, G, tmi, pre: x => known ? pre(x) : R, land, use, plan: inputs.planned, grain: inputs.grain};
 }
+/* the cut, as CraftBeerPi works it out (cbpi.strike.cut(), core 4.7.7.post104): how far under strike S it heats the HLT,
+   for the moment's rest, the HLT's water (BrewStart's, else the brew day's) and the mash water, as the state's cut
+   gives it, or null where there is none */
+export function cutFor(st, M, S) {
+  const s = strikeInputs(st, M);
+  if (!s || S == null) return null;
+  const R = s.inputs.rest, V = s.inputs.vol, W = s.strikeVol, d = strikeCut(S, R, V, W);
+  if (!(d > 0)) return null;
+  return {value: d, heat_to: +(S - d).toFixed(1), unit: "F", vol_unit: "gal", hlt: V, mash: +W.toFixed(2), strike: S, rest: R,
+    share: +((V - W) / V).toFixed(3), per: +(0.6 * (V - W) / V).toFixed(4), step: s.si >= 0 ? (s.S[s.si].id ?? s.S[s.si].n) : null};
+}
+/* what the HLT heats the strike water to for strike S: S less the cut */
+export const heatFor = (st, M, S) => { const c = cutFor(st, M, S); return c ? c.heat_to : S; };
 /* the state's strike, check and grain_check from them. The strike's from: the recipe's where it is the recipe's to 0.1
    ("beersmith"), the rest on a recipe without its strike, else as the moment last set it (st.bss.from: "adjusted" by
-   ADJUST STRIKE TO, kept with the grain it was for, st.bss.grain, or the brewer's). The check on the grain, as the
+   RAISE or LOWER STRIKE, kept with the grain it was for, st.bss.grain, or the brewer's). The check on the grain, as the
    mockup works it out: where the mash lands with the strike in use and the grain at the boil kettle's probe, more than
    0.5 °F over the rest or 2 °F under it noted, with the strike for this grain before the water moves */
 function cardState(st, M, s, phase) {
   const K = cardK(st, M), d = st.swd, rec = d.rec || {}, B = st.bss || {};
-  if (!K) return {strike: null, check: null, grain_check: null};
+  if (!K) return {strike: null, check: null, grain_check: null, cut: null};
   const S0 = K.plan, from = S0 == null ? "yours" : K.bs != null && Math.abs(S0 - K.bs) < 0.05 ? "beersmith"
     : K.bs == null && K.R != null && Math.abs(S0 - K.R) < 0.05 ? "rest" : B.from === "adjusted" ? "adjusted" : B.from === "check" ? "check" : "yours";
+  /* MashIn's pre-heat is worked out from what the HLT heats to, the strike less its cut */
+  const cut = cutFor(st, M, S0), heat = cut ? cut.heat_to : S0;
   const strike = {value: S0, from, beersmith: K.bs, stale: from === "beersmith" && (rec.water != null || rec.grain != null),
-    mashin: S0 == null || !K.known ? null : K.pre(S0), asked: phase === "moved" && st.recipe && st.recipe.wait === "WAITING FOR YOU",
+    mashin: S0 == null || !K.known ? null : K.pre(heat), asked: phase === "moved" && st.recipe && st.recipe.wait === "WAITING FOR YOU",
     stall: B.stall || null, range: K.R == null ? null : [K.R, K.top],
     balance: {water: K.W, steel: K.known ? K.Cs : null, tun: K.Tt, grain: K.G, rest: K.R, top: K.top}};
   let check = null, grainCheck = null;
@@ -241,14 +257,17 @@ function cardState(st, M, s, phase) {
     if (L != null) {
       const off = L - K.R > 0.5 || K.R - L > 2, u = off && phase !== "moved" ? K.use(K.grain) : null;
       const F = s.F, rg = F && F.bsGrain != null ? F.bsGrain : null, g = K.grain, cold = L < K.R;
+      /* where the mash lands for the water as heated, before the HLT's leftover heat brings it up (core 4.7.7.post106: to
+         0.01, rounded again to the whole degree on MashIn's row) */
+      const Lh = cut ? K.land(heat, K.grain) : null;
       check = {landing: +L.toFixed(1), note: Math.abs(L - K.R) > 2, within: 2, use: null};
       grainCheck = {by: "grain", misses: [], grain: g, recipe_grain: rg, way: Math.abs(L - K.R) < 0.05 ? null : cold ? "under" : "over",
         against: from === "beersmith" && rg != null && (cold ? g < rg : g > rg) ? "recipe" : "strike", landing: +L.toFixed(1),
         miss: +(L - K.R).toFixed(1), note: off, within: {under: 2, over: 0.5}, adjust: u != null && Math.abs(u - S0) >= 0.05 ? u : null,
-        adjusted_for: from === "adjusted" && B.grain != null ? B.grain : null};
+        adjusted_for: from === "adjusted" && B.grain != null ? B.grain : null, heated_landing: Lh == null ? null : +Lh.toFixed(2)};
     }
   }
-  return {strike, check, grain_check: grainCheck};
+  return {strike, check, grain_check: grainCheck, cut};
 }
 export function strikeState(st, M) {
   const s = strikeInputs(st, M);
@@ -309,7 +328,6 @@ export function strikeState(st, M) {
     inputs, rig: {through_coil: true, still_probe: 0.0}, sample_time: sample, guesses, vessels, miss, misses: miss === "far" ? ["far"] : s.misses,
     warnings: inputs.left != null && inputs.left < inputs.least - 1e-9 ? ["hlt_low"] : [],
     was: d.was ?? null,
-    jug: d.jug > 0 ? {value: d.jug, unit: "gal"} : null,
     working: d.work ? {since: d.work.since, why: d.work.why === "load" ? "recipe" : d.work.why} : null, failed, answer,
     ...cardState(st, M, s, phase)
   };
