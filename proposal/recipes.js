@@ -127,7 +127,7 @@ function additions(p) {
    it can't start without one (ph, the same words with the amber in place); the dough-in MashIn its pre-heat (pre), where
    it has one over its rest, as Brew Day's row says it */
 const NO_TIME = "no time set";
-// how far under the strike the HLT heats, for a screen reader, to 0.1 as the cut is: ", 4.0 °F under the recipe's strike"
+// how far under the strike the HLT heats, for a screen reader, to 0.1 as the cut is: ", 4.4 °F under the recipe's strike"
 const underWords = hot => `, ${hot.d.toFixed(1)}${NB}${U} under the ${hot.own ? "recipe's " : ""}strike`;
 // a BrewStart's water, all the HLT holds: "HLT 17.7 gal", never split across lines
 const hltWater = (vol, unit) => `HLT${NB}${fmt(vol)}${NB}${unit}`;
@@ -143,7 +143,7 @@ function stepView(s, pre, live, hot) {
     v.p = parts.join(`${NB}· `);
     if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(`${NB}· `);
   } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${deg(temp)}${NB}${U}` : "", t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
-  // the malt is asked for at the pre-heat, so "158.6 °F, then malt" takes the place of "Add the malt when…"
+  // the malt is asked for at the pre-heat, so "158.2 °F, then malt" takes the place of "Add the malt when…"
   if (s.type === "MashInStep" && pre != null) v.p = [`${pre.toFixed(1)}${NB}${U}, then malt`, t ? `${fmt(t)}${NB}min` : ""].filter(Boolean).join(`${NB}· `);
   // a MashIn on the HLT heats the strike water: its line is its own question, else what it does, to the figure its row
   // shows, what the HLT heats to where that is under the strike (live.js stepModel)
@@ -463,11 +463,12 @@ const RISE = D.UNIT === "F" ? 27 : 15, CEIL = D.UNIT === "F" ? 179.6 : 82, MALT_
 // the room a kilogram of grain takes in the mash, in litres: BeerSmith's 0.625 fl oz an ounce
 const GRAIN_VOLUME = 0.625 * 29.5735295625 / 28.349523125;
 /* how far under the strike CraftBeerPi heats the HLT (cbpi.strike.cut), so the heat the HLT keeps once the strike
-   water has moved brings the mash up to its rest rather than past it: six-tenths of the strike's lead over the rest,
-   times the share of the HLT's water that stays behind, (V - M) / V, rounded up to 0.1. V is the HLT's fill and M the
-   mash water, both in litres. None where nothing is left above the rest (S at or under it, or V no more than M),
-   without a fill or a mash water, or where it would be under 0.05 (CraftBeerPi's CUT_LEAST) */
-const CUT = 0.6;
+   water has moved brings the mash up to its rest rather than past it: 0.65 of the strike's lead over the rest
+   (CraftBeerPi's CUT_SHARE), times the share of the HLT's water that stays behind, (V - M) / V, rounded up to 0.1. V
+   is the HLT's fill and M the mash water, both in litres. None where nothing is left above the rest (S at or under
+   it, or V no more than M), without a fill or a mash water, or where it would be under 0.05 (CraftBeerPi's
+   CUT_LEAST) */
+const CUT = 0.65;
 function strikeCut(S, rest, V, M) {
   if (S == null || rest == null || !(V > 0) || !(M > 0) || S <= rest + 1e-9 || V <= M + 1e-9) return 0;
   const d = CUT * (S - rest) * (V - M) / V;
@@ -688,7 +689,7 @@ function hltIn(K) {
    the dough-in MashIn's */
 const listFigs = K => ({pre: preheatIn(K), hot: hltIn(K)});
 /* figures to read at a glance under a box, drawn as Brew Day's key figures are: a label, a figure and a few words a row
-   ({k, v, n}; amb: in the note colour). A screen reader hears each row as a phrase, "HLT heats to: 161.0 °F, 4.0 °F
+   ({k, v, n}; amb: in the note colour). A screen reader hears each row as a phrase, "HLT heats to: 160.6 °F, 4.4 °F
    under.", from words only it gets (.sr); readoutsSaid gives the same phrases for the live region */
 function readoutsHTML(id, rows, attrs = "") {
   const row = r => `<dt>${esc(r.k)}<span class="sr">: </span></dt><dd${r.amb ? ' class="amb"' : ""}>${esc(r.v)}</dd><dd class="nt${r.amb ? " amb" : ""}">${r.n ? `<span class="sr">, </span>${esc(r.n)}` : ""}<span class="sr">. </span></dd>`;
