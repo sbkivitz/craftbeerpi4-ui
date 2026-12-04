@@ -244,6 +244,7 @@ Why not dragging: on a touch screen, NN/g advises dragging only when people expe
 13. SAVE TO BOOK keeps the recipe, not this brew (change 8): BrewStart's date goes in as Tomorrow, a strike adjusted for the grain as the recipe had it, and no grain temperature.
 14. Times of day follow Brew Day's Twelve-Hour Rule, in its DESIGN.md: "7:00 AM", "11:15:40 PM", by CLOCK_FORMAT, with saved times kept 24-hour. Typed times are read the same way on both screens, with AM and PM as two buttons beside the time.
 15. On a simulator, BrewStart's When settings show CraftBeerPi's clock in the words of Brew Day's BrewStart box ("CRAFTBEERPI'S CLOCK · MON 23 NOV, 1:16 PM · 30× SPEED"), and the time in words adds the real time ("about 35 real minutes at 30×").
+16. Where BrewScribe isn't installed, no screen names it (4 Dec, from Brew Day's BrewScribe check). CraftBeerPi says whether BrewScribe loaded, and the BREWSCRIBE tab goes, as on Brew Day. The recipe's Name help then says "As the Recipe Book and Brew Day show it.", and a step's "As Brew Day and the event line show it." With BrewScribe, both are as before.
 
 ## Decided (22 Nov)
 
