@@ -347,6 +347,11 @@ html.bare .mock{display:none}
 .rctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rctl .lamp{min-height:66px}
 .rctl .cmdbtn{min-height:66px}
+/* START NOW, or HEAT NOW once started: a held lamp across the column under START, STOP and NEXT STEP, its word and
+   its hint on one line; under it, until one is held in the session, why it is held */
+.rnow{display:grid;gap:6px;margin-top:-4px}
+.rnow .lamp{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:2px;min-height:52px;padding:15px 10px 7px}
+.rnowh{margin:0;font:500 15px/1.35 var(--sans);color:var(--text-2)}
 .confirm{display:grid;gap:10px;padding:12px;border:2px solid var(--prompt);border-radius:var(--r);background:var(--prompt-bg)}
 .confirm p{margin:0;font:500 17px/1.35 var(--sans);color:#fff1d2}
 .confirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -377,8 +382,9 @@ html.bare .mock{display:none}
 .cpv.near .mk{color:var(--text-2)}
 .pbc .pbl p{font-size:16px;line-height:1.4}
 .pbc .pbl .ok p{color:#e2d6bd}
-.pbc .yes{position:relative;overflow:hidden}
-.pbc .yes small{position:relative;display:block;margin-top:4px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
+/* START in the check's box, and HEAT NOW AND GO in BrewStart's box, held: the fill sweeps across, "hold to start" under */
+.pbc .yes,.bsask .yes{position:relative;overflow:hidden}
+.pbc .yes small,.bsask .yes small{position:relative;display:block;margin-top:4px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
 .pbc button[aria-disabled=true]{cursor:not-allowed;color:var(--text-3)}
 .pbc .yes[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge)}
 /* COMPARE PROBES, and the probes side by side: a row for each probe like a small PID window, its reading in Process Red;

@@ -418,7 +418,8 @@ Changed: `settings.js` (that entry), `settings-data.js` (its description) and th
 and this setting turns that on or off. The build has no entry for it, so it shows under "Not sorted yet". The mockup
 now has one: `n` "Add Heat strike water as step 1", `h` "On a HERMS, where the mash is heated through the HLT: a
 BrewStart that heats the strike water in the HLT and holds it until you press NEXT. Imports add it, and LOAD adds it
-to a recipe with nothing heating its strike water. Its time is left for you to set on Brew Day.", and search words
+to a recipe with nothing heating its strike water. With no time, it heats as soon as its step starts. Set a time on
+Brew Day to have the water ready later.", and search words
 including "strike" and "brewstart". It is the first row of Mash and sparge's "In imported recipes", before
 AddMashInStep, because it is the first step an import adds. `settings-data.js` has the core's own description,
 Yes / No, Yes. To build: run `port.mjs`, which regenerates `catalog.js` and `demo-data.js`.

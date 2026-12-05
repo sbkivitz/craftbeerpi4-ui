@@ -9147,6 +9147,193 @@ approved. Every other line keeps its title.
 **screen.js:** where LOG writes a notification as "<title>: <text>", write the text alone when it starts with
 "<title> ". Nothing else changes.
 
+## Start now, simpler (5 Dec): ready to build for the brewer's test
+
+The brewer turned down the START NOW | SET A TIME switch ("too many layers… SIMPLE AND OBVIOUS") and said what he wants:
+"I want BrewStart to keep working as-is but to default to current time unless I set a time in the future for start at
+or ready by. Separately, I want to be able to heat strike water and begin a brew day immediately in one click from
+BrewDay page." Drawn in `brew-day.js` on today's box, with no switch, to build for a test port so the brewer can press
+it himself. The server side is landing with it: BrewStart 1.3.0.post18 (a blank or past time heats when the step
+starts, with the words below) and core 4.7.7.post111 (POST /step2/start with `{"heat_now": true}`). The first drawing,
+with the switch, stays on the branch `start-now` for reference. Figures are Test Recipe v5's unless they say Goldilocks
+(`?recipe=goldilocks`).
+
+**BrewStart as today, defaulting to now**
+
+- Ready by and Start at, the time keys, AM and PM, and TODAY and TOMORROW stay exactly as today. There is no switch,
+  and no "Start now" anywhere.
+- **A blank time is valid and normal.** BrewStart heats as soon as its step starts.
+  - The row: "132.0 °F · heats when the step starts · HLT 15 gal", READY, no STARTS. Its hint is "change" (or
+    "where's the grain?"). There is no amber "no time set" and no "set a time".
+  - The box, by the time: "With no time, it heats as soon as the step starts." It is in the box's plain colour, not
+    amber.
+  - SET and ADD AS STEP 1 take it, with the hint "heats when the step starts". "That isn't a time" is only for
+    something typed that isn't a time.
+  - LOG for SET: "Heat strike water: no time, heats when the step starts, was ready by 7:00 AM Sat". The step keeps
+    its Timing, Ready by or Start at, for when a time is given again.
+- **A time that isn't in the future** works the same way. The box says "7:00 AM today has passed, so it heats as soon
+  as the step starts. Choose TOMORROW to have it ready tomorrow." With Start at the ending is "Choose TOMORROW to start
+  heating at 5:30 AM tomorrow." Nothing is greyed. The row says "heats when the step starts".
+- **A time in the future** works exactly as today.
+- While BrewStart waits for its time, SET with no time or one that has passed heats now, so it reads HEAT NOW, held,
+  as for a time too soon. The box says "With no time, HEAT NOW heats the water now." or "7:00 AM today has passed, so
+  HEAT NOW heats the water now. Choose TOMORROW to have it ready tomorrow."
+- **The element's power only where it plans.** Only Ready by with a time in the future plans, so only then is there
+  an ELEMENT row ("Element 6500 W", or "– –" where the power isn't known) and the no-power line, warning and question.
+  With Start at, no time or a time that has passed there are none.
+- **The notice before heating** (BrewStart's NotifyBefore) applies only with a time in the future.
+- **HEAT NOW is held wherever it appears**, as it switches the element on: in the recipe column, in the title bar, and
+  in the box, today's too-soon HEAT NOW included, with "hold to start" under it there. HEAT NOW AND GO, in ALL
+  SETTINGS' question, is held too. Enter in the time box while the button is HEAT NOW says "Hold HEAT NOW for one
+  second. Heat only comes on with a held press."
+
+**One click: START NOW**
+
+- On a recipe not started, with Heat strike water as step 1 and a time in the future, a second button sits across
+  the column under START, STOP and NEXT STEP, which stay where they are: **START NOW**, hint "heats immediately". It
+  is 52 px tall, its word and hint on one line.
+- **START's own hint** says what START does with the time: "ready by 7:00 AM" with Ready by, "heats from 5:30 AM" with
+  Start at. Ready by's heating start ("6:17 AM") is BrewStart's plan, which only exists once it has started (its
+  STARTS), so START doesn't guess it.
+- With no time in the future there is only START, hint "heats immediately", which already starts now.
+- Both are held presses, as START is. Under START NOW, until START NOW or HEAT NOW has been held once in the session
+  (the browser tab, sessionStorage): "One press: hold it for a second, like START, because it switches the element on."
+  A short tap starts nothing, and the column's note line says "Keep holding for one second. Heat only comes on with a
+  held press."
+- START NOW runs the pre-brew check, as START does, and START NOW's place reads CHECKING… then STARTING…, START greyed
+  meanwhile. Where a check didn't pass, the check's box offers START NOW ANYWAY and DON'T START.
+- START NOW starts the brew with step 1's time dropped for this brew: the loaded recipe's copy, not the Recipe Book's.
+  The water heats immediately. LOG: "Checked before starting: probes, clock, reminders", "Heat strike water: start
+  now, ready by 7:00 AM Sat dropped", "Recipe started", then "Heat strike water: heating, HLT target 132.0 °F". The
+  dropped time comes after the check's line, because nothing is dropped unless the recipe starts.
+- **After START with a time**, while BrewStart waits, the same place shows **HEAT NOW**, held, hint "heats
+  immediately": BrewStart's own heat-now action, which heats as if its time had come. The time is kept. LOG: "Heat
+  strike water: heat now", BrewStart's "Heating the HLT to 132.0 °F now, as you asked.", then the heating line.
+- Heating after START NOW, or with no time or one that has passed, the row gives no time: "132.0 °F · HLT 15 gal",
+  HEATING.
+
+**BrewStart's words in the title bar.** No "Error:" in front, and never NEXT STEP as the only way out.
+
+- At START, with a time that has passed: LOG only, from CraftBeerPi: "7:00 AM Sat has passed, so the water heats now."
+- At START, with a Ready by too soon to wait for: BrewStart heats now. Where the water will be late, the title bar says
+  "Heating now. The water will be ready about 7:15 AM, later than the 7:00 AM you set." with OK (Goldilocks 7:28 AM).
+  On time, LOG only: "Heating now. The water will be ready by 7:00 AM." The box's too-soon HEAT NOW logs the same
+  words.
+- After CraftBeerPi was off, hours past the time, with nobody pressing anything: a question, "It's 11:20 AM, 4 hours
+  after the 7:00 AM you set, so the heating didn't start by itself. Hold HEAT NOW to heat the water." Its only button
+  is HEAT NOW, held. Answered, LOG says "Heat strike water answered: Heat now", BrewStart's "Heating the HLT to
+  132.0 °F now, as you asked.", then the heating line.
+- Ready by with no element power, at START: "Ready by needs the HLT element's power to plan the heating. Give it with
+  ALL SETTINGS, or hold HEAT NOW to heat the water now." Its buttons are ALL SETTINGS and HEAT NOW, held. SET's
+  warning is as today.
+- These two questions lay out as a long one (`data-long`): on a phone the words take the width and the buttons go under
+  them.
+- 8012's case, an imported recipe with a blank Ready by: START held, the check, "Recipe started", and the water heats
+  immediately. Nothing in the title bar. Today it says "Error: The time is blank - set it" and waits.
+
+**What screen.js calls**
+
+| Press | Call |
+|---|---|
+| START | POST /step2/start, as today |
+| START NOW | POST /step2/start with `{"heat_now": true}` (core post111), after the pre-brew check, in START's place |
+| HEAT NOW in the column, while BrewStart waits | POST /step2/action/{step id} `{"action": "HeatNow", "parameter": {}}`: BrewStart's existing heat-now action |
+| HEAT NOW on the late question | the notification's own Heat now button, as screen.js answers any of CraftBeerPi's buttons |
+| HEAT NOW on the no-power question | POST /step2/action/{step id} `{"action": "HeatNow"}`, as in the column (Brew Day draws that question itself) |
+| SET with no time | as today (PUT /step2/{id} before START, `change_settings` once started), with StartTime "" and StartDate "" |
+| HEAT NOW in the box, no time or a passed one | `change_settings` with that StartTime, as SET; BrewStart post18 heats then |
+
+- `{"heat_now": true}` clears the loaded BrewStart's StartTime and StartDate in the core's copy of the steps, saves
+  them, then starts, as one command: a failure can't leave the time cleared without the start, or start with it kept.
+  The core refuses it (400) unless step 1 is a BrewStart not yet started, and nothing changes.
+- The core runs a step action only for a method declared with `@action` (`resolve_action`). HeatNow is the method
+  BrewStart's Heat now button runs; check that post18 declares it, or HEAT NOW in the column and on the no-power
+  question is refused (400).
+
+**What screen.js reads from BrewStart** (live.js `brewStartModel`, as today, plus nothing new on the step)
+
+- Its settings: Timing, StartTime, Mode, StartDate, Ready_Temp, Volume, Volume_Unit, Heater_Watts, Heat_Kettle,
+  Grain_Temp and Campden_Reminder. NotifyBefore isn't read.
+- What it keeps with the step: `_brewstart_planned` (the day it planned for, while it waits), `_brewstart_heating`,
+  `_brewstart_asked` and `_brewstart_problem` ("no_watts"); and the step's status and state_text, for waiting.
+- "A time in the future", which decides the row, the box's words, START's hint, START NOW and the ELEMENT row:
+  StartTime on its day later than CraftBeerPi's clock. Its day is StartDate with Mode Date; before START, Today is
+  today and Tomorrow is tomorrow on CraftBeerPi's clock, as BrewStart counts them from START.
+- The late question is BrewStart's notification whose action is Heat now (its `action_heat_now`): that button is held.
+
+**What screen.js must change**
+
+- The row (`stepHTML`, `bsRowHTML`, `bsRowAsks`): "heats when the step starts" for no time or one not in the future;
+  no amber "no time set" and no "set a time"; no time while heating with none.
+- The box: `bsSays` (the blank and passed words), `bsHint`, `bsGoWhy` (nothing greyed for a passed time), `bsGoHTML`
+  and `bsAskHTML` (HEAT NOW held), `bsSet` and `bsAdd` (a blank time saved, the Timing kept), `bsWater`, `bsFigs` and
+  `bsRows` (ELEMENT only with Ready by and a time in the future), `bsPatch` (drawn again as that changes while typing),
+  and Enter in the time box while the button is HEAT NOW.
+- The recipe column: START's hint and START NOW or HEAT NOW under the three buttons (`bsGo`, `bsNowHTML`), `cmdStart`
+  sending `heat_now`, START NOW's check (`pbRun`, `pbHTML`), HEAT NOW (`bsHeatNowCmd`), and the hold (`holdStart`,
+  `holdEnd`). The line under START NOW goes once one has been held in the session.
+- The title bar: BrewStart's questions with HEAT NOW held (`cmdBanner`'s `heatnow`), the no-power question's two
+  buttons, and `data-long` for both.
+- brewday.css: `.rnow` and `.rnowh` (START NOW's row and its line), and `.bsask .yes` (HEAT NOW AND GO's fill).
+- Settings: AddStrikeWaterStep's help ends "With no time, it heats as soon as its step starts. Set a time on Brew Day
+  to have the water ready later." in place of "Its time is left for you to set on Brew Day." (the Settings mockup's
+  `settings.js` and its BUILD-NOTES). Screen code's `cbpi4gui\src\components\settings\catalog.js` line 32 takes the
+  same words.
+
+**What BrewStart post18 does** (landing now; for checking against the screen)
+
+1. A blank StartTime is valid with Ready by and Start at: no `err_time_missing`. With no StartTime, or a time not in
+   the future, `on_start` heats Heat_Kettle immediately, or in the older shape hands over immediately. For a time that
+   has passed it says so once, as information: "7:00 AM Sat has passed, so the water heats now." No new Timing value.
+2. Only Ready by with a time in the future reads Heater_Watts and plans, so `err_ready_watts` only then. NotifyBefore
+   only with a time in the future.
+3. Too soon: "Heating now. The water will be ready about 7:15 AM, later than the 7:00 AM you set." as a warning that
+   waits for OK; on time, "Heating now. The water will be ready by 7:00 AM." as information. No "Error:" prefix.
+4. Back after a restart, still waiting, its heating start long past: it doesn't heat by itself, and asks with the late
+   words, Heat now its only action.
+5. Assumed here, to check: `change_settings` with a blank StartTime, or one that has passed, while it waits heats now,
+   as `change_time` does for a time too soon. If it doesn't, the box's HEAT NOW sends HeatNow after the save instead.
+
+**The hold.** The Held Heat Rule now lists START NOW and HEAT NOW (DESIGN.md). START NOW and START are held for one
+second, as are HEAT NOW in the column, the box and the title bar, and HEAT NOW AND GO.
+
+**Left open for the review**
+
+- START's hint with Ready by is "ready by 7:00 AM", not "heats from 6:17 AM": before START no plan exists to give the
+  heating start. For the same reason START NOW shows for a Ready by too soon to wait for, where START would heat now
+  too.
+- The line under START NOW is one sentence, but in the column it takes two lines at every size drawn (the column is
+  about 410 px wide at 1920 × 1080 and 330 px on a phone).
+- START NOW shows for any time in the future, the night before too. Held then, it heats the water hours early.
+- How late counts as "late" after a restart is BrewStart's; the mockup draws 4 hours.
+- The on-time words for a Ready by too soon ("Heating now. The water will be ready by 7:00 AM.") were written here;
+  post18's own may differ.
+- HeatNow keeps the time, so after HEAT NOW the row still says "ready by 7:00 AM" while it heats, and BrewStart says
+  its existing "Heating the HLT to 132.0 °F now, as you asked."
+- HEAT NOW in the column shows only while BrewStart waits for a planned time. During the late and no-power questions
+  HEAT NOW is in the title bar only.
+
+**Moments**, on brew morning with the recipe's strike, each also with `?recipe=goldilocks`: `#now2-blank` (loaded
+with no time), `#now2-box` (its box), `#now2-pastbox` (loaded at 7:30 AM with Ready by 7:00 AM: the box),
+`#now2-future` (a time to come: START "ready by 7:00 AM" and START NOW), `#now2-startnow` (just after START NOW),
+`#now2-wait` (waiting for 6:17 AM: HEAT NOW), `#now2-passed` (START with a time that has passed: LOG only),
+`#now2-soon` (START too soon: ready late, in the title bar), `#now2-late` (CraftBeerPi back at 11:20 AM),
+`#now2-nowatts` (no element power: ALL SETTINGS or HEAT NOW) and `#now2-import` (8012's case). They are in the strip
+on a line of their own.
+
+**Checked:** the suites this touches, one after another. `now2_presses` (new, beside `strike_presses`, in the
+runner's list in place of `startnow_presses`) 118 checks, for both recipes: the row, the box and its words with no time
+and with one that has passed, SET and ADD AS STEP 1 with them, "That isn't a time" only for what isn't one, START's hint,
+START NOW and its line (gone once held in the session, back in a new one), START NOW and HEAT NOW tapped (nothing
+starts, "Keep holding for one second. Heat only comes on with a held press."), held by pointer and with Space, LOG at
+each, the box's HEAT NOW and Enter in its time box, the late, too-soon, no-power and import moments and their title bar,
+the ELEMENT row only with Ready by and a time in the future, today's too-soon HEAT NOW held in the new words, the strip,
+no "at once" and no "Error:", and the column, the box, the title bar's questions and the row whole at 1920 × 1080,
+1440 × 900, 1280 × 800, 1180 × 860, 390 × 844 and 360 × 740. Changed for the drawing: `bs_presses` 294 (no time and a
+passed time valid and plain, the row's hint, the box's HEAT NOW held, the too-soon words), `strike_presses` 168 (no
+ELEMENT row with Start at or no time, the no-power question with HEAT NOW), `hsw_presses` 96 (ADD AS STEP 1's hint);
+`unload_presses` 68 as before. All pass, with no page errors. The rest of the suites are for the bench's full run.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was
