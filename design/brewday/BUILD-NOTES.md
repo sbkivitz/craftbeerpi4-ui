@@ -9015,17 +9015,15 @@ core's own list of message changes gives them.
   record a measurement or change the brew." → "It's 15 minutes since you confirmed mash-in. Pressing OK doesn't save a pH
   or change the brew."
 - Sparge started (LOG): "The HLT's AUTO is off now, so its element won't run as the HLT empties. Sparge timer started.
-  Estimated completion: 3:45 PM" → "The HLT's AUTO is off, so its element won't heat. The sparge timer has started and
-  ends at about 3:45 PM."; with no timer, "The HLT's AUTO is off, so its element won't heat."
+  Estimated completion: 3:45 PM" → "HLT is off. The sparge timer ends ~3:45 PM." (the brewer's words); with no timer, "HLT is off."
 - Steam Slayer's lid alert: "Reached temp close to boiling" → "The wort is close to boiling."
 - The whirlpool cooled: "… with 14 minutes of the stand left. Heat it back to 170 °F and hold it there until the stand
-  ends?" → "The wort in Boil Kettle has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it
-  back to 170 °F and hold it until the stand ends?"
+  ends?" → "Boil Kettle has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it back to 170 °F and hold it until the stand ends?" ("The wort in" taken out, as the brewer asked)
 - BoilPower holding: "Holding 170.0, its target, instead of boiling: a PID sets the element's power, up to 100%. To
   boil, set its target to 206.6 or above." → "Boil Kettle holds its 170.0 °F target instead of boiling, at up to 100%
   power. To boil, set its target to 206.6 °F or above." The kettle's name in place of "It", as approved on 4 Dec;
-  LOG shows it under its title, the kettle's name (`Boil Kettle: Boil Kettle holds its …`).
-- Brewing Complete: "Now the yeast will take over" → "All brew steps are done."
+  LOG shows the text alone (see "LOG without a repeated title").
+- Brewing Complete: "Now the yeast will take over" → "All brew steps are done. Now the yeast will take over." (the brewer's words)
 - A timer run out: "15:00 timer done", as before.
 
 **For screen.js:** split a notification's text on "\n": the first line is the lead and the rest are items. Draw the

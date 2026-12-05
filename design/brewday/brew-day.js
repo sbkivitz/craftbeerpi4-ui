@@ -289,7 +289,7 @@ const SCENES = {
     events: [
       ...(BK === "power" ? [["17:14:32", `${KNAME.bk}: ${KNAME.bk} holds its 170.0 °F target instead of boiling, at up to 100% power. To boil, set its target to 206.6 °F or above.`, "from CraftBeerPi", ""]] : []),
       ["17:14:31", "Whirlpool answered: Heat and hold", "confirmed", "ok"],
-      ["17:14:20", `Whirlpool: The wort in ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it back to 170 °F and hold it until the stand ends?`, "answered", ""],
+      ["17:14:20", `Whirlpool: ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it back to 170 °F and hold it until the stand ends?`, "answered", ""],
       ["17:08:10", "Whirlpool started, 20 min", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop finished", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop answered: Next Step", "confirmed", "ok"],
@@ -319,7 +319,7 @@ const SCENES = {
        question's line says so */
     s.events.unshift(
       ["17:28:52", "Brewing Complete answered: OK", "confirmed", "ok"],
-      ["17:28:10", "Brewing Complete: All brew steps are done.", "answered", ""],
+      ["17:28:10", "Brewing Complete: All brew steps are done. Now the yeast will take over.", "answered", ""],
       ["17:28:10", "Recipe finished", "by recipe", "ok"],
       ["17:28:10", "Whirlpool finished", "by recipe", ""],
       ["17:28:10", `Whirlpool: Stand over: ${KNAME.bk} is off and no longer holding 170 °F.`, "from CraftBeerPi", ""]);
@@ -459,7 +459,7 @@ const SCENES = {
     /* CraftBeerPi's words after the press (SpargeStep._start_sparge): the HLT's AUTO off, as the step heated the water,
        and the timer's end on the brewing clock */
     s.events.unshift(
-      ["15:05:02", `Sparge: The HLT's AUTO is off, so its element won't heat. The sparge timer has started and ends at about ${todS("15:45")}.`, "from CraftBeerPi", ""],
+      ["15:05:02", `Sparge: HLT is off. The sparge timer ends ~${todS("15:45")}.`, "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, 40 min timer started", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:55", "HLT PUMP started", "confirmed", "ok"],
@@ -479,7 +479,7 @@ const SCENES = {
     s.events = [
       ["15:13:31", "HLT PUMP started", "confirmed", "ok"],
       ["15:13:20", "WORT PUMP stopped", "confirmed", "ok"],
-      ["15:05:02", "Sparge: The HLT's AUTO is off, so its element won't heat.", "from CraftBeerPi", ""],
+      ["15:05:02", "Sparge: HLT is off.", "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, until NEXT STEP", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:10", SPARGE_ASKED, "answered", ""],
@@ -1048,7 +1048,7 @@ const SCENES = {
   "card-moved": () => {
     const s = cardOf(swMorning(SW_MOVED + 40, swHeat0()));
     s.banner = null; s.recipe.wait = true; s.a.wortPump = {on: true};
-    s.events = s.events.filter(e => !/add malt/.test(e[1]));
+    s.events = s.events.filter(e => !/add (the )?malt/i.test(e[1]));
     s.then = () => { const h = swHeatOf(st.sw.plan).heat, t = bssK().pre(h); st.events = st.events.map(e => e[1].startsWith("MashIn started") ? [e[0], `MashIn started, mash tun target ${t.toFixed(1)} °F`, e[2], e[3]] : e);
       Object.assign(st.v.mt, {sv: t, own: t, pv: +(t - 1.6).toFixed(1), mode: "auto"}); st.v.hlt.pv = +(h - 2.3).toFixed(1); };
     return s;
@@ -6421,8 +6421,8 @@ function cmdBanner(x) {
       if (st.v.hlt.mode === "auto") setMode("hlt", "manual");
       /* CraftBeerPi says what it did, in its words, just after the press's own line (SpargeStep._start_sparge): the HLT's
          AUTO off, when the step heated the sparge water, and the timer's end on the brewing clock, when it has one */
-      const said = [s.temp > 0 ? "The HLT's AUTO is off, so its element won't heat." : "",
-        s.min ? `The sparge timer has started and ends at about ${tod(st.t + s.min * 60)}.` : ""].filter(Boolean).join(" ");
+      const said = [s.temp > 0 ? "HLT is off." : "",
+        s.min ? `The sparge timer ends ~${tod(st.t + s.min * 60)}.` : ""].filter(Boolean).join(" ");
       if (said) timers.push(setTimeout(() => { logEvent(`${s.n}: ${said}`, "from CraftBeerPi", ""); renderAll(); }, 300));
     });
   }
