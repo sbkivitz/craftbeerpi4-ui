@@ -921,20 +921,34 @@ function awayWords(sec) {
   const w = inWords(sec, brewScale()), i = w.indexOf(",");
   return i < 0 ? w.replace(/ /g, NBSP) : `${w.slice(0, i).replace(/ /g, NBSP)}${w.slice(i)}`;
 }
+/* the moment a running BrewStart worked out as START was pressed, or as its time was last changed, as it keeps it with
+   the step (_brewstart_planned, "<id>|<Mode>|<StartTime>|<StartDate>|<ISO time>"), while the step's When settings are
+   still the ones it was worked out from: its day and time on CraftBeerPi's clock ({iso, t}), else null */
+function plannedOf(s) {
+  const p = s.props || {}, kept = norm(p._brewstart_planned), i = kept.lastIndexOf("|");
+  if (!isRunning(s) || i < 0) return null;
+  const parts = kept.slice(0, i).split("|"), at = kept.slice(i + 1);
+  if (parts.length < 4 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(at)) return null;
+  const [mode, time, date] = parts.slice(-3);
+  if (mode !== (norm(p.Mode) || "Today") || time !== norm(p.StartTime) || date !== norm(p.StartDate)) return null;
+  return {iso: at.slice(0, 10), t: at.slice(11, 16)};
+}
 /* when a BrewStart's time comes, as the plugin works it out: Today and Tomorrow count from when START is pressed, by
-   CraftBeerPi's clock. Then how far off it is from now, by that clock: the water hot by then (Ready by), or heating
-   starting then (Start at). Left out until that clock is known */
+   CraftBeerPi's clock; on a running step, whose START has been pressed, the moment BrewStart worked out then
+   (plannedOf), or from now for When settings changed here, as SAVE has BrewStart work them out. Then how far off it is
+   from now, by that clock: the water hot by then (Ready by), or heating starting then (Start at). Left out until that
+   clock is known */
 function whenHTML(ed, s) {
-  const p = s.props || {}, t = hm(p.StartTime), mode = norm(p.Mode) || "Today", ready = readyBy(p), cb = cbNow();
+  const p = s.props || {}, mode = norm(p.Mode) || "Today", ready = readyBy(p), cb = cbNow(), pl = plannedOf(s), t = pl ? pl.t : hm(p.StartTime);
   if (!cb || !t || (mode === "Date" && !ymd(p.StartDate))) return "";
-  const now = isoOf(cb), iso = mode === "Date" ? ymd(p.StartDate) : mode === "Tomorrow" ? dayAfter(now) : now;
+  const now = isoOf(cb), iso = pl ? pl.iso : mode === "Date" ? ymd(p.StartDate) : mode === "Tomorrow" ? dayAfter(now) : now;
   const day = new Date(`${iso}T12:00:00`), dw = `${WEEK[day.getDay()]} ${day.getDate()} ${MON[day.getMonth()]}`, tt = tod(t);
   const rel = iso === now ? "today" : iso === dayAfter(now) ? "tomorrow" : "";
   const left = daySecs(iso, +t.slice(0, 2) * 3600 + +t.slice(3) * 60) - daySecs(now, cb.getHours() * 3600 + cb.getMinutes() * 60 + cb.getSeconds());
   if (left <= 0) return `<span class="late">${tt} ${rel || dw} has passed. For tomorrow morning, choose TOMORROW.</span>`;
   const when = `<b>${tt}</b>${rel ? ` ${rel},` : ""} ${dw}: ${awayWords(left)}.`;
   const what = ready ? `the ${esc(nameOf(D.kettles, p.Heat_Kettle) || "HLT")}'s water is hot by ${when}` : `heating starts at ${when}`;
-  return mode === "Date" ? `${what[0].toUpperCase()}${what.slice(1)}` : `With START pressed today, ${what}`;
+  return mode === "Date" || isRunning(s) ? `${what[0].toUpperCase()}${what.slice(1)}` : `With START pressed today, ${what}`;
 }
 /* CraftBeerPi's clock at the top of BrewStart's When settings, where it isn't the screen's (a simulator: another date,
    or a speed other than 1×), as the title bar's tag decides it, in the words of Brew Day's BrewStart box: TODAY,
@@ -1889,6 +1903,9 @@ function render() {
   if (st.cmpPushed && !comparing()) st.cmpPushed = false;
   refreshLoaded();
   if (st.page === "steps") ensureBs();
+  // the vessel question stands while SAVE would still move the heating as it says: UNDO, the vessel chosen back, or
+  // CraftBeerPi's own change closes it
+  if (st.ask && st.ask.kind === "vessel") { const ed = E(); if (st.page !== "steps" || !ed || !sameMove(st.ask, vesselMove(ed))) st.ask = null; }
   morph($("#tool"), toolHTML());
   morph($("#col"), colHTML());
   morph($("#work"), workHTML());
@@ -2336,7 +2353,9 @@ async function doUnload() {
   log(`Unloading ${n}`, `failed: ${callWhy(res)}`, "bad");
   sayAt("col", null, `Not unloaded: ${callWhy(res)}.`);
 }
-function save(then) {
+/* asked: the question SAVE asked first, answered (the vessel question's MOVE THE HEATING); SAVE goes on only while it
+   still says what SAVE would do */
+function save(then, asked) {
   const ed = E();
   if (!ed || !changes(ed) || st.pend.save) return;
   if (st.link === "lost") return toast(PAUSED);
@@ -2347,9 +2366,8 @@ function save(then) {
   if (need) { render(); return goToNeed(ed) || sayAt("save", null, need); }
   if (st.page === "steps") {
     const v = vesselMove(ed);
-    if (v && !st.vesselOk) { st.ask = {kind: "vessel", ...v, then}; render(); return focusVessel(); }
+    if (v && !sameMove(asked, v)) { st.ask = {kind: "vessel", ...v, then}; render(); return focusVessel(); }
   }
-  st.vesselOk = false;
   return st.page === "steps" ? saveSteps(then) : saveBook(then);
 }
 /* a new vessel for a BrewStart heating (or holding) the water: the one change SAVE asks about first, once, naming what
@@ -2363,6 +2381,8 @@ function vesselMove(ed) {
   }
   return null;
 }
+// the vessel question still says what SAVE would do: the same step, from the same vessel to the same one
+const sameMove = (a, v) => !!a && !!v && a.kind === "vessel" && a.k === v.k && a.from === v.from && a.to === v.to;
 function vesselHTML() {
   const a = st.ask;
   return `<div class="confirm" role="group" aria-labelledby="vs-t" id="ask"><p id="vs-t" tabindex="-1">Heating moves from the ${esc(a.from)} to the ${esc(a.to)}: the ${esc(a.from)}'s element stops and the ${esc(a.to)}'s starts.</p>
@@ -2374,7 +2394,7 @@ function vesselAnswer(move) {
   const a = st.ask, ed = E();
   st.ask = null;
   if (!a || a.kind !== "vessel" || !ed) return render();
-  if (move) { st.vesselOk = true; render(); return save(a.then); }
+  if (move) { render(); return save(a.then, a); }
   const s = stepByKey(a.k), o = s && origOf(ed, s);
   if (s && o) s.props.Heat_Kettle = (o.props || {}).Heat_Kettle;
   if (changes(ed)) { render(); return save(a.then); }
