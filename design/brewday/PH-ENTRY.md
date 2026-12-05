@@ -14,8 +14,8 @@ on either shows on both.
 
 ## The two reminders that ask for it
 
-- **"Check mash pH"**, CraftBeerPi's own, 15 brewing minutes after the malt is confirmed: "It has been 15 minutes since
-  you confirmed mash-in. Check mash pH. Acknowledging this reminder does not record a measurement or change the brew."
+- **"Check mash pH"**, CraftBeerPi's own, 15 brewing minutes after the malt is confirmed: "It's 15 minutes since
+  you confirmed mash-in. Pressing OK doesn't save a pH or change the brew."
   BrewScribe keeps its reading as Early mash. It is the one the brewer sees first.
 - **"BrewScribe: Check mash pH before mash-out"**, BrewScribe's, 5 minutes before the last rest ends, or at mash-out:
   "Check mash pH again before mash-out or transfer. Cool a separate sample and record its actual temperature."
@@ -74,8 +74,8 @@ and keep nothing.
 
 When it doesn't go that way:
 
-- BrewScribe refuses it: nothing closes, and its sentence shows above SAVE, e.g. "BrewScribe storage is unavailable;
-  retry the operation". LOG: "pH 5.42 not saved in BrewScribe · failed".
+- BrewScribe refuses it: nothing closes, and its sentence shows above SAVE, e.g. "BrewScribe couldn't use its
+  storage. Try again.". LOG: "pH 5.42 not saved in BrewScribe · failed".
 - No answer in 5 s: "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved twice." The
   same reading sent again is safe (the same `entry_id`); a changed one is a new reading.
 - Saved, but the reminder didn't close: the box closes, LOG says it was saved, and the reminder stays with "pH 5.42

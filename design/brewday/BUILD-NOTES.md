@@ -8541,6 +8541,25 @@ the box and the title bar whole at six sizes from 1920 × 1080 to 360 × 740), a
 `probes_presses` 191, `wortask_presses` 15; `clock_measure` only measures. `review_check` can't run here: it opens
 `review.html`, which isn't in `design/brewday`.
 
+## Approved words from CraftBeerPi and BrewScribe (4 Dec): built
+
+The mockup shows the words CraftBeerPi and BrewScribe now send, as post94 built them (web UI 5014287), so the
+identity test compares like with like. Older sections keep the words they quote, as built at the time.
+
+- A timer's alarm, CraftBeerPi's (core post108): "15:00 timer done".
+- "Check mash pH", CraftBeerPi's, its title kept: "It's 15 minutes since you confirmed mash-in. Pressing OK doesn't
+  save a pH or change the brew."
+- BrewScribe's reminders, which-kettle problem and storage refusal (0.1.0.dev66, unchanged in dev67): "Once the HLT is
+  filled, record all the water in it, not just the strike. Read it before any goes to the mash tun.", "Once wort flows
+  into the boil kettle, sample the stream coming in. The last runnings reminder comes only if the sparge timer is
+  running.", "Sample the stream coming in, not the kettle, while you can still decide whether to keep collecting.",
+  "Record the kettle's volume and gravity before it reaches a rolling boil. If it's already boiling, record them now.
+  Record each addition as you make it.", "Record the after-boil volume, gravity and any pH you take, each sample with
+  its own temperature.", "Check the mash pH again before mash-out or transfer. Cool a separate sample and record its
+  temperature.", "BrewScribe can't tell which kettle: the recipe's mash steps don't all name the same one." and
+  "BrewScribe couldn't use its storage. Try again."; a which-kettle refusal ends "This reading wasn't saved. Record it
+  on BrewScribe's page."
+
 ## BrewScribe not installed (4 Dec): ready to build
 
 Brew Day, Settings and the recipe pages must work, and read naturally, where BrewScribe isn't installed: CraftBeerPi is

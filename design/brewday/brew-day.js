@@ -1217,7 +1217,7 @@ const SCENES = {
   "ph-nolog": () => Object.assign(phMash(), {bscribe: scribeDay(false), open: {tap: "ph:open"}}),
   "ph-vessel": () => {
     const s = phMash();
-    s.bscribe.reminders.forEach(r => Object.assign(r, {vessel: null, vessel_problem: "The recipe has ambiguous actual mash step vessels. Choose the actual vessel."}));
+    s.bscribe.reminders.forEach(r => Object.assign(r, {vessel: null, vessel_problem: "BrewScribe can't tell which kettle: the recipe's mash steps don't all name the same one."}));
     return Object.assign(s, {open: {tap: "ph:open"}});
   },
   "ph-saved": () => {
@@ -1230,7 +1230,7 @@ const SCENES = {
   "ph-fail": () => {
     const s = phMash(13 * 3600 + 42 * 60 + 31);
     s.events.unshift(["13:42:31", "pH 5.42 not saved in BrewScribe", "failed", "bad"]);
-    return Object.assign(s, {open: {phAt: {txt: "5.42", err: "BrewScribe storage is unavailable; retry the operation", sent: PH_SENT}}});
+    return Object.assign(s, {open: {phAt: {txt: "5.42", err: "BrewScribe couldn't use its storage. Try again.", sent: PH_SENT}}});
   },
   "ph-slow": () => {
     const s = phMash(13 * 3600 + 42 * 60 + 36);
@@ -1310,7 +1310,7 @@ const SCENES = {
   "rd-fail": () => {
     const s = rdUp(SCENES.whirlpool(), 6, "17:00:04");
     rdLine(s, ["17:18:31", "6.40 gal and 1.048 SG not saved in BrewScribe", "failed", "bad"]);
-    return Object.assign(s, {open: {phAt: {f: {vol: "6.40", g: "1.048"}, err: "BrewScribe storage is unavailable; retry the operation", sent: {volume: RD_SENT[0], gravity: RD_SENT[1]}}}});
+    return Object.assign(s, {open: {phAt: {f: {vol: "6.40", g: "1.048"}, err: "BrewScribe couldn't use its storage. Try again.", sent: {volume: RD_SENT[0], gravity: RD_SENT[1]}}}});
   },
   "rd-final": () => Object.assign(rdUp(SCENES.finished(), 7, "17:28:10"), {open: {phAt: {f: {vol: "6.10", g: "1.052", gt: "68.0"}}}})
 };
@@ -1603,8 +1603,8 @@ function pauseBanner() {
    confirmed, and BrewScribe's, 5 minutes before the last rest's timer ends. Each has CraftBeerPi's own OK, which
    CraftBeerPi runs for every screen (b:ack, phAck) */
 const PH_Q = [
-  {title: "Check mash pH", text: "It has been 15 minutes since you confirmed mash-in. Check mash pH. Acknowledging this reminder does not record a measurement or change the brew."},
-  {title: "BrewScribe: Check mash pH before mash-out", text: "Check mash pH again before mash-out or transfer. Cool a separate sample and record its actual temperature."}
+  {title: "Check mash pH", text: "It's 15 minutes since you confirmed mash-in. Pressing OK doesn't save a pH or change the brew."},
+  {title: "BrewScribe: Check mash pH before mash-out", text: "Check the mash pH again before mash-out or transfer. Cool a separate sample and record its temperature."}
 ];
 const phBanner = i => ({tone: "prompt", title: PH_Q[i].title, text: PH_Q[i].text, act: "OK", cmd: "b:ack"});
 /* BrewScribe's other reminders that ask for a reading (READINGS-ENTRY.md), in their own words, in the order they go up:
@@ -1615,13 +1615,13 @@ const phBanner = i => ({tone: "prompt", title: PH_Q[i].title, text: PH_Q[i].text
    names the recipe's planned OG (Test Recipe v5 adds no top-up water). CraftBeerPi shows each titled "BrewScribe: …",
    with its own OK (b:ack, phAck) */
 const RD_Q = [
-  {title: "BrewScribe: Record strike water", text: "Record the measured strike-water total and any treatments you actually added. This does not confirm that grain has been mixed in."},
+  {title: "BrewScribe: Record strike water", text: "Once the HLT is filled, record all the water in it, not just the strike. Read it before any goes to the mash tun."},
   {title: "BrewScribe: HLT level before the sparge", text: "Read the HLT's level before the sparge pump starts. BrewScribe keeps it until the level after the sparge, then saves the difference as the sparge water."},
-  {title: "BrewScribe: Check first runnings", text: "Once wort is flowing into the boil kettle, sample the incoming stream for first runnings. Check last runnings before collection ends. A timed later alert needs a running sparge timer."},
-  {title: "BrewScribe: Check last runnings", text: "Check the last incoming runnings before finishing collection, while you can still decide whether to continue. Sample the stream, not the mixed kettle."},
+  {title: "BrewScribe: Check first runnings", text: "Once wort flows into the boil kettle, sample the stream coming in. The last runnings reminder comes only if the sparge timer is running."},
+  {title: "BrewScribe: Check last runnings", text: "Sample the stream coming in, not the kettle, while you can still decide whether to keep collecting."},
   {title: "BrewScribe: HLT level after the sparge", text: "Read the HLT's level now the sparge is done. BrewScribe saves the sparge water: the level before the sparge less this one."},
-  {title: "BrewScribe: Record before-boil readings", text: "Before a rolling boil, record the actual kettle volume and gravity. If boiling has already begun, record the actual sample now; do not backdate it. Record actual additions as you make them."},
-  {title: "BrewScribe: Record after-boil readings", text: "Record the actual after-boil volume, gravity and any pH sample you take. Keep each sample's own temperature."},
+  {title: "BrewScribe: Record before-boil readings", text: "Record the kettle's volume and gravity before it reaches a rolling boil. If it's already boiling, record them now. Record each addition as you make it."},
+  {title: "BrewScribe: Record after-boil readings", text: "Record the after-boil volume, gravity and any pH you take, each sample with its own temperature."},
   {title: "BrewScribe: Record final volume and OG", text: "Before the wort leaves the kettle, read its volume. Take the OG from the cooled wort going into the fermenter; the recipe plans 1.053. Then finish your BrewScribe log."}
 ];
 const rdBanner = i => ({tone: "prompt", title: RD_Q[i].title, text: RD_Q[i].text, act: "OK", cmd: "b:ack"});
@@ -6698,7 +6698,7 @@ function scribeTake(b) {
   if (M.ids[b.entry_id] != null) return M.ids[b.entry_id] === key ? [200, ok()] : [409, {error: "BrewScribe already has a different reading saved under this one's ID, so this one wasn't saved.", reason: "entry_id_reused"}];
   if (!S.log) return [409, {error: S.why_not, reason: "no_open_log"}];
   if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so this reading wasn't saved. Check BrewScribe's page, then try again.", reason: "log_changed"}];
-  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved: record it on BrewScribe's page.`, reason: "vessel_unknown"}];
+  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved. Record it on BrewScribe's page.`, reason: "vessel_unknown"}];
   M.ids[b.entry_id] = key;
   rd.saved = {entry_id: b.entry_id, value: b.value, text, occurred_at: new Date().toISOString()};
   return [201, ok()];
@@ -7312,7 +7312,7 @@ function rdTake(b) {
   if (L.every(r => M.ids[r.entry_id] != null)) return [200, ok(L.map(r => said[r.entry_id]))];
   if (!S.log) return [409, {error: S.why_not, reason: "no_open_log"}];
   if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so this reading wasn't saved. Check BrewScribe's page, then try again.", reason: "log_changed"}];
-  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved: record it on BrewScribe's page.`, reason: "vessel_unknown"}];
+  if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved. Record it on BrewScribe's page.`, reason: "vessel_unknown"}];
   return [201, ok(L.map((r, i) => { if (M.ids[r.entry_id] == null) { M.ids[r.entry_id] = keys[i]; said[r.entry_id] = rdApply(S, b.title, r); } return said[r.entry_id]; }))];
 }
 /* CraftBeerPi raising BrewScribe's reminder i in its own time, as phRaise does the pH reminders */
@@ -7420,7 +7420,7 @@ const tTwinWhy = n => `Another timer is already called ${n}. Give this one anoth
 function tDefaultName() { let n = st.tmrs.length + 1; while (tTwin(`Timer ${n}`)) n++; return `Timer ${n}`; }
 /* CraftBeerPi's kept prompt for a timer that has run out: titled with its name, on every screen until answered, with OK */
 function tBanner(t, list = st.tmrs) {
-  return {tone: "prompt", title: t.name, text: `The ${tfmt(t.set)} timer has run out.`, timer: t.id, more: list.filter(x => x.state === "done").length - 1,
+  return {tone: "prompt", title: t.name, text: `${tfmt(t.set)} timer done`, timer: t.id, more: list.filter(x => x.state === "done").length - 1,
     acts: [{label: "OK", cmd: `tm2:ok:${t.id}`, dir: "ok"}]};
 }
 /* its alarm is over (answered, or the timer set anew or removed): the prompt goes, and the next one waiting takes the
