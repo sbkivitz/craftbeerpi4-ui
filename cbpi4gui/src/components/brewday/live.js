@@ -207,7 +207,7 @@ export const bsNoWattsWhere = (kn) => `Ready by needs the ${kn}'s element power.
 /* BrewStart's question while it holds the strike water, for either timing, in BrewStart's own words (1.3.0.post9):
    short enough to read at a glance, in the title bar and as the current step's note line. The row always says it in
    these words, and the demo asks it */
-export const bsHoldWords = (temp, U, mt = "Mash Tun") => `${temp != null && Number.isFinite(+temp) ? `Hot at ${(+temp).toFixed(1)} ${U}` : "The water is hot"}. Move it to the ${mt}, connect the hoses, then NEXT.`;
+export const bsHoldWords = (temp, U, mt = "Mash Tun") => `${temp != null && Number.isFinite(+temp) ? `The water is at ${(+temp).toFixed(1)} ${U}` : "The water is hot"}. Move it to the ${mt}, connect the hoses, then press NEXT.`;
 
 /* heat: for a MashIn on the HLT, the figure it heats the strike water to where that is under its Temp (CraftBeerPi's cut,
    core 4.7.7.post104), which its line then says, to 0.1, as its row does */

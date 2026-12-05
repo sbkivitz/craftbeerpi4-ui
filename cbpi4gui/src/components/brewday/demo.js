@@ -100,16 +100,22 @@ const BOOK_STEPS = {
     {n: "Whirlpool Hop", k: "bk", note: "Cool down to 170 °F. Then add 2.00 oz Mosaic."}, {n: "Whirlpool", temp: 170, min: 20, k: "bk"}]
 };
 
+/* MashIn's question as the mash tun reaches its temperature, in CraftBeerPi's words (core 4.7.7.post110), a list: the
+   imported recipe's Notification, a line a sentence; the salts and acids the recipe adds to the mash (Test Recipe v5's
+   import has these two); then what NEXT does, and the wort pump, which stays off after the dough-in
+   (Stop_Pump_At_Strike) */
+const MASH_SALTS = "5.00 g Gypsum, 3.00 g Calcium Chloride";
+const MALT_ASK = ["The mash tun is at temperature.", "Add the malt.", ...(MASH_SALTS ? [`Add to the mash: ${MASH_SALTS}.`] : []), "Press NEXT to start the rest. The wort pump stays off until you press Start pump."].join("\n");
 /* a question's line and its answer's are CraftBeerPi's words, as the screen logs them (title: message, then "title
-   answered: button"). The malt question is an imported recipe's MashIn Notification (upload_controller), and its button
-   is MashInStep's Next Step */
+   answered: button"). The malt question is an imported recipe's MashIn Notification (upload_controller) with what
+   MashInStep adds to it, and its button is MashInStep's Next Step */
 const MASH_EVENTS = [
   ["14:31:52", "HLT PUMP started", "confirmed", "ok"],
   ["14:16:19", "Saccharification: 149 °F reached, 40 min timer started", "by recipe", ""],
   ["14:09:40", "Saccharification started, mash tun target 149.0 °F", "by recipe", ""],
   ["14:09:38", "Protein Rest finished", "by recipe", ""],
   ["13:27:05", "MashIn answered: Next Step", "confirmed", "ok"],
-  ["13:26:58", "MashIn: Target temperature reached. Please add malt.", "answered", ""]
+  ["13:26:58", `MashIn: ${MALT_ASK}`, "answered", ""]
 ];
 /* a boil step's start, as the screen logs any step's start (stepStartLine): its kettle's target. With the proposed boil
    kettle, which the demo runs, a target at or above where BOIL starts is BOIL, as TARGET's editor and the window say ("Boil
@@ -124,7 +130,7 @@ const boilDay = () => [
   ["15:01:47", boilStartLine(RECIPE.steps[4]), "by recipe", ""],
   ["15:01:45", "Boil answered: Start the boil", "confirmed", "ok"],
   ["14:58:30", `Boil: ${boilHoldBanner(RECIPE.steps[4]).text}`, "answered", ""],
-  ["14:58:30", "HLT pump: Sparge has ended, so the HLT pump is off.", "from CraftBeerPi", ""],
+  ["14:58:30", "HLT pump: Sparge has ended.\nHLT pump is off.", "from CraftBeerPi", ""],
   ["14:58:30", "Sparge finished", "by recipe", ""]
 ];
 const mash = () => ({
@@ -174,7 +180,7 @@ const rdBanner = i => ({tone: "prompt", title: RD_Q[i].title, text: RD_Q[i].text
 const SCRIBE_DAY = "4c1d2e0a-7b1f-4c55-9a8e-2f6d1b0c9e31";
 const PH_NOLOG = "No BrewScribe log is open, so there's nowhere to save it. Start one on BrewScribe's page.";
 /* what the screen says when BrewScribe doesn't answer a SAVE in 5 s */
-const PH_SLOW = "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved twice.";
+const PH_SLOW = "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be saved twice.";
 const SCRIBE_REFR = {wort_correction_factor: 1.04, temperature_compensation: "yes", calibration_temperature: 68, calibration_temperature_unit: "f"};
 function scribeDay(log = true) {
   const usual = {min: 50, max: 95}, boilV = {value: 7.0, unit: "us_gal", text: "recipe boil volume 7.00 gal"};
@@ -490,9 +496,9 @@ const SCENES = {
        and moves on when NEXT STEP answers it; the stand asks in CraftBeerPi's own words; and BoilPower 0.0.3.post8 says
        what it does as it starts to hold */
     events: [
-      ["17:14:32", `${KNAME.bk}: Holding 170.0, its target, instead of boiling: a PID sets the element's power, up to 100%. To boil, set its target to 206.6 or above.`, "from CraftBeerPi", ""],
+      ["17:14:32", `${KNAME.bk}: ${KNAME.bk} holds its 170.0 °F target instead of boiling, at up to 100% power. To boil, set its target to 206.6 °F or above.`, "from CraftBeerPi", ""],
       ["17:14:31", "Whirlpool answered: Heat and hold", "confirmed", "ok"],
-      ["17:14:20", `Whirlpool: The wort in ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes of the stand left. Heat it back to 170 °F and hold it there until the stand ends?`, "answered", ""],
+      ["17:14:20", `Whirlpool: ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it back to 170 °F and hold it until the stand ends?`, "answered", ""],
       ["17:08:10", "Whirlpool started, 20 min", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop finished", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop answered: Next Step", "confirmed", "ok"],
@@ -520,7 +526,7 @@ const SCENES = {
        its question's line says so */
     s.events.unshift(
       ["17:28:52", "Brewing Complete answered: OK", "confirmed", "ok"],
-      ["17:28:10", "Brewing Complete: Now the yeast will take over", "answered", ""],
+      ["17:28:10", "Brewing Complete: All brew steps are done. Now the yeast will take over.", "answered", ""],
       ["17:28:10", "Recipe finished", "by recipe", "ok"],
       ["17:28:10", "Whirlpool finished", "by recipe", ""],
       ["17:28:10", `Whirlpool: Stand over: ${KNAME.bk} is off and no longer holding 170 °F.`, "from CraftBeerPi", ""]);
@@ -651,7 +657,7 @@ const SCENES = {
     /* CraftBeerPi's words after the press (SpargeStep._start_sparge): the HLT's AUTO off, as the step heated the water,
        and the timer's end on the brewing clock */
     s.events.unshift(
-      ["15:05:02", `Sparge: The HLT's AUTO is off now, so its element won't run as the HLT empties. Sparge timer started. Estimated completion: ${todS("15:45")}`, "from CraftBeerPi", ""],
+      ["15:05:02", `Sparge: HLT is off. The sparge timer ends ~${todS("15:45")}.`, "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, 40 min timer started", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:55", "HLT PUMP started", "confirmed", "ok"],
@@ -671,7 +677,7 @@ const SCENES = {
     s.events = [
       ["15:13:31", "HLT PUMP started", "confirmed", "ok"],
       ["15:13:20", "WORT PUMP stopped", "confirmed", "ok"],
-      ["15:05:02", "Sparge: The HLT's AUTO is off now, so its element won't run as the HLT empties.", "from CraftBeerPi", ""],
+      ["15:05:02", "Sparge: HLT is off.", "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, until NEXT STEP", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:10", SPARGE_ASKED, "answered", ""],
@@ -693,7 +699,7 @@ const SCENES = {
     s.banner = q;
     s.events.unshift(
       ["15:45:02", `${q.title}: ${q.text}`, "waiting for you", "wait"],
-      ["15:45:02", "HLT pump: Sparge has ended, so the HLT pump is off. The wort pump is still running, to finish draining the mash tun.", "from CraftBeerPi", ""],
+      ["15:45:02", "HLT pump: Sparge has ended.\nHLT pump is off.\nWort pump keeps running to drain the mash tun.", "from CraftBeerPi", ""],
       ["15:45:02", "Sparge finished", "by recipe", ""]);
     return s;
   },
@@ -701,7 +707,7 @@ const SCENES = {
     const s = mash();
     s.t = 14 * 3600 + 33 * 60 + 9;
     s.a.hltPump = {on: true, failed: "off"};
-    s.banner = {tone: "alarm", title: "Command failed", text: "HLT PUMP did not switch off. It is still running.", act: "TRY AGAIN", cmd: "act:hltPump"};
+    s.banner = {tone: "alarm", title: "Command failed", text: "HLT PUMP did not switch off.", act: "TRY AGAIN", cmd: "act:hltPump"};
     s.events.unshift(["14:33:05", "HLT PUMP off", "failed: no answer in 5 s", "bad"]);
     return s;
   },
@@ -834,7 +840,7 @@ const SCENES = {
   offline: () => {
     const s = mash();
     s.link = "lost"; s.age = 48; s.t = 14 * 3600 + 32 * 60 + 58;
-    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Trying again every 5 s. Controls are paused until CraftBeerPi answers."};
+    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Retrying every 5 s; controls are paused."};
     s.events.unshift(["14:32:10", "Connection to CraftBeerPi lost", "trying again", "bad"]);
     return s;
   },
@@ -925,7 +931,7 @@ const SCENES = {
   unloaded: () => {
     const s = pbMorning();
     s.t = 7 * 3600 + 41 * 60 + 40; s.recipe = null;
-    s.events.unshift(["07:41:31", `${RECIPE.name} unloaded: Brew Day is brewing by hand`, "confirmed", "ok"]);
+    s.events.unshift(["07:41:31", `${RECIPE.name} unloaded · brewing by hand`, "confirmed", "ok"]);
     return Object.assign(s, {base: "prebrew"});
   },
   "unload-ask": () => Object.assign(SCENES.stopped(), {base: "stopped", open: {confirmUnload: true}}),
@@ -1001,7 +1007,7 @@ const SCENES = {
   "lv-sensor-lost": () => {
     const s = SCENES["lv-sensor-diff"]();
     s.link = "lost"; s.age = 48;
-    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Trying again every 5 s. Controls are paused until CraftBeerPi answers."};
+    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Retrying every 5 s; controls are paused."};
     s.events.unshift([hhmmss(s.t - 48), "Connection to CraftBeerPi lost", "trying again", "bad"]);
     return s;
   },
@@ -1037,8 +1043,8 @@ const SCENES = {
   },
   "unload-failed": () => {
     const s = pbMorning();
-    s.banner = {tone: "alarm", title: "Command failed", text: `${RECIPE.name} did not unload. It is still loaded.`, act: "TRY AGAIN", cmd: "r:unload-yes"};
-    s.events.unshift(["07:41:17", `${RECIPE.name} unloaded: Brew Day is brewing by hand`, "failed: no answer in 5 s", "bad"]);
+    s.banner = {tone: "alarm", title: "Command failed", text: `${RECIPE.name} did not unload.`, act: "TRY AGAIN", cmd: "r:unload-yes"};
+    s.events.unshift(["07:41:17", `${RECIPE.name} unloaded · brewing by hand`, "failed: no answer in 5 s", "bad"]);
     return Object.assign(s, {base: "prebrew"});
   },
   /* the mash pH for BrewScribe (design/brewday/PH-ENTRY.md), on the #mash day (phMash, phEnd). #ph: "Check mash pH" up
@@ -1260,7 +1266,7 @@ const SCENES = {
   "sw-failed": () => {
     const s = swDay(21 * 3600 + 12 * 60 + 5, {});
     s.swd.has = null;
-    s.swd.failed = {at: 21 * 3600 + 9 * 60 + 12, detail: "the model's process stopped without an answer", for: {grain: 60.4, vol: 15, probe: "coil", room: 60.4}};
+    s.swd.failed = {at: 21 * 3600 + 9 * 60 + 12, detail: "its process stopped", for: {grain: 60.4, vol: 15, probe: "coil", room: 60.4}};
     s.events.unshift(["21:09:12", `Strike water forecast failed: ${s.swd.failed.detail}`, "failed", "bad"]);
     return s;
   },
@@ -1345,7 +1351,7 @@ const SCENES = {
   "card-moved": () => {
     const s = cardOf(swMorning(SW_MOVED + 40, swHeat0()));
     s.banner = null; s.recipe.wait = true; s.a.wortPump = {on: true};
-    s.events = s.events.filter(e => !/add malt/.test(e[1]));
+    s.events = s.events.filter(e => !/add (the )?malt/i.test(e[1]));
     s.then = (st, H) => {
       const h = H.heat(st.swd.plan), t = H.K().pre(h);
       st.events = st.events.map(e => e[1].startsWith("MashIn started") ? [e[0], `MashIn started, mash tun target ${t.toFixed(1)} °F`, e[2], e[3]] : e);
@@ -1360,7 +1366,7 @@ const SCENES = {
   "card-asked": () => {
     const s = SCENES["card-moved"](), f = s.then;
     s.t += 6 * 60; s.recipe.wait = WFY; s.a.wortPump = {on: false};
-    s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
+    s.banner = {tone: "prompt", title: "MashIn", text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"};
     s.then = (st, H) => {
       f(st, H);
       /* the HERMS outlet reads the water left in the HLT's coil, with nothing flowing through it; the tun's outlet the
@@ -1371,7 +1377,7 @@ const SCENES = {
       Object.assign(st.v.hlt, {pv: coil, sv: +(st.v.mt.sv + 3.6).toFixed(1)});
       st.v.mt.pv = MT_AT === "tun" ? tun : coil;
       if (INFO_AT) st.v.mt.info = INFO_AT === "coil" ? coil : tun;
-      st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+      st.events.unshift([hhmmss(st.t - 4), `MashIn: ${MALT_ASK}`, "waiting for you", "wait"]);
     };
     return s;
   },
@@ -1578,14 +1584,14 @@ function ssEv(s, e) {
    reminder to turn a mister set by hand off, once a brew, below the lid's own temperature (BoilStep's lid_temp, 203 °F)
    after the boil */
 const SS_LID_F = 203;
-const LID_Q = {title: "Turn on the Steam Slayer mister", text: "Reached temp close to boiling"};
+const LID_Q = {title: "Turn on the Steam Slayer mister", text: "The wort is close to boiling."};
 const OFF_Q = {title: "Turn off the Steam Slayer mister", text: `The boil is over and the wort is below ${SS_LID_F} °F`};
 const offBanner = () => ({tone: "prompt", lidOff: true, title: OFF_Q.title, text: OFF_Q.text, act: "DONE", cmd: "b:lidoff"});
 export { LID_Q, OFF_Q, offBanner };
 /* BrewStart's question after START without the element's power, in Brew Day's words: its button ALL SETTINGS, which
    opens Brew Steps at the step, not NEXT STEP */
 const bsNoWattsBanner = x => ({tone: "prompt", title: x.n, text: BS_NOWATTS_ASK, act: "ALL SETTINGS", cmd: "bs:watts", nowatts: true});
-export { bsNoWattsBanner, SW_OLD, SW_NOBS, MASHIN_ASK };
+export { bsNoWattsBanner, SW_OLD, SW_NOBS, MASHIN_ASK, MALT_ASK };
 /* the brew-day morning's moments run on from the night before, so the clock and the graphs carry on past midnight */
 const DAY2 = 24 * 3600;
 const pad2 = n => String(n).padStart(2, "0");
@@ -1706,8 +1712,8 @@ function swMorning(t, plan) {
     s.fill.mtLiq = true;
     s.recipe.wait = asked ? WFY : true;
     if (asked) {
-      s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
-      log.push([hhmmss(ask), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+      s.banner = {tone: "prompt", title: "MashIn", text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"};
+      log.push([hhmmss(ask), `MashIn: ${MALT_ASK}`, "waiting for you", "wait"]);
     }
   }
   s.events = log.reverse();
@@ -1740,8 +1746,8 @@ const versions = ver => ver === "none" ? null : ver === "release" ? {ui: "0.5.1.
 function byHandBanner(v, w) {
   const n = KNAME[v], T = w.t == null ? "" : `${+w.t.toFixed(1)} °F`;
   return {tone: "alarm", cbpi: true, title: n, act: "OK", cmd: "b:ok", text: w.over === "target"
-    ? `Above its ${T} target and still heating: its element is on by hand, and in MANUAL nothing stops it at the target. Turn the element off, or put the ${n} in AUTO to hold ${T}.`
-    : "Near the boil and still heating: its element is on by hand, and in MANUAL nothing stops it before it boils. Turn the element off."};
+    ? `${n} is over its ${T} target and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it.\nTurn the element off, or set ${n} to AUTO to hold ${T}.`
+    : `${n} is near the boil and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it boiling.\nTurn the element off.`};
 }
 /* CraftBeerPi's kept warning when a kettle's AUTO has run 5 s with no target (unset, 0 or below), taken down by itself once
    the kettle has a target or leaves AUTO. BoilPower never raises it: it puts its boil point in as the target. */
@@ -1749,24 +1755,30 @@ function noTargetBanner(v) {
   return {tone: "prompt", title: `No target for the ${KNAME[v]}`, notgt: v, act: "OK", cmd: "b:ok",
     text: `AUTO is on with no target temperature, so ${v === "mt" ? "the HLT" : "it"} won't heat. Set a target, or switch to MANUAL.`};
 }
-/* the SpargeStep's kept prompt, titled with the step's name, in CraftBeerPi's words (SPARGE_READY_TEXT, SPARGE_NOW_TEXT).
-   It says which pumps are off for the brewer's hoses (a pump is off whenever its hoses or valves change), as CraftBeerPi
-   finds them when it asks: a, the pumps as they are then. Its one button answers it */
-const SPARGE_PUMPS_OFF = {"hlt,wort": "both pumps are off", hlt: "the HLT pump is off", wort: "the wort pump is off"};
+/* the SpargeStep's kept prompt, titled with the step's name, in CraftBeerPi's words (SPARGE_READY_TEXT, SPARGE_NOW_TEXT),
+   as a list. A pump must be off whenever its hoses or valves change, so the lead says which pumps are off for the
+   brewer's hoses, as CraftBeerPi finds them when it asks: a, the pumps as they are then. Then the steps: the hoses or
+   valves, the pumps, and its one button, which answers it and, where the step heated the water, switches the HLT's
+   AUTO off. With nothing to heat the water (no temperature), the lead is which pumps are off, or with none off the first
+   step */
+const SPARGE_PUMPS_OFF = {"hlt,wort": "Both pumps are off.", hlt: "The HLT pump is off.", wort: "The wort pump is off."};
 function spargeBanner(temp, a) {
   const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "";
+  const lead = temp ? `The sparge water is ready at ${temp} °F.${off ? ` ${off}` : ""}` : off;
   return {tone: "prompt", title: "Sparge", sparge: true, act: "SPARGE STARTED", cmd: "b:sparge",
-    text: temp ? `The sparge water is ready at ${temp} °F${off ? `, and ${off}` : ""}. Set the hoses or valves for a fly or a batch sparge, start the pumps by hand, then press Sparge started, which switches the HLT's AUTO off.`
-      : `${off ? `${off[0].toUpperCase()}${off.slice(1)}. ` : ""}Set the hoses or valves for a fly or a batch sparge, start the pumps by hand, then press Sparge started.`};
+    text: [lead, "Set the hoses or valves.", "Start the pumps by hand.", temp ? "Press Sparge started. That switches the HLT's AUTO off." : "Press Sparge started."].filter(Boolean).join("\n")};
 }
 /* its line in the event log, as #sparge-ready asks it with both pumps off, for the moments after it */
 const SPARGE_ASKED = (q => `${q.title}: ${q.text}`)(spargeBanner(168, {hltPump: {on: false}, wortPump: {on: false}}));
 /* the hold before the boil (CraftBeerPi's StepController, with CONFIRM_BEFORE_BOIL Yes, as on the rig): the boil waits,
-   with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's. Starting the
-   boil switches heat on, so here, as with START, it takes a held press (the Held Heat Rule) */
+   with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's, a list: the question, then
+   what to do first, what starts the boil, what that switches off (where the mash tun or the HLT has a pump, as the rig's
+   both do), and how to go straight on next time. Starting the boil switches heat on, so here, as with START, it takes a
+   held press (the Held Heat Rule) */
+const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "The boil kettle stays off until you press Start the boil, or Start on Brew Steps.",
+  "Either one also switches off the wort pump and the HLT pump.", "To go straight on next time, set CONFIRM_BEFORE_BOIL to No."].join("\n");
 function boilHoldBanner(s) {
-  return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true,
-    text: "Ready to boil? Move the wort to the boil kettle first - the dashboard is yours meanwhile. The boil kettle stays off until you press Start the boil, or Start on the Brew Steps page. That also switches the wort pump off, so you can move its hoses. (Set CONFIRM_BEFORE_BOIL to No to go straight on.)"};
+  return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true, text: BOIL_ASK};
 }
 /* BoilPower's warning for a forgotten pause: after 2 brewing minutes paused, kept on every page with OK,
    said once per pause, and taken down when the heat carries on or AUTO stops; in the kettle's name from CraftBeerPi */
