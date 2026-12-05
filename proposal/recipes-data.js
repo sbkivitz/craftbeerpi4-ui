@@ -8,8 +8,12 @@
 window.CBPI_RECIPES = (() => {
   const MT = "oQhZqfBjSC88UNNcWE3CCv", HLT = "npqm66B5iuYbDt2KrvuDS5", BK = "b7qhSvKJ25y3qQivGZbdpi";
   const MTS = "G9je5TwkPNKDE3cRVXrSci", HLTS = "afft72Vaoj33KfkXVqyiD8", BKS = "bo8gTWBKSSJUeLfuSWUJmx";
-  const MALT = "Target temperature reached. Please add malt.";
-  const mashIn = (t, extra = {}) => ({name: "MashIn", type: "MashInStep", props: {AutoMode: "Yes", Grain_Kg: 9.072, Kettle: MT, Notification: MALT, Sensor: MTS, Temp: String(t), Timer: 0, ...extra}});
+  /* MashIn's words for the malt: the old ones the simulator's recipes have (MALT_WAS), which change 14's one-time fix
+     updates; and the ones an import writes (MALT), one line that MashIn asks as a list */
+  const MALT_WAS = "Target temperature reached. Please add malt.", MALT = "The mash tun is at temperature. Add the malt.";
+  const mashIn = (t, extra = {}) => ({name: "MashIn", type: "MashInStep", props: {AutoMode: "Yes", Grain_Kg: 9.072, Kettle: MT, Notification: MALT_WAS, Sensor: MTS, Temp: String(t), Timer: 0, ...extra}});
+  // a recipe's steps as an import gives them now: MashIn with the words it writes
+  const imported = steps => steps.map(s => s.type === "MashInStep" ? {...s, props: {...s.props, Notification: MALT}} : s);
   const rest = (name, t, min) => ({name, type: "MashStep", props: {AutoMode: "Yes", Kettle: MT, Notification: "", Sensor: MTS, Temp: String(t), Timer: String(min)}});
   const sparge = (min = 40) => ({name: "Sparge", type: "SpargeStep", props: {Kettle: HLT, Mash_Tun: MT, Notification: "", Sensor: HLTS, Temp: "168", Timer: String(min)}});
   const boil = (min, adds, fw = null) => {
@@ -71,7 +75,8 @@ window.CBPI_RECIPES = (() => {
   ];
 
   /* what a BeerSmith file holds, as GET /upload/xml lists it after it is sent, and what IMPORT gives: the recipe the
-     import keeps in the book (with the Mash Out it adds when a recipe has none) and CraftBeerPi's own words */
+     import keeps in the book (with the Mash Out it adds when a recipe has none, and MashIn's words as it writes them)
+     and CraftBeerPi's own words */
   const v6steps = [mashIn(126), rest("Protein Rest", 126, 20), rest("Saccharification", 150, 45), rest("Mash Out", 168, 10), sparge(40),
     boil(90, [[60, "3.00 oz Centennial"], [30, "1.00 oz Simcoe"], [15, "6.00 oz Willamette"], [15, "1 Whirlfloc Tablet"], [10, "1 tsp Yeast Nutrient"], [5, "3.00 oz Citra"]]),
     wpHop("Cool down to 170 F. Then add 1.50 oz Calypso."), wp(170, 20)];
@@ -79,16 +84,16 @@ window.CBPI_RECIPES = (() => {
     v6: {name: "Craftbeerpi Test Recipe v6.xml", kind: "BeerXML", recipes: [
       /* its mash figures are made up for the mockup too: a pound more grain than v5 at the same 1.5 qt/lb, so more
          mash water, with BeerSmith's strike, rest, temperatures and tun as v5's */
-      {id: "1", name: "Craftbeerpi Test Recipe v6", steps: v6steps,
+      {id: "1", name: "Craftbeerpi Test Recipe v6", steps: imported(v6steps),
         mash_numbers: {grain_kg: 9.52544, infuse_l: 32.705958, for_grain_l: 29.82921, infusions_l: 42.169542, boil_l: 87.0649728, top_up_kettle_l: 0, lauter_dead_l: 0,
           infuse_temp_c: 57.0, rest_c: 52.2222, grain_temp_c: 18.3333, tun_temp_c: 22.2222, tun_kg: 14.968536, tun_cal_g_c: 0.12, equip_adjust: true},
         warn: ["Boil additions without a reminder", "This recipe has 7 boil additions, but the boil step can remind you of only six. No reminder for: 1.00 oz Citra, at the end of the boil. Watch the clock for it, or set a timer on the brew-day screen."]}]},
     export: {name: "BeerSmith export.xml", kind: "BeerXML", recipes: [
-      {id: "1", name: "Craftbeerpi Test Recipe v5", steps: v5steps},
-      {id: "2", name: "Rye Pale Ale", steps: [mashIn(152), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10), sparge(40), boil(60, [[60, "1.00 oz Magnum"], [5, "2.00 oz Mosaic"]])]},
-      {id: "3", name: "Dry Irish Stout", steps: [mashIn(150), rest("Saccharification", 150, 60), rest("Mash Out", 168, 10), sparge(40), boil(60, [[60, "2.00 oz East Kent Goldings"]])]}]},
+      {id: "1", name: "Craftbeerpi Test Recipe v5", steps: imported(v5steps)},
+      {id: "2", name: "Rye Pale Ale", steps: imported([mashIn(152), rest("Saccharification", 152, 60), rest("Mash Out", 168, 10), sparge(40), boil(60, [[60, "1.00 oz Magnum"], [5, "2.00 oz Mosaic"]])])},
+      {id: "3", name: "Dry Irish Stout", steps: imported([mashIn(150), rest("Saccharification", 150, 60), rest("Mash Out", 168, 10), sparge(40), boil(60, [[60, "2.00 oz East Kent Goldings"]])])}]},
     /* the BeerXML file CraftBeerPi kept from the last upload, which IMPORT lists as the page opens */
-    kept: {name: "beer.xml", kind: "BeerXML", kept: true, recipes: [{id: "1", name: "Craftbeerpi Test Recipe v5", steps: v5steps}]}
+    kept: {name: "beer.xml", kind: "BeerXML", kept: true, recipes: [{id: "1", name: "Craftbeerpi Test Recipe v5", steps: imported(v5steps)}]}
   };
 
   /* Brewfather: the simulator has no user ID or API key, so its list is empty. The list here is made up */
