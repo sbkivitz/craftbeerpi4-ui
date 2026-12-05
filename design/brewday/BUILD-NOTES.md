@@ -9137,6 +9137,18 @@ words will need the new ones.
   target and near the boil; MashIn's question with salts at 1920 and 390; the sparge water ready; the boil's hold at
   1920 and 390; LOG with the sparge's end. Nothing crushed or cut off.
 
+## LOG without a repeated title (4 Dec): approved, ready to build
+
+LOG puts a message's title in front of its text, "Boil: Ready to boil?". The messages that now name their kettle
+(BoilPower's hold line and the element-on-in-MANUAL alarms) would read "Boil Kettle: Boil Kettle holds its 170.0 °F
+target…" and "HLT: HLT is over its 150 °F target…". Where the text already begins with the title and a space, LOG shows
+the text alone: "Boil Kettle holds its 170.0 °F target…", "HLT is over its 150 °F target…". The event line at the top
+and LOG's list both follow it (`logOwn` in brew-day.js). The title bar is unchanged: its title and lead stay as
+approved. Every other line keeps its title.
+
+**screen.js:** where LOG writes a notification as "<title>: <text>", write the text alone when it starts with
+"<title> ". Nothing else changes.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

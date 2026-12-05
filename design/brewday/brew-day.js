@@ -5107,16 +5107,19 @@ function bannerHTML() {
   const words = items.length ? `<span class="mh">${title}<span class="ld">${lead}</span></span><ul class="bl">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : title + lead;
   return `${x.tone === "prompt" ? ICON.bell : ICON.warn}<span class="msg">${words}</span>${act}`;
 }
+/* LOG puts a message's title in front of its text ("Boil: Ready to boil?"). Where the text already begins with the
+   title, as a kettle's alarm that names the kettle does ("HLT is over its 150 °F target…"), it shows the text alone */
+const logOwn = t => { const i = t.indexOf(": "); return i > 0 && t.startsWith(t.slice(0, i) + " ", i + 2) ? t.slice(i + 2) : t; };
 function eventHTML() {
   /* each line keeps its time as CraftBeerPi does, 24-hour, and shows it by the clock's setting. A message of several
      lines runs on in the event line; in LOG's list (list) it is its lead, what became of it, then its items as an
      indented bulleted list */
-  const e = st.events[0], row = (e, list) => { const [lead, ...items] = msgLines(e[1]);
-    return `<time>${logDate(e)}${todS(e[0])}</time>${esc(list ? lead : msgFlat(e[1]))} · <span class="res ${e[3]}">${e[2]}</span>${e[4] ? ` · <span class="res">${esc(e[4])}</span>` : ""}${list && items.length ? `<ul class="ll">${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}`; };
+  const e = st.events[0], row = (e, list) => { const [lead, ...items] = msgLines(logOwn(e[1]));
+    return `<time>${logDate(e)}${todS(e[0])}</time>${esc(list ? lead : msgFlat(logOwn(e[1])))} · <span class="res ${e[3]}">${e[2]}</span>${e[4] ? ` · <span class="res">${esc(e[4])}</span>` : ""}${list && items.length ? `<ul class="ll">${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}`; };
   /* ?tplace=event: the timers between the line and LOG (tevHTML). The line is shorter there, so its parts are kept apart
      and brew-day.css cuts what was done first, keeping the time and "confirmed" or "failed" in view */
   const tev = tHere() === "event" ? tevHTML() : "";
-  const line = !tev ? row(e) : `<time>${logDate(e)}${todS(e[0])}</time><span class="wh">${esc(msgFlat(e[1]))}</span><span class="rs"> · <span class="res ${e[3]}">${e[2]}</span></span>${e[4] ? `<span class="cv"> · <span class="res">${esc(e[4])}</span></span>` : ""}`;
+  const line = !tev ? row(e) : `<time>${logDate(e)}${todS(e[0])}</time><span class="wh">${esc(msgFlat(logOwn(e[1])))}</span><span class="rs"> · <span class="res ${e[3]}">${e[2]}</span></span>${e[4] ? `<span class="cv"> · <span class="res">${esc(e[4])}</span></span>` : ""}`;
   return `<span class="line">${line}</span>${tev}<button type="button" class="logbtn" data-cmd="log" aria-expanded="${!!st.logOpen}" aria-controls="log">LOG</button>${st.logOpen ? `<ol class="log" id="log" aria-label="Recent events">${st.events.slice(0, 8).map(e => `<li>${row(e, true)}</li>`).join("")}</ol>` : ""}${tev ? tpnoteHTML() : ""}`;
 }
 const needleAngle = pv => -120 + 240 * (Math.min(220, Math.max(50, pv)) - 50) / 170;
