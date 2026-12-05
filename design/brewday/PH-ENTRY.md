@@ -49,25 +49,25 @@ RECORD pH it says what OK doesn't do.
 It drops down under the reminder, as LOG's list drops under LOG, over what is below for as long as it is open. On a
 phone it opens under the reminder and pushes the page down. MASH pH is set into its top edge. From the top:
 
-1. "For BrewScribe's log: Early mash, Mash Tun." With a reading already there, BrewScribe's words: "BrewScribe has pH
-   5.42 for Early mash. A new reading here is kept as well, as the latest."
-2. **pH**, with −.1, −.01, the reading, +.01 and +.1, and "recipe target 5.4" at the right when the recipe has one.
-   Under it: "From the meter, to 2 decimals: type it, or step from 5.40." The reading starts empty. The keys start from
-   the recipe's target, else 5.40.
-3. Only on the reminder that asks for it: **Sample temperature, °F**, with −1, −.1, the figure, +.1 and +1. Under it:
-   "If you took it: type it, or step from 68 °F." Outside the usual range for a cooled sample, it says so as it is set:
-   "140.0 °F is warmer than a cooled sample (50 to 95 °F): check it." SAVE still saves it.
+1. "For BrewScribe's log: Early mash, Mash Tun." With a reading already there, BrewScribe's words: "BrewScribe has
+   pH 5.42 for Early mash. A new reading is kept too, as the latest."
+2. **pH**: its box, then −, a slider and +, as on BrewScribe's page, and "recipe target 5.4" at the right when the
+   recipe has one. Under it: "From the meter, to 2 decimals." The reading starts empty. The slider spans the usual 4 to
+   7, its thumb hollow at the recipe's target, else 5.40, where − and + (.01 each) start.
+3. Only on the reminder that asks for it: **Sample temperature, °F**: its box, then −, a slider and +, 1 °F a step.
+   Under it: "Optional: the sample's temperature, if you took it." Outside the usual range for a cooled sample, it says
+   so as it is set: "140.0 °F is too warm for a cooled sample (50–95 °F). Check it." SAVE still saves it.
 4. A line for what went wrong, empty until then.
 5. **SAVE pH 5.42**, with "closes the reminder too" under it, and **CANCEL**. A quiet **ON BREWSCRIBE'S PAGE ↗** opens
    that stage in BrewScribe's tab, ready for the reading, for when he'd rather enter it there.
 
-With no reading yet, SAVE says "SAVE pH – –" and is greyed: "Give the pH first: type it, or step from 5.40." A figure
+With no reading yet, SAVE says "SAVE pH – –" and is greyed: "Give a pH first." A figure
 outside 0 to 14 is refused: "pH is between 0 and 14: check the figure." Enter is SAVE; Escape and CANCEL close the box
 and keep nothing.
 
 ### SAVE
 
-1. SAVING… at once; the keys, CANCEL, RECORD pH and OK are greyed: "Waiting for BrewScribe to answer."
+1. SAVING… at once; − and +, the sliders, CANCEL, RECORD pH and OK are greyed: "Waiting for BrewScribe to answer."
 2. BrewScribe saves it (`POST /brewscribe/api/brew-day/readings`). Then Brew Day closes the reminder the way OK does, so
    it goes from every screen. For BrewScribe's own reminder, OK is also how BrewScribe knows it was seen.
 3. LOG, in BrewScribe's words: "pH 5.42 saved in BrewScribe (Early mash, Mash Tun) · confirmed". It is spoken too.
@@ -76,7 +76,7 @@ When it doesn't go that way:
 
 - BrewScribe refuses it: nothing closes, and its sentence shows above SAVE, e.g. "BrewScribe couldn't use its
   storage. Try again.". LOG: "pH 5.42 not saved in BrewScribe · failed".
-- No answer in 5 s: "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved twice." The
+- No answer in 5 s: "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be saved twice." The
   same reading sent again is safe (the same `entry_id`); a changed one is a new reading.
 - Saved, but the reminder didn't close: the box closes, LOG says it was saved, and the reminder stays with "pH 5.42
   recorded" under RECORD pH and OK, its failure shown as any failed command is.
@@ -97,7 +97,8 @@ typed there. Nothing on BrewScribe's page changes.
 2. **A button that opens a box, not a field in the reminder.** The reminder is in the title bar on one screen. A field
    in it would make the title bar taller for every such reminder, answered or not.
 3. **No reading filled in.** A pH filled in as 5.40 could be saved without measuring, and BrewScribe's report would keep
-   it. The keys start near the likely figure, so stepping is short, and SAVE names the figure before it is pressed.
+   it. The slider and its − and + start near the likely figure, so stepping is short, and SAVE names the figure before
+   it is pressed.
 4. **SAVE closes the reminder.** The reading answers it, in one tap. OK alone still closes it without one.
 5. **No UNDO here.** SAVE names its figure first. A wrong one is put right on BrewScribe's page with Correct… or
    Withdraw, which keep the log tidy. An UNDO here couldn't bring back the reminder it closed.

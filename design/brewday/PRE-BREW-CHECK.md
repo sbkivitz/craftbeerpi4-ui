@@ -39,38 +39,39 @@ runs. It isn't shown once a recipe has begun, because the vessels are no longer 
 
 Pressed, it opens COMPARE PROBES in its place, with DONE beside the title:
 
-- "With every vessel empty and at room temperature." If any probe has an offset set in Hardware, it adds: "Each reading
-  is the probe's own, without its offset."
+- "For empty vessels at room temperature." If any probe has an offset set in Hardware, it adds: "Readings
+  are without offsets."
 - A row for each vessel, like a small PID window: the vessel's name, its probe's name in CraftBeerPi ("Boil Temp"), its
   offset if it has one ("offset +4.0 °F"), and the probe's own reading in the faceplates' red. The readings follow the
   probes while it's open.
-- One sentence saying what the readings show. It goes by how far apart the highest and lowest are:
-  - **Up to 2.0 °F: they agree.** "All 3 agree, 1.1 °F apart at most." A green ring and tick. Where the readings are
-    the same: "All 3 agree: they read the same."
-  - **More than 2.0 °F, up to 10 °F: likely where the vessels sit.** "The boil kettle reads up to 3.8 °F below the
-    other two. That's likely where it sits, not its probe. To be sure, put the probe in ice water: with its +1.0 °F
-    offset it should read 33.0 °F, ±0.9 °F. If it doesn't, correct its offset in Hardware." A plain ring with an "i",
+- A lead line and a short bulleted list saying what the readings show. It goes by how far apart the highest and lowest
+  are:
+  - **Up to 2.0 °F: they agree.** "All 3 agree within 1.1 °F." A green ring and tick. Where the readings are
+    the same: "All 3 read the same."
+  - **More than 2.0 °F, up to 10 °F: likely where the vessels sit.** "Boil kettle reads 3.8 °F below the
+    others." with "Likely from where it sits.", "In ice water it should read 33.0 ± 0.9 °F (32 °F plus
+    its +1.0 °F offset)." and "If not, change its offset on the Hardware tab." A plain ring with an "i",
     and "COOLER" in grey on the boil kettle's row. Nothing is amber, because nothing needs doing.
-  - **More than 10 °F: a probe looks off.** "The boil kettle's probe looks off: it reads up to 17.5 °F below the other
-    two. Where it sits can't explain that much. Check its plug and cable, then put it in ice water: with its +1.0 °F
-    offset it should read 33.0 °F, ±0.9 °F." An amber disc with "!"; the row gets an amber edge and "LOOKS OFF".
-  - **A reading no room has, below 35 °F or above 120 °F: a probe looks off,** however close the others are. "The
-    boil kettle's probe reads 185.0 °F on its own, hotter than any room. Check its plug and cable, then…". If every
-    probe reads like that: "All three probes read 32.0 °F on their own, colder than any room. When every probe is wrong
-    at once, look at what they share: one bad probe or plug on their cable can do this. Unplug them one at a time to
-    find it." Amber, as above.
-  - **A probe gives no reading.** "The mash tun's probe gives no reading: check its plug and cable. The other two agree,
-    0.9 °F apart at most." An amber disc with "!"; its row reads "– –" and "NO READING". A kettle with no probe chosen
-    in Hardware, or with one CraftBeerPi no longer has, starts the sentence instead: "No probe is chosen for the boil
-    kettle: choose one in Hardware." Its row reads "NO PROBE CHOSEN" or "PROBE NOT FOUND", with no probe name or
-    offset.
-- Under it, the rule in small print: "They agree within 2.0 °F: each probe is accurate to ±0.9 °F. Where a vessel sits
-  can put it up to 10 °F from the others; more than that, a probe looks off."
+  - **More than 10 °F: a probe looks off.** "Boil kettle reads 17.5 °F below the others: too far for
+    where it sits." with "Check its plug and cable." and "In ice water it should read 33.0 ± 0.9 °F
+    (32 °F plus its +1.0 °F offset)." An amber disc with "!"; the row gets an amber edge and "LOOKS OFF".
+  - **A reading no room has, below 35 °F or above 120 °F: a probe looks off,** however close the others are. "Boil
+    kettle probe reads 185.0 °F, hotter than any room." with "Check its plug and cable." and "…". If every
+    probe reads like that: "All three probes read 32.0 °F, colder than any room." with "When every probe is
+    wrong at once, one bad probe or plug on their shared cable can do it." and "Unplug them one at a time
+    to find it." Amber, as above.
+  - **A probe gives no reading.** "Mash tun probe gives no reading." with "Check its plug and cable." and "The other
+    two agree within 0.9 °F." An amber disc with "!"; its row reads "– –" and "NO READING". A kettle with no probe
+    chosen in Hardware, or with one CraftBeerPi no longer has, starts the sentence instead: "No probe is chosen for the
+    boil kettle." with "Choose one in Hardware." Its row reads "NO PROBE CHOSEN" or "PROBE NOT FOUND", with no probe
+    name or offset.
+- Under it, the rule in small print: "Within 2.0 °F: they agree (each probe is ±0.9 °F).", "Up to 10 °F apart:
+  likely where a vessel sits." and "More than 10 °F: a probe looks off."
 
-It names a probe only when the other two agree without it. Otherwise it names none: "The hot liquor tank and the boil
-kettle read 3.7 °F apart. That's likely where they sit, not their probes. To be sure, put each probe in ice water: each
-should read 32.0 °F plus its offset, ±0.9 °F." Past 10 °F the same sentence says "so a probe looks off". If all three
-disagree by more than 10 °F, it asks whether the vessels are all empty.
+It names a probe only when the other two agree without it. Otherwise it names none: "HLT and boil kettle read 3.7 °F
+apart." with "Likely from where they sit.", "In ice water each should read 32 °F plus its offset, ± 0.9 °F." and "If
+not, change that probe's offset on the Hardware tab." Past 10 °F its lead ends ": too far for where they sit". If all
+three disagree by more than 10 °F, it asks whether the vessels are all empty.
 
 DONE puts what they read in LOG: "Probes compared, without offsets: HLT 63.4, mash tun 63.5, boil kettle 59.7 °F ·
 3.8 °F apart" in the plain colour, "· agree" in green, and "· a probe looks off", "· every probe looks off" or
@@ -147,16 +148,19 @@ the Pi answers about its clock.
   use, under START:
 
   > **Not started yet:** 1 check didn't pass.
-  > ✓ All 3 probes give a reading.
-  > ! **The Pi's clock isn't set yet.** It comes from the internet a minute after the Pi starts; if not, check the Pi's
-  > network. Set during a rest, it can cut the rest short.
-  > ✓ All 4 boil additions have a reminder.
+  >
+  > - ✓ All 3 probes give a reading.
+  > - ! **The Pi's clock isn't set.**
+  >   - It's normally set from the internet a minute after the Pi starts.
+  >   - If not, check the Pi's network.
+  >   - Set during a rest, it cuts the rest short.
+  > - ✓ All 4 boil additions have a reminder.
   >
   > [START ANYWAY · hold to start] [DON'T START]
 
   The three checks are always listed, in the brewer's own order (probes, clock, reminders), each marked in its place:
   a green ring and tick if it passed, an amber disc with "!" if it didn't. The passed ones are a single quiet line;
-  only a failed one says what is wrong and what to do.
+  only a failed one has its title in bold and a short list under it: the facts, then what to do.
 
 - **START ANYWAY** starts the recipe. It is held for a second, like START, because it puts heat on. LOG says what was
   passed over: "Recipe started · confirmed · started anyway: the Pi's clock wasn't set".
@@ -167,19 +171,22 @@ the Pi answers about its clock.
 
 The other failures read:
 
-- "**The boil kettle's probe, Boil Temp, gives no reading,** and hasn't for 3 min. Check its plug and cable."
-  (Two or more: "**2 probes give no reading:** the mash tun's (Mash Temp) and the boil kettle's (Boil Temp). Check their
-  plugs and cables.") Where CraftBeerPi doesn't know for how long, the line stops at "gives no reading."
-- "**No probe is chosen for the boil kettle.** Choose one in Hardware." For a probe CraftBeerPi no longer has: "**The
-  boil kettle's probe isn't found:** CraftBeerPi no longer has it. Choose one in Hardware."
-- "**The Pi didn't say whether its clock is set.** If it has been on and online for a few minutes, you can start
-  anyway. A clock set during a rest can cut the rest short." The first time CraftBeerPi asks after it starts, the Pi
-  can take a few seconds to answer, so START stays on CHECKING… for up to 6 s for it. Only if it still hasn't answered:
-  "**The clock hasn't been checked yet:** the Pi is slow to answer." The box asks again 5 s later and fills it in.
-- "**2 of 8 boil additions have no reminder:** 1.50 oz Citra at 5 min and 1.00 oz Amarillo at 0 min (the boil step
-  holds six). Watch the clock for them, or set a timer."
-- A check CraftBeerPi couldn't work out says so in its place, for example "**The probes weren't checked:** CraftBeerPi
-  ran into a problem." The other two still answer.
+- "**The boil kettle's probe, Boil Temp, gives no reading.**", with "It hasn't for 3 min." and "Check its plug
+  and cable." under it. (Two or more: "**2 probes give no reading.**", with "Mash tun (Mash Temp)", "Boil kettle (Boil
+  Temp)" and "Check their plugs and cables.") Where CraftBeerPi doesn't know for how long, there is no "It hasn't
+  for …".
+- "**No probe is chosen for the boil kettle.**", with "Choose one in Hardware." under it. For a probe CraftBeerPi no
+  longer has: "**The boil kettle's probe isn't found.**", with "CraftBeerPi no longer has it." and "Choose one in
+  Hardware."
+- "**The Pi didn't say whether its clock is set.**", with "If it has been on and online for a few minutes, you can
+  start anyway." and "Set during a rest, it cuts the rest short." The first time CraftBeerPi asks after it starts, the
+  Pi can take a few seconds to answer, so START stays on CHECKING… for up to 6 s for it. Only if it still hasn't
+  answered: "**The clock hasn't been checked yet.**", with "The Pi is slow to answer." The box asks again 5 s later and
+  fills it in.
+- "**2 of 8 boil additions have no reminder.** (The boil step holds 6.)", with "Citra 1.50 oz at 5 min", "Amarillo 1.00
+  oz at 0 min" and "Watch the clock for them, or set timers."
+- A check CraftBeerPi couldn't work out says so in its place, for example "**The probes weren't checked.**", with
+  "CraftBeerPi ran into a problem." The other two still answer.
 
 ### What it doesn't do, on purpose
 

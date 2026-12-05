@@ -7991,8 +7991,8 @@ place on the card (2 Dec), which aren't to be built where they aren't yet.
      than"; "… than the strike allows for." where the strike isn't the recipe's, as the grain line's point 1 said);
      grain temperatures to the whole degree (`gDeg`). Under it, across the column, **ADJUST STRIKE TO 137.4 °F**
      (`.cuse`, Selection Blue, 48 px), "ADJUSTING…" while it is sent, labelled "Adjust the strike to 137.4 °F for 40 °F
-     grain". Greyed while the HLT holds water hotter than the figure, its tap saying "The water is already at 134.6 °F,
-     and the HLT can't cool it.";
+     grain". Greyed while the HLT holds water hotter than the figure, its tap saying "The HLT is already at
+     134.6 °F and can't cool.";
    - quiet, `.cchk.quiet`, the first thing missing only (`grainNeeds`, strike first): "Needs the strike: set it on Brew
      Steps.", "Needs the HLT water: …", "Needs more HLT water: …", "Needs the mash water: …", "Needs the grain weight:
      …", "Needs MashIn's temperature: …", "Needs the mash tun's control interval at 2 or 5 s: set it on the Hardware
@@ -8022,10 +8022,11 @@ place on the card (2 Dec), which aren't to be built where they aren't yet.
    `_water_ready` passes on the next reading and MashIn stops the pump and asks for the malt as it would have at its
    figure. Refused once the malt is asked for. LOG: "MashIn: pre-heat ended at 132.6 °F, 0.4 °F short", then the
    malt question's own line.
-7. **BrewStart's box**: its water line "The HLT's 6500 W element heats 15 gal to 134.6 °F, the recipe's strike." (after
-   ADJUST "… to 137.4 °F, adjusted for 40 °F grain."), nothing after it; with no water figure, "How much water isn't
-   known yet: give it with ALL SETTINGS before you START." No "22 gal is more than the HLT holds" there: the liquid
-   level warnings, while WATER_LEVEL_WARNINGS is Yes, are said where the HLT water is set, on Brew Steps.
+7. **BrewStart's box**: its water as rows of label, figure and note, as `bsFigs` draws them (`bsRows`, 3 Dec): STRIKE
+   134.6 °F "from the recipe" (after ADJUST, 137.4 °F "adjusted for 40 °F grain"), HLT WATER 15 gal, ELEMENT 6500 W,
+   nothing after them; with no water figure, HLT WATER "– –" with "Not known yet. Give it with ALL SETTINGS before
+   START." No "22 gal is more than the HLT holds" there: the liquid level warnings, while WATER_LEVEL_WARNINGS is Yes,
+   are said where the HLT water is set, on Brew Steps.
 8. **"Recipe", not "BeerSmith",** in everything Brew Day says about the strike.
 
 `#card-warm` is a warm garage now: the boil kettle's probe 73.0 °F, 72 °F grain, 0.67 °F over, "GRAIN 72 °F, warmer
@@ -8249,14 +8250,14 @@ time already set. Its name is "Time", and it is described by its hint and the se
 - Before the step is added, with the recipe's strike: "The HLT's 6500 W element heats 25.4 gal to 134.6 °F, both from
   the recipe." (it said "…, the recipe's strike, worked out from the recipe."). No grain question: that is only in the
   older strike water box.
-- Status lines: "Waiting: heating starts about 6:16 AM. …", "Heating the HLT's water…", "Holding the HLT's
+- Status lines: "Heating starts about 6:16 AM. …", "Heating the HLT's water…", "Holding the HLT's
   water…", "Stopped: …".
-- HEAT NOW's sentence: "Heating starts as soon as you press HEAT NOW: it allows 43 min for heating the water, and
-  6:00 AM today is 20 min away."
+- HEAT NOW's sentence: "Heating starts when you press HEAT NOW: it needs 43 min, and
+  6:00 AM is 20 min away."
 - ALL SETTINGS before the step is added: "Heat strike water isn't added yet." and "… opens all its settings; GO
   WITHOUT IT leaves the step as it is."
-- UNLOAD greyed: "Craftbeerpi Test Recipe v5 is running: Heat strike water, waiting to have the HLT at 132.4 °F by
-  7:00 AM. Stop it first."
+- UNLOAD greyed: "Recipe running: Heat strike water, waiting to have the HLT at 132.4 °F by
+  7:00 AM. STOP it first."
 - The step's notifications are titled with its name (the core uses the step's `name`), so LOG reads "Heat strike
   water: Campden: …", "Heat strike water: ready by 6:30 AM Sat 21 Nov, was 7:00 AM Sat", "Heat strike water:
   heating, HLT target 132.4 °F" and "Heat strike water finished, HLT AUTO off".
@@ -8267,8 +8268,8 @@ sentences with "BrewStart" in them.
 **The SG's 1.0, as BrewScribe enters it.** In the readings box, with SG chosen:
 - The caret going into the empty gravity box (a click, a tap, Tab, or the box opening with it there) puts "1.0"
   in it. "1.0" alone is no reading: SAVE – –, and the help
-  line adds "SG starts at 1.0: type the rest, such as 40 for 1.040, or step from …", ending with the figure the
-  step buttons start from.
+  line adds "Type the rest: 40 gives 1.040.", while the 1.0 is drawn in Dim Steel italics and the
+  slider's thumb stays hollow.
 - Digits go after the 1.0 wherever the caret is: "40" gives 1.040, and a click that puts the caret before the 1.0
   doesn't change that.
 - A point means the whole figure is being typed, so it takes the 1.0's place: "1.067" gives 1.067, not
@@ -8312,7 +8313,7 @@ staying at 1440×900 in `?col=new`), `distill/strike_presses` 99. Unchanged and 
 A follow-up to the SG's "1.0", to keep BrewScribe's rule that "1.0" on its own is never a reading. Before, only the
 "1.0" the box gave as the caret went in counted as empty: going back into a box holding 1.040 and deleting back to
 "1.0" read as 1.000. Now "1.0" alone with SG chosen is no reading however it got there (given, deleted back to, or
-typed): SAVE – –, the help line's "SG starts at 1.0: type the rest", and the caret leaving empties the box. Deleted back
+typed): SAVE – –, the help line's "Type the rest: 40 gives 1.040.", and the caret leaving empties the box. Deleted back
 to "1.0", what's typed next goes after it, as when the box gave it ("52" gives 1.052). "1.000" typed in full is a
 reading, 1.000. With °Bx or °P chosen, 1.0 is a reading like any other.
 
@@ -8452,11 +8453,11 @@ new one's water comes from the newest past brew that recorded it (screen.js `bsW
 greyed sentence said the strike ("waiting to have the HLT at 165 °F") though the HLT heats to the strike less the cut.
 Now, to 0.1 °F:
 
-- UNLOAD, BrewStart waiting: "Craftbeerpi Goldilocks Pale Ale is running: Heat strike water, waiting to have the HLT at
-  161.0 °F by 7:00 AM. Stop it first." (v5: 132.2 °F). Heating: "… Heat strike water, heating the water to 161.0 °F. Stop
-  it first." The older shape's strike water step heating: "… Strike water, heating to 161.0 °F. Stop it first." BrewStart
-  waiting for the brewer (its time blank, or no element power, below): "… Heat strike water, waiting for you. Stop it
-  first."
+- UNLOAD, BrewStart waiting: "Recipe running: Heat strike water, waiting to have the HLT at 161.0 °F
+  by 7:00 AM. STOP it first." (v5: 132.2 °F). Heating: "… Heat strike water, heating the water to 161.0 °F.
+  STOP it first." The older shape's strike water step heating: "… Strike water, heating to 161.0 °F. STOP it first."
+  BrewStart waiting for the brewer (its time blank, or no element power, below): "… Heat strike water, waiting for you.
+  STOP it first."
 - BrewStart's box while it heats: "Heating the HLT's water to 161.0 °F. …" (it said the strike).
 - BrewStart's plan in LOG, when Brew Day writes it (the demo, and a new time while it waits): "60.6 °F to 161.0 °F takes
   about 46 min", and the minutes of its late notice, worked out to what it heats to, as BrewStart's own
@@ -8616,6 +8617,525 @@ sent in `#ph-saved`, `#ph-fail`, `#ph-slow` and `#ph-noclose`. They are left as 
 Brew Day state the screens read on connect. **For `screen.js`:** read it in place of the HEAD; gate the tab, `phAsk`,
 `phPoll` and the levels' poll on it; keep the device's copy only until CraftBeerPi answers. **For the recipe pages and
 Settings:** the two word variants above, from the same answer.
+
+## Shorter words on Brew Day (3–4 Dec): approved, ready to build
+
+Approved by the brewer on 4 Dec as drawn, rounds 1 to 3, with BoilPower's hold line naming the kettle.
+
+The brewer asked for fewer sentences ("This is process control not poetry"), without losing anything he needs. A first
+pass on 3 Dec cut the lines to fragments joined by "·". On 4 Dec he asked for short, plain words instead ("I didn't
+mean 'no full sentences' literally"): a few short complete sentences, or a list where there are several facts, and no
+back story. Every figure, step name, action word (STOP, MANUAL, hold START, SAVE, TOMORROW, HEAT NOW, START THE BOIL,
+SAVE TO BOOK) and needed fact stays. "·" stays only where a line is a list of values: the confirm boxes' rows, LOG's
+lines, and row details such as "158.2 °F, then malt · 8.64 gal". Each change below is old (before 3 Dec) → new (now);
+the 3 Dec fragments are not to be built. The quotes in the sections above this one are as they were when written;
+where they differ, this section is the one to build from. It is drawn on the strike follow-ups and the BrewScribe check
+above (main's design at 05daf65), and on CraftBeerPi's and BrewScribe's approved words and the cut at 0.65 (d3597dc):
+their new words are kept as they are, and where a line has both, it gives what the HLT heats to (the strike less the
+cut, at 0.65) in these words.
+
+Not changed: what a screen reader hears (`aria-label`, `.sr`, the graphs' summaries, `say()`), which keeps its
+sentences; the words from CraftBeerPi's steps and plugins and from BrewScribe (BrewScribe's reminders, BrewStart's
+lines, Hop Alert, Campden), except those round 3 gives in the core's new words, below; the old strike water forecast box; the strike review's approved parts (`bsFigs`' rows, the grain
+line's figures, RAISE and LOWER STRIKE, AFTER MALT, the graphs' goal lines); LOG lines already short; BrewScribe's own
+refusals (for example "The HLT's level after the sparge should be lower than before it."). Back to their words before
+3 Dec, after the brewer's review: "No connection. Controls are paused.", "The recipe is already running.", "The recipe
+is not running.", "This is the last step.", "Four timers at most. Remove one to add another.", the no-target alarm
+(both kettles), the boil kettle's paused-heat alarm, "For BrewScribe's log: Early mash, Mash Tun.", "Brewing by hand.
+Kettles and pumps work as usual." and the pre-brew check's first line.
+
+### What changes, old → new
+
+**Why a control is greyed** (the line shown when it is tapped):
+
+- HLT element and wort pump, mash tun in AUTO (`lockWhy`): "The mash tun's AUTO runs the HLT element and the wort pump for
+  the HERMS. Switch the mash tun to MANUAL to take them over." → "Run by the mash tun's AUTO for the HERMS. Set the mash
+  tun to MANUAL to take over."
+- An element its own AUTO runs (`lockWhy`): "AUTO runs this element. Switch this vessel to MANUAL to control it by hand."
+  → "AUTO runs this element. Set this vessel to MANUAL to run it by hand."
+- The HLT's HERMS row (`hermsRowHTML`): "The mash tun's AUTO runs this vessel for the HERMS: it switches the HLT element
+  and sets this target up to the mash tun's target plus 5.4 °F. Switch the mash tun to MANUAL to take the HLT over." →
+  "The mash tun's AUTO sets this, up to its own target +5.4 °F. Set the mash tun to MANUAL to take over."
+- The HLT's TARGET while the HERMS runs (`tgtHTML`): "The mash tun sets this target while it runs the HERMS: up to its
+  own target plus 5.4 °F." → "The mash tun's AUTO sets this, up to its own target +5.4 °F."
+- The HLT's AUTO while the HERMS runs (`modeHTML`): "The mash tun's AUTO is driving the HLT element for the HERMS.
+  Turning on the HLT's own AUTO would fight it." → "The mash tun's AUTO drives the HLT element. The HLT's own AUTO would
+  fight it."
+- UNLOAD while a step runs (`unloadRunWhy`): "Craftbeerpi Test Recipe v5 is running: Saccharification, 23:41 left. Stop
+  it first." → "Recipe running: Saccharification, 23:41 left. STOP it first." The middle part is as before for every
+  state ("Boil, heating to 210.2 °F", …), the strike water's giving what the HLT heats to, as the strike follow-ups
+  have it: "Recipe running: Heat strike water, waiting to have the HLT at 160.6 °F by 7:00 AM. STOP it first.", "Recipe
+  running: Heat strike water, heating the water to 160.6 °F. STOP it first." (Goldilocks; v5 132.0 °F), "… Strike water,
+  heating to 160.6 °F. …" in the older shape, "… Heat strike water, waiting for you. …".
+- NEXT STEP on a recipe not begun (`NOT_BEGUN`, now a plain string): "Heat strike water hasn't started yet. To begin it,
+  hold START." → "Not started yet. Hold START to begin."
+- NEXT STEP while the boil waits (`HELD_NEXT`): "The boil is waiting for you. To start it, hold START here or START THE
+  BOIL at the top." → "The boil is waiting. Hold START here, or START THE BOIL at the top."
+- While the pre-brew check runs (`PB_WAIT`): "CraftBeerPi is checking the probes, the clock and the reminders. The recipe
+  starts once they pass." → "Checking the probes, clock and reminders. It starts when they pass."
+- LOWER STRIKE with the HLT hotter (`grainLineHTML`'s `cool`): "The water is already at 134.0 °F, and the HLT can't cool
+  it." → "The HLT is already at 134.0 °F and can't cool."; the old forecast box's BACK TO and USE: "The HLT is already at
+  132.3 °F, over 126.0 °F, and can't cool."
+- + TIMER with an editor open: "One timer at a time: close the one that's open first." → "One timer at a time. Close the
+  open one first."
+- A timer name in use (`tTwinWhy`): "Another timer is already called Yeast. Give this one another name, so you can tell
+  their alarms apart." → "Another timer is called Yeast. Give this one its own name, so their alarms can be told apart."
+- SAVE in the pH box with no figure: "Give the pH first: type it, or step from 5.40." → "Give a pH first."; in the
+  readings box: "Give a reading first: type it, or step from 5.00." → "Give a reading first." The slider shows where
+  the figure starts, so `rdStart` is gone.
+
+**Alerts in the title bar:**
+
+- By hand past the target (`byHandBanner`): "Above its 150 °F target and still heating: its element is on by hand, and in
+  MANUAL nothing stops it at the target. Turn the element off, or put the HLT in AUTO to hold 150 °F." → "It's over its
+  150 °F target and still heating. The element is on by hand, so nothing will stop it. Turn the element off, or put the
+  HLT in AUTO to hold 150 °F."; near the boil: "Near the boil and still heating: its element is on by hand, and in MANUAL
+  nothing stops it before it boils. Turn the element off." → "It's near the boil and still heating. The element is on by
+  hand, so nothing will stop it boiling. Turn the element off." Round 3 replaces these with the core's checked words, as
+  a list (below).
+- Command failed: "HLT PUMP did not switch off. It is still running." → "HLT PUMP did not switch off."; "Craftbeerpi Test
+  Recipe v5 did not unload. It is still loaded." → "Craftbeerpi Test Recipe v5 did not unload." (TRY AGAIN beside each
+  says the rest)
+- No connection: "Readings are 48 s old. Trying again every 5 s. Controls are paused until CraftBeerPi answers." →
+  "Readings are 48 s old. Retrying every 5 s; controls are paused."
+- A timer run out (`tBanner`): "The 15:00 timer has run out." → "15:00 timer done", so a copy answered elsewhere reads
+  "Stir: 15:00 timer done"
+
+**Heat strike water's box:**
+
+- Under READY BY (`#bs-kh`): "Hot by the time, and held until you press NEXT." → "Held hot until NEXT"; under START AT:
+  "Heating starts at the time, and held until you press NEXT." → "Heats from that time, held hot until NEXT."
+- The time in words (`bsSays`): "The HLT's water is hot by 7:00 AM tomorrow, Sat 21 Nov: in 9 h 48 min." → "Hot by 7:00 AM
+  tomorrow, Sat 21 Nov: in 9 h 48 min." (on a simulator "…: in 9 h 48 min, about 10 real minutes at 60×."); START AT's
+  "Heating starts at 5:30 AM tomorrow, Sat 21 Nov: in 8 h 18 min." as before; passed: "7:00 AM today has passed. For
+  tomorrow morning, choose TOMORROW." → "7:00 AM today has passed. Choose TOMORROW."; too soon to wait: "Heating starts as
+  soon as you press HEAT NOW: it allows 43 min for heating the water, and 6:00 AM today is 20 min away." → "Heating starts
+  when you press HEAT NOW: it needs 43 min, and 6:00 AM is 20 min away."; START AT while heating: "Heating has begun, so
+  Start at's time changes nothing now: the heating carries on." → "Heating has begun, so Start at changes nothing now."
+- The line at its top (`.bsw`): "Waiting: heating starts about 6:16 AM. A change here plans it again at once." → "Heating
+  starts about 6:16 AM. A change here re-plans it immediately." ("Heating starts at 5:30 AM. …" with Start at);
+  "Heating the HLT's water to 134.6 °F. A new time here changes when it should be ready; the heating carries on." →
+  "Heating the HLT's water to 132.0 °F. A new time changes only when it's ready." (what the HLT heats to, as the strike
+  follow-ups give it); "Holding the HLT's water at 134.6 °F for you to move it." → "Holding the HLT's water at 132.0 °F,
+  ready for you to move it."; "Stopped: START carries it on with what is set here." → "Stopped. START carries on with
+  what's set here."
+- The water, without a cut (`bsWater`, new `bsRows`): "The HLT's 6500 W element heats 15 gal to 134.6 °F, the recipe's
+  strike." → the rows `bsFigs` draws, label, figure and note: STRIKE 134.6 °F "from the recipe" (or "adjusted for 40 °F
+  grain", "set on Brew Steps"); HLT WATER 15 gal; ELEMENT 6500 W. With no water figure, HLT WATER "– –" and "**Not known
+  yet.** Give it with ALL SETTINGS before START." A new BrewStart's: HLT WATER 25.4 gal "from the recipe". With a cut,
+  `bsFigs` as before. Without the recipe's strike (the old forecast box) the sentence stays. The strike follow-ups' rows
+  are in `bsRows` too, where they are in `bsFigs`: a new one's water from a past brew, WATER FROM "Rye Pale Ale, brewed
+  Sat 7 Nov, the last brew that recorded it. This recipe's mash figures lack the volume before the boil or the grain's
+  weight." after HLT WATER 13.4 gal, in place of the sentence; with no past brew either, HLT WATER "– –" and WATER FROM
+  "No past brew recorded it. …" with the same reason; no element power, ELEMENT "– –" "not set" (Note Amber where Ready
+  by needs it) and, under the rows, "Ready by needs the HLT's element power. Give it with ALL SETTINGS for this step.";
+  the older shape, HLT WATER's note "BrewStart's water".
+- The HLT's capacity (`hltOver`): "25.4 gal is more than the HLT holds: 20 gal, on the Hardware page." → "25.4 gal is more
+  than the HLT holds (20 gal, on the Hardware page)."
+
+**The pH and readings boxes' words:**
+
+- What BrewScribe has (`.phhad`, `rdHad`): "BrewScribe has pH 5.42 for Early mash. A new reading here is kept as well, as
+  the latest." → "BrewScribe has pH 5.42 for Early mash. A new reading is kept too, as the latest." ("New readings are
+  kept too" with more than one); the level kept: "BrewScribe is keeping the HLT's level before the sparge, 10.00 gal. A
+  new one here replaces it." → "BrewScribe keeps the HLT's level before the sparge, 10.00 gal. A new one here replaces
+  it."
+- Help lines lose "type it, or step from …", which the slider now shows: "From the meter, to 2 decimals."; "From the
+  hydrometer, to 3 decimals." (with "1.0" alone in the box: "From the hydrometer, to 3 decimals. Type the rest: 40 gives
+  1.040."); "From the refractometer, to 1 decimal. BrewScribe applies your correction factor, 1.04." ("… BrewScribe has
+  no correction factor yet, so its SG is an estimate."); °P as the hydrometer's; the sample: "If you took it: type it, or
+  step from 68 °F." → "Optional: the sample's temperature, if you took it."; volume: "In the Boil Kettle, as you read
+  it."; level: "Before the sparge pump starts."; levels before and after: "As you read it before the sparge.", "Now the
+  sparge is done."; sparge volume: "The water the sparge used."
+- No answer to SAVE (`PH_SLOW`): "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved
+  twice." → "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be saved twice."
+- The sample's temperature (`phWarm`, `rdCheckLine`): "140.0 °F is warmer than a cooled sample (50 to 95 °F): check it."
+  → "140.0 °F is too warm for a cooled sample (50–95 °F). Check it." ("too cold" below)
+- A °Bx figure like an SG: "1.048 looks like an SG reading, but °Bx is chosen: choose SG, or check the figure." → "1.048
+  looks like SG, but °Bx is chosen. Choose SG, or check the figure."
+
+**The readings slider** (new; "I'd expect sliders here like in BrewScribe's window"). Every figure in the pH and readings
+boxes (pH, gravity, volume, level, sparge water, a sample's temperature) is now its box, then on the same row −, a
+slider and +, as BrewScribe's page has them (`syncReadingControls`, `.reading-adjustment`). They replace the four step
+keys (−coarse, −fine, +fine, +coarse).
+
+- Layout (`phRowHTML`, `.phrow`, `.phrin`, `.phadj`): the box at the left, 112 px, enough for "1.050" at 28 px; then a
+  44 px −, the slider filling the rest, and a 44 px +. Where the row has under 330 px (a 360 px phone; a container query
+  on `.phrow`), −, slider and + go on their own row under the box, across it. At 390 px the row fits on one line, the
+  slider about 118 px; at 360 px, under the box, about 208 px; on a monitor about 212 px.
+- − and + step by the figure's finest step (`rdField`'s new `nudge`): .001 for SG, .1 for °Bx and °P, .01 for pH, .01
+  gal (.1 L) for volumes and levels, 1 °F for a temperature. From an empty box they start where the keys did (the
+  recipe's target in the figure's own scale, else BrewScribe's `usual.start`; the level after, from the level before less
+  the recipe's sparge).
+- The slider (`phAdj`, `phRng`, `input.phrng`): its range is the figure's usual one (`rdField`'s new `usual`, from
+  BrewScribe's `usual`; the pH box's 4 to 7, a sample's 50 to 95 °F), widened to take in where − and + start and any
+  figure typed; its step is the figure's `nudge`. 44 px tall, a 6 px track, a 22 px round thumb in Panel White. While no
+  figure is given (the SG's "1.0" alone included) the thumb sits hollow (`.unentered`, a Soft Steel ring on Panel Slate)
+  where − and + start. Its label is "<figure> quick adjustment"; with no figure a screen reader hears "No reading entered.
+  Use this slider or the − and + buttons to choose a value." (`aria-valuetext`), else the figure and its unit.
+- Moving it (`phSlide`, from the page's `input` handler) sets the figure, rounded to its decimals, exactly as a key
+  press did, and leaves the SG's "1.0" rules; typing moves it (`phSync`, called from `phPatch`), without drawing the box
+  again, so a drag isn't cut short. The box's keys, select-all, paste, °Bx and °P, SAVE's figures and the drafts are as
+  before. Greyed with the rest of the box while SAVE waits. It carries `data-rk`, not `data-k`, so Enter and SAVE pass it
+  by, and the box's id with "-rng", so focus comes back to it when the box is drawn again.
+- The SG's "1.0" waiting for the rest (`.sgwait`, set by `phSync` while `sgOnly`): Dim Steel and italic, so it reads as
+  waiting for the digits after it; upright Panel White from the first digit. The thumb stays hollow until then. Round 3
+  adds an x for each digit still to come (below).
+
+**The pre-brew check** is now a list (`pbItems` returns `{title, aside, more, cav}`; `pbSaid` makes the spoken words;
+`PB_ERR` is objects). Each check is one item with its mark (✓ or !), a one-line title that is a short sentence, and,
+for a check that didn't pass, the title in bold and a nested list of short sentences under it: the facts, then what to
+do (`ul.pbm`). The hidden "Passed: " and "Didn't pass: " before each title stay. The first line ("Not started yet: 2
+checks didn't pass.", "Not started yet: every check passes.") and `PB_NONE` are as before.
+
+- Probes: passed as before ("All 3 probes give a reading."). "The boil kettle's probe, Boil Temp, gives no reading, and
+  hasn't for 3 min. Check its plug and cable." → **The boil kettle's probe, Boil Temp, gives no reading.** • "It hasn't
+  for 3 min." • "Check its plug and cable."; two: **2 probes give no reading.** • "Mash tun (Mash Temp)" • "Boil kettle
+  (Boil Temp)" • "Check their plugs and cables."; **No probe is chosen for the boil kettle.** • "Choose one in Hardware.";
+  **The boil kettle's probe isn't found.** • "CraftBeerPi no longer has it." • "Choose one in Hardware."; **2 kettles
+  need a probe chosen in Hardware.** • "Mash tun (none chosen)" • "Boil kettle (not found)". A second fault follows in
+  the same list, its title as one of the items.
+- Clock: passed as before ("The clock is set."). "The Pi's clock isn't set yet. It comes from the internet a minute
+  after the Pi starts; if not, check the Pi's network. Set during a rest, it can cut the rest short." → **The Pi's clock
+  isn't set.** • "It's normally set from the internet a minute after the Pi starts." • "If not, check the Pi's network."
+  • "Set during a rest, it cuts the rest short."; unconfirmed: **The Pi didn't say whether its clock is set.** • "If it
+  has been on and online for a few minutes, you can start anyway." • "Set during a rest, it cuts the rest short."; slow:
+  **The clock hasn't been checked yet.** • "The Pi is slow to answer."
+- Reminders: passed as before ("All 4 boil additions have a reminder."). "2 of 8 boil additions have no reminder: 1.50 oz
+  Citra at 5 min and 1.00 oz Amarillo at 0 min (the boil step holds six). Watch the clock for them, or set a timer." →
+  **2 of 8 boil additions have no reminder.** (The boil step holds 6.) • "Citra 1.50 oz at 5 min" • "Amarillo 1.00 oz at
+  0 min" • "Watch the clock for them, or set timers." The name comes first where the import's amount has a unit (oz, lb,
+  g, kg, tsp, tbsp, ml, l, item, each).
+- A part CraftBeerPi couldn't work out (`PB_ERR`): "The probes weren't checked: CraftBeerPi ran into a problem." →
+  **The probes weren't checked.** • "CraftBeerPi ran into a problem." (the clock and the reminders the same). With no
+  answer at all, each check a plain line: "The probes weren't checked." and so on, as before.
+- Layout: `ul.pbl > li` a grid of the 24 px mark and `.pbt`; `.pbt` is a block (the confirm box's `div` rule would make
+  it two columns); `ul.pbm` a bulleted list, 15 px, indented 20 px under the title. At 1180 × 820, the tallest moment
+  (#check-many) ends at 829 px, inside the column (848 px); nothing is wider than the column at any size.
+
+**COMPARE PROBES**, round 2, not approved: round 3 (below) replaces these sentences with a lead and a list, from the
+same old words (`cmpHTML`, `cmpVerdict`; each verdict names a vessel short, `cmpW`: "HLT", "mash tun", "boil kettle",
+"HERMS outlet", "tun's outlet"):
+
+- "With every vessel empty and at room temperature. Each reading is the probe's own, without its offset." → "Vessels
+  empty and at room temperature. Readings are the probes' own, without offsets." (the second only when a probe has one)
+- The rule: "They agree within 2.0 °F: each probe is accurate to ±0.9 °F. Where a vessel sits can put it up to 10 °F from
+  the others; more than that, a probe looks off." → "They agree within 2.0 °F (each ±0.9 °F). Up to 10 °F apart is likely
+  where a vessel sits; more, and a probe looks off."
+- "All 3 agree, 1.1 °F apart at most." → "All 3 agree within 1.1 °F." ("All 3 read the same." at 0.0)
+- "The boil kettle reads up to 3.8 °F below the other two. That's likely where it sits, not its probe. To be sure, put
+  the probe in ice water: with its +1.0 °F offset it should read 33.0 °F, ±0.9 °F. If it doesn't, correct its offset in
+  Hardware." → "Boil kettle reads 3.8 °F below the other probes, likely from where it sits. In ice water it should read
+  33.0 ± 0.9 °F (with its +1.0 °F offset). Otherwise, change its offset on the Hardware tab."
+- Looks off: "Boil kettle reads 17.5 °F below the other probes, too far for where it sits. Check its plug and cable. In
+  ice water it should read 33.0 ± 0.9 °F (with its +1.0 °F offset)."
+- "The mash tun's probe gives no reading: check its plug and cable. The other two agree, 0.9 °F apart at most." → "Mash
+  tun probe gives no reading. Check its plug and cable. The other two agree within 0.9 °F."
+- The rest the same way: two probes ("HLT and boil kettle read 3.0 °F apart, likely from where they sit. In ice water each
+  should read 32.0 ± 0.9 °F, plus its offset. Otherwise, change that probe's offset on the Hardware tab."; too far: "…,
+  too far for where they sit, so a probe looks off. Check their plugs and cables. …"), the spread of three ("They read
+  up to 5.0 °F apart, likely from where the vessels sit. …"; "No two agree: they read up to 15.0 °F apart, too far for
+  where they sit. Are the vessels all empty? If so, in ice water each should read …"), a reading no room has ("Boil
+  kettle probe reads 185.0 °F, hotter than any room. Check its plug and cable. …"; every probe: "All three probes read
+  32.0 °F, colder than any room. When every probe is wrong at once, one bad probe or plug on their shared cable can do
+  it. Unplug them one at a time to find it."), and a kettle with no probe in Hardware ("No probe is chosen for the mash
+  tun. Choose one in Hardware. …"). LOG's line for DONE is as before.
+
+**Confirm boxes** (unload, reset, load), as on 3 Dec: the question stays first, short, in `#cf-t` or `#ld-t` (the box's
+`aria-labelledby`); under it a `dl.cfl` (`cfRows`), each row led by a small label in the condensed capitals, as a step's
+label (600 13px Barlow Condensed, .08em, uppercase, Dim Steel), its row in the box's ink at 16px, a list of values. The
+answers are as before.
+
+- RESET: "Reset the recipe to step 1, MashIn? CraftBeerPi forgets that steps 1 and 2 are done and that Saccharification
+  has run 16 of its 40 minutes. Kettles, pumps and timers stay as they are." → "Reset to step 1, MashIn?" FORGETS "steps
+  1–2 done · Saccharification 16 of 40 min", CLEARS "its questions waiting for you" (only while one waits), KEEPS
+  "kettles, pumps, timers as they are" ("the rest timer" with the old timer). Nothing done yet: FORGETS "nothing yet".
+- UNLOAD: "Unload the recipe and brew by hand? CraftBeerPi forgets it stopped at step 3, Saccharification, after 16 of its
+  40 min. The Recipe Book keeps the recipe. Kettles, pumps and timers stay as they are." → "Unload, brew by hand?"
+  FORGETS "step 3 Saccharification, 16 of 40 min" ("under 1 of 40 min"; "step 5 Boil, waiting for you"), KEEPS "the recipe
+  in the Recipe Book · kettles, pumps, timers as they are". Not in the book: LOSES "the recipe: not in the Recipe Book",
+  KEEPS "kettles, pumps, timers as they are".
+- LOAD over a recipe not in the book: "Load Craftbeerpi Test Recipe v5 in place of Rye Pale Ale? Rye Pale Ale isn't in
+  the Recipe Book, so it can't be loaded again. SAVE TO BOOK on Brew Steps keeps it. Kettles, pumps and timers stay as they
+  are." → "Load Craftbeerpi Test Recipe v5 in place of Rye Pale Ale?" LOSES "Rye Pale Ale: not in the Recipe Book (SAVE TO
+  BOOK on Brew Steps keeps it)", KEEPS "kettles, pumps, timers as they are"; steps with no name: "Load … in place of the
+  steps on Brew Day?" LOSES "the steps on Brew Day: not in the Recipe Book (SAVE TO BOOK on Brew Steps keeps them)".
+
+**Smaller ones:**
+
+- A timer's editor: "Changes the time left at once, on every screen." → "Changes the time left immediately, on every
+  screen."
+- A timer brought back (`tOff`, the row's `.toff`): "CraftBeerPi was off; how long isn't known yet" → "CraftBeerPi was
+  off; for how long isn't known yet"
+- The simulator's speeds (`spdSay`): "A new speed starts CraftBeerPi's clock again from this computer's time, Sun 22 Nov
+  9:02 PM." → "A new speed restarts CraftBeerPi's clock from this computer's time, Sun 22 Nov 9:02 PM."
+- LOG: "Craftbeerpi Test Recipe v5 unloaded: Brew Day is brewing by hand" → "Craftbeerpi Test Recipe v5 unloaded ·
+  brewing by hand"
+- The Mash Tun's line under its number while its probe reads the coil's still water (`devHTML`, `coilStill`): "Pump off
+  · not the mash" → "Pump off: tun temp unknown", decided by the brewer after the review
+
+The recipe's name stays whole where the screen names it ("Craftbeerpi Test Recipe v5").
+
+### Round 3 (4 Dec): the SG's missing digits, COMPARE PROBES as lists, CraftBeerPi's messages as lists
+
+The brewer approved round 2's words (1–17) except #9 and #12: "#9: I like the changes and want to see 1.0 turned into
+1.0xx or 1.0??  Something to indicate that the other two decimal places are missing"; "#12 is still clunky.  Help fix
+maybe using list/bullets & simplify wording to distill further." He also asked that CraftBeerPi's messages use lists:
+name the thing, not "It's"; steps or several facts go in a bulleted list of short sentences.
+
+**The SG's missing digits** (`sgTpl`, `sgTplHTML`, `sgAlign`; `phSync` keeps them in step with what is typed):
+
+- While the gravity box holds "1.0" and fewer than three decimals in all, with SG chosen, an x is drawn for each digit
+  still to come: "1.0xx", then "1.04x" once a 4 is typed, then "1.048". The "1.0" alone is Dim Steel italic as in round
+  2, and the x's are Dim Steel italic too; digits typed after it are upright Panel White.
+- The x's are an overlay in the box's cell (`.sgtpl`, `aria-hidden`): a copy of what is typed, kept invisible, then the
+  x's. The box's own text is set to start where the copy does (left-aligned, with a left padding measured from the
+  overlay), so the caret sits after the typed digits; with no x's it is centred as before. The x's are never typed:
+  they aren't in the box's value, SAVE or the drafts.
+- A screen reader hears "1.0, two more digits to type" ("1.04, one more digit to type"), from a hidden line
+  (`#rdg-more`), the first of the box's descriptions.
+- Only for SG; °Bx and °P have none. Every SG rule stays: select-all, a part of the "1.0" selected, paste, a point
+  meaning the whole figure is typed, the caret leaving with "1.0" alone, and the slider's hollow thumb while "1.0" is
+  alone.
+- Measured at 1920, 1280, 390 and 360 px wide: the x's inside the box. At 360 px the box takes the row, with the
+  slider under it, and the figure stays centred.
+
+**COMPARE PROBES as a lead and a list** (`cmpVerdict` gives its text as lines; `cmpHTML` draws them as the title bar
+does, `msgHTML`, in a `div.cpv`):
+
+- Intro: "For empty vessels at room temperature." and, when a probe has an offset, "Readings are without offsets."
+- One probe apart: **Boil kettle reads 3.8 °F below the others.** • "Likely from where it sits." • "In ice water it
+  should read 33.0 ± 0.9 °F (32 °F plus its +1.0 °F offset)." • "If not, change its offset on the Hardware tab."
+- Looks off: **Boil kettle reads 17.5 °F below the others: too far for where it sits.** • "Check its plug and cable."
+  • "In ice water it should read 33.0 ± 0.9 °F (32 °F plus its +1.0 °F offset)."
+- No reading: **Mash tun probe gives no reading.** • "Check its plug and cable." • "The other two agree within
+  0.9 °F."
+- All agree: one line, "All 3 agree within 1.1 °F." ("All 3 read the same." at 0.0).
+- Every other verdict the same way. Above: "… above the others". A probe with no offset: "In ice water it should read
+  32.0 ± 0.9 °F."; a negative offset: "(32 °F with its −1.0 °F offset)". Two probes: **HLT and boil kettle read 3.0 °F
+  apart.** • "Likely from where they sit." • "In ice water each should read 32 °F plus its offset, ± 0.9 °F." • "If
+  not, change that probe's offset on the Hardware tab."; too far: **…: too far for where they sit.** • "Check their
+  plugs and cables." • the ice line. Three: **They read up to 5.0 °F apart.** • "Likely from where the vessels sit." •
+  the ice line • "If not, …"; too far: **No two agree: they read up to 15.0 °F apart, too far for where they sit.** •
+  "Are the vessels all empty?" • "If so, in ice water each should read …". A reading no room has: **Boil kettle probe
+  reads 185.0 °F, hotter than any room.** • "Check its plug and cable." • the ice line; every probe: **All three probes
+  read 32.0 °F, colder than any room.** • "When every probe is wrong at once, one bad probe or plug on their shared cable
+  can do it." • "Unplug them one at a time to find it." What can't be compared comes first, with what to do, then the
+  rest: **No probe is chosen for the mash tun.** • "Choose one in Hardware." • …
+- The rule under the rows is a list (`ul.cpn`): "Within 2.0 °F: they agree (each probe is ±0.9 °F)." • "Up to 10 °F
+  apart: likely where a vessel sits." • "More than 10 °F: a probe looks off."
+- The marks (✓, ⓘ, !) are as before. The panel fits the column at 1920, 1280, 390 and 360 px wide.
+
+**CraftBeerPi's messages as lists.** The core sends a list as lines joined by "\n": the first line is the lead, each
+later line one item, with no bullet in the words. The words are the core's, checked against its code, as the
+core's own list of message changes gives them.
+
+- **Title bar:** with more than one line, the title and then the lead on one line (`.mh`: the title as for any
+  message, then, after a 12 px gap, the lead in the words' own weight, wrapping under itself), then the items as a
+  bulleted list (`ul.bl`) under them, in the same type, line height and colour, the bullet in the text colour, 2 px
+  between items and 4 px under the lead. On a monitor the buttons stay at the right, and the brewery's name steps aside
+  while such a message shows (`data-list` on the banner): it is hidden from sight only, so a screen reader still reads
+  it and the browser tab's title keeps it, and the title bar starts where it was; the connection, ALL OFF and the clock
+  keep their places at the right. The name is back as soon as the message goes. On a phone the name stays, the title and
+  the lead share a line too, and the buttons go under the words (`data-long`, now set for any list too). One line is
+  drawn exactly as before.
+- **LOG:** a multi-line entry is the lead, then what became of it ("waiting for you", "from CraftBeerPi"), then its items
+  as an indented bulleted list (`ul.ll`) in the entry's colour. The event line runs the lines on, and so does what a
+  screen reader hears (`say`).
+- The messages, old → new:
+  - MashIn, the malt (#card-asked, #sw-doughin, #sw-refused-moved, and the #mash day's LOG): "Target temperature
+    reached. Please add malt." → **The mash tun is at temperature.** • "Add the malt." • "Add to the mash: 5.00 g Gypsum,
+    3.00 g Calcium Chloride." • "Press NEXT to start the rest. The wort pump stays off until you press Start pump." The
+    salts item only where the recipe adds salts or acids to the mash: the mockup gives Test Recipe v5's import these
+    two; Goldilocks's has none.
+  - The sparge water ready (#sparge-ready, and its LOG line after): "The sparge water is ready at 168 °F, and both pumps
+    are off. Set the hoses or valves for a fly or a batch sparge, start the pumps by hand, then press Sparge started,
+    which switches the HLT's AUTO off." → **The sparge water is ready at 168 °F. Both pumps are off.** • "Set the hoses
+    or valves." • "Start the pumps by hand." • "Press Sparge started. That switches the HLT's AUTO off." One pump off:
+    "The HLT pump is off." or "The wort pump is off."; none off: the lead ends at the figure. Nothing to heat the water:
+    **Both pumps are off.** • "Set the hoses or valves." • "Start the pumps by hand." • "Press Sparge started."
+  - The runoff over, in LOG (#boil-hold, #lv-sensor-diff, #lv-sensor-lost, the #hop day, and live as the sparge ends):
+    "HLT pump: Sparge has ended, so the HLT pump is off. The wort pump is still running, to finish draining the mash
+    tun." → **HLT pump: Sparge has ended.** • "HLT pump is off." • "Wort pump keeps running to drain the mash tun." (the
+    last item only while the wort pump runs).
+  - Ready to boil (#boil-hold, #boiling, #heatup, #lv-sensor-diff, #lv-sensor-none): "Ready to boil? Move the wort to
+    the boil kettle first - the dashboard is yours meanwhile. The boil kettle stays off until you press Start the boil,
+    or Start on the Brew Steps page. That also switches the wort pump off, so you can move its hoses. (Set
+    CONFIRM_BEFORE_BOIL to No to go straight on.)" → **Ready to boil?** • "Move the wort to the boil kettle first." •
+    "The boil kettle stays off until you press Start the boil, or Start on Brew Steps." • "Either one also switches off
+    the wort pump and the HLT pump." • "To go straight on next time, set CONFIRM_BEFORE_BOIL to No." The pump item only
+    where the mash tun or the HLT has a pump; the rig's both do.
+  - The element left on by hand (#byhand-past; near the boil, live), round 2's drafted words → **HLT is over its 150 °F
+    target and still heating.** • "HLT is set to MANUAL with its element on, so nothing will stop it." • "Turn the
+    element off, or set HLT to AUTO to hold 150 °F."; **Boil Kettle is near the boil and still heating.** • "Boil Kettle
+    is set to MANUAL with its element on, so nothing will stop it boiling." • "Turn the element off." The kettle's name
+    is CraftBeerPi's.
+  - Not drawn, as no moment has them: MashIn asking a second time ("If you haven't yet, add to the mash: …"), its two
+    items with Stop_Pump_At_Strike No, the boil's first-wort item, and the sparge's "… and starts the sparge timer",
+    which the core's code picks.
+- **Height,** measured against main's paragraph in the same moment (`tplace_presses`, section 1b, which prints the
+  page's and the drawing's heights, today against the list, for #boil-hold, #heatup, #boiling, #card-asked,
+  #sw-doughin, #sparge-ready, #byhand-past and near the boil, at 1920 × 1080, 1440 × 900, 1366 × 768, 1280 × 800 and
+  1180 × 820, and at 1180 × 860 with two timers in the recipe column and in a bar along the bottom). On a monitor the
+  drawing gives up its height first, down to its floor (64 px where the boil power's steps take a row of their own,
+  140 px otherwise), as for a long paragraph today; only what still doesn't fit then makes the page taller (`--bx`), so
+  nothing overlaps. With the name aside and the title and lead on one line, the boil's hold at 1280 × 800 makes the
+  title bar's message 135 px tall (124 px today): the drawing 65 px (64 today), the page 874 px (860 today). MashIn's
+  question: 111 px (62 today), the drawing 74 px (124 today), the page 860 px as today. At 1180 × 820 the boil's hold:
+  the drawing 64 px, the page 872 px. At 1920 × 1080 the page doesn't grow; at 1440 × 900 only the boil's hold grows it,
+  by 8 px. #heatup and #boiling have no list in the title bar (the boil's question is in LOG there), and are as
+  today. On a phone the boil's hold is 256 px at 390 × 844 (277 px with the title above the lead); nothing is cut off.
+- **Always on the screen,** at every size and moment measured: the faceplates' controls (each element and pump, AUTO,
+  MANUAL, TARGET, the boil power's −5 % / −1 % / +1 % / +5 %) and ALL OFF.
+- **Known and accepted (4 Dec),** as measured, and held there by `tplace_presses` (2 px to spare, so any growth fails):
+  - + TIMER, at the top of the drawing's corner, goes 2 px below the window at 1366 × 768 (#card-asked, #sw-doughin,
+    #sparge-ready) and 1180 × 820 (#card-asked, #sw-doughin), and 24 px at 1280 × 800 (#card-asked, #sw-doughin), where
+    the page is 860 px tall and main already scrolls 60 px. At 1366 × 768 #sw-doughin the current step's row is 1 px
+    below the window too.
+  - At 1180 × 860 with the timers in the recipe column (`?col=new`), #sw-doughin's current step is 8 px short of whole
+    (70 px of list for a 78 px step).
+  - At 1180 × 860 with the timers in a bar along the bottom (`?tplace=bottom`), the bar goes below the window: 39 px at
+    #boil-hold, 16 px at #card-asked, #sw-doughin and #sparge-ready. In main the drawing and the faceplates overlap the
+    bar there instead, by 55 px at #boil-hold, 33 px at #sparge-ready and 12 px at #byhand-past; that fault is gone, and
+    the bar is clear of them in every moment.
+  - The connection, ALL OFF and the clock move sideways with the message's width, as in main: the clock's date gives
+    way first where the message needs its room.
+  - The mash tun's info-only probe tag: where the drawing is too small to draw (under 72 px, as at its 64 px floor),
+    there's no drawing and no tag, as in main (#boil-hold at 1180 × 820). At 1180 × 820 #card-asked the drawing is now
+    76 px (125 today): the tag is drawn as main draws it in its own small drawings (#byhand-past, 84 px), HERMS and OUT
+    on two lines, and at the tun's outlet the box touching the valve's words.
+
+**Ten messages approved as one paragraph each,** old → new:
+
+- BrewStart holding the water (`bsHoldWords`): "Hot at 132.4 °F. Move it to the Mash Tun, connect the hoses, then NEXT."
+  → "The water is at 132.4 °F. Move it to the Mash Tun, connect the hoses, then press NEXT." (132.0 °F with the cut)
+- The strike forecast failed (LOG, #sw-failed): "Strike water forecast failed: the model's process stopped without an
+  answer" → "Strike water forecast failed: its process stopped"
+- Check mash pH: "It has been 15 minutes since you confirmed mash-in. Check mash pH. Acknowledging this reminder does not
+  record a measurement or change the brew." → "It's 15 minutes since you confirmed mash-in. Pressing OK doesn't save a pH
+  or change the brew."
+- Sparge started (LOG): "The HLT's AUTO is off now, so its element won't run as the HLT empties. Sparge timer started.
+  Estimated completion: 3:45 PM" → "The HLT's AUTO is off, so its element won't heat. The sparge timer has started and
+  ends at about 3:45 PM."; with no timer, "The HLT's AUTO is off, so its element won't heat."
+- Steam Slayer's lid alert: "Reached temp close to boiling" → "The wort is close to boiling."
+- The whirlpool cooled: "… with 14 minutes of the stand left. Heat it back to 170 °F and hold it there until the stand
+  ends?" → "The wort in Boil Kettle has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it
+  back to 170 °F and hold it until the stand ends?"
+- BoilPower holding: "Holding 170.0, its target, instead of boiling: a PID sets the element's power, up to 100%. To
+  boil, set its target to 206.6 or above." → "Boil Kettle holds its 170.0 °F target instead of boiling, at up to 100%
+  power. To boil, set its target to 206.6 °F or above." The kettle's name in place of "It", as approved on 4 Dec;
+  LOG shows it under its title, the kettle's name (`Boil Kettle: Boil Kettle holds its …`).
+- Brewing Complete: "Now the yeast will take over" → "All brew steps are done."
+- A timer run out: "15:00 timer done", as before.
+
+**For screen.js:** split a notification's text on "\n": the first line is the lead and the rest are items. Draw the
+lead, then a `ul` of the items: in the title bar (`ul.bl`, inside `.msg` after the title) and in LOG's list (`ul.ll`,
+after the lead and what became of it). A message of one line is drawn exactly as today. The event line and `say()` run
+the lines on with spaces. In the title bar a list's title and lead are one line (`span.mh` holding the title's `b` and
+`span.ld`), then `ul.bl`. A list sets the title bar's `data-long`, so a phone puts its buttons under it, and
+`data-list`, so on a monitor the brewery's name is hidden from sight (not from a screen reader) and the banner starts
+where it was. On a monitor `bxFit` sets `--bx` to how far the brewhouse's contents reach past its bottom with `--bx` at 0, that is what the
+drawing at its floor still can't make room for, and `.app`'s height is today's plus `--bx` (0 for one line). It
+measures the faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing,
+and counting them let them hold it taller once they had stacked. It runs once the banner is drawn and when the banner,
+the faceplates or the window change size. `drawRig` takes away a drawing made while its box was bigger once the box is
+too small to draw in, rather than leaving it shrunk. COMPARE PROBES:
+`cmpVerdict` returns its text as lines, drawn the same way in `div.cpv`, and the rule as `ul.cpn`. The SG's x's:
+`sgTpl`, `sgTplHTML` (the overlay and `#rdg-more`, first in the box's `aria-describedby`), and `sgAlign` after the box
+is drawn and in `phSync`. brewday.css: `.banner .msg .bl`, `.banner .msg .mh` with its `b` and `.ld`, the brand
+hidden from sight under `.banner[data-list]` on a monitor, `.app`'s height plus `--bx`, `.log .ll`, `.cpv .cpb`, `.cmp .cpn`, `.phrin > .sgtpl`
+with its `.ty` and `.xx`, and the box placed in the grid's first cell so the overlay shares it.
+
+**For the core:** the five messages above as lines joined by "\n", in the core's checked words, and the ten
+approved paragraphs.
+
+### What screen.js must change
+
+The same words in the screen's counterparts of the functions named above: `lockWhy`, `hermsRowHTML`, `tgtHTML`,
+`modeHTML`, `HELD_NEXT`, `NOT_BEGUN`, `unloadRunWhy`, `PB_WAIT`, the strike line's `cool`, + TIMER's reason for an open
+editor, `tTwinWhy`, `phSaveWhy` and `rdSaveWhy` (drop `rdStart`), `bsSays`, `bsHTML`'s top line and `#bs-kh`,
+`bsWater` with `bsRows` (taking the strike follow-ups' WATER FROM, ELEMENT "– –" and HLT WATER's fill note as
+`bsFigs` does), `hltOver`, `PH_SLOW`, `phWarm`, `rdCheckLine`, `rdGHelp`, `rdHad`, the pH and readings boxes'
+help and kept lines, `cmpVerdict` and `cmpHTML`'s two small lines, `resetConfirmHTML`, `unloadAskHTML` and
+`loadAskHTML` with `cfRows`, the timer editor's note, `tOff`, `spdSay`, the unload's LOG words, `devHTML`'s coil line,
+and the failed command's and lost connection's alarm words.
+
+Built anew:
+
+- The pre-brew check's list: `pbItems` returning `{title, aside, more, cav}` for each check, `PB_ERR` as objects,
+  `pbSaid` for what is spoken, `pbHTML`'s `ul.pbl` items with `.pbt` and `ul.pbm`.
+- The readings slider: `phRowHTML`, `phAdj`, `phRng`, `phFig`, `phTUsual`, `phSlide` (in the page's `input` handler,
+  for `.phrng`), `phSync` (called from `phPatch`, which also sets `.sgwait`); `rdField` gains `usual` and `nudge`, and
+  loses `keys`; `phHTML` and `rdHTML` draw a row per figure in place of the step keys. BrewScribe's `usual` for each
+  reading is what the range comes from; the pH box's is 4 to 7, a sample's the usual 50 to 95 °F.
+- brewday.css: `.confirm .cfl`; `.pbc .pbl > li`, `.pbc .pbt`, `.pbm`; `.phrow`, `.phrin`, `.phrin > input`,
+  `.phrin > input.sgwait`, `.phadj`, `.phrng` (track, thumb, `.unentered`, `:disabled`) and the `.phrow` container
+  query; the old `.phkeys input` rule goes.
+
+Alarms and questions that are CraftBeerPi's, not the screen's, change in the core: the element left on by hand (both
+kinds, a list in round 3's words) and a timer run out ("15:00 timer done"), with round 3's other messages above. The
+no-target and paused-heat alarms keep the core's words. The screen shows what CraftBeerPi sends. Tests that read these
+words will need the new ones.
+
+### Checks
+
+- Every active suite, with only the expectations that quoted the old words changed, and new checks for what is new,
+  as run one at a time at the end of round 3 (4 Dec), and again on d3597dc's words and the cut at 0.65, whose figures
+  the test copies now expect (v5 132.0 °F, MashIn 130.4 °F, RAISE STRIKE 134.0 °F; Goldilocks 160.6 °F and 158.2 °F; the
+  tun's water at #card-asked 130.2 °F): bs_presses 293, sw7 28, sw8 38, unload 68, tm2 72, tm2_col 41,
+  clock 17, clock_measure (measures only), bk 23, review_check 36, tplace 350, tplace_side 267, ph 139, ph_measure 134,
+  twelve 189, simspeed 65, give 93, wk 17, strike_presses 168, hsw 96, probes 208, wortask 15. No failures and no page
+  errors.
+  The strike follow-ups' new checks (strike_presses 42, unload_presses 7) are in, their expectations in these words:
+  UNLOAD's reason in the shorter shape with what the HLT heats to, and, without a cut, the box's rows with WATER FROM
+  and ELEMENT where the follow-ups had the sentence.
+- Every moment walked with `?brewscribe=none`, on this copy and on main's at 05daf65: the same on both, and again after
+  round 3 and on d3597dc: 212 moments, 186 with nothing of BrewScribe. No tab, no RECORD, no readings box and no READ in any.
+  BrewScribe's name shows only where the moment can't happen without it: the 20 `rd-…` moments (19 of its reminders,
+  and `#rd-saved`'s LOG line for a SAVE to it), `#ph-end` and `#ph-warm` (its own reminder "BrewScribe: Check mash pH
+  before mash-out"), and `#ph-saved`, `#ph-fail`, `#ph-slow` and `#ph-noclose` (LOG's line for a pH SAVE already sent
+  to it).
+- New checks: the pH slider (ph_presses): over the usual 4 to 7 by .01, hollow at 5.40 and heard as no reading while
+  empty; moved, it sets the figure and SAVE's word; it follows typing; it widens for 8.6 and narrows again; a click a
+  quarter along gives about 4.7; − and + step .01 (a sample's 1 °F). The rows' fit: at 390 × 844 the pH and the sample
+  (and the gravity and its sample) each on one row, the slider 110 px or more, − and + 44 px square, nothing wider than
+  the page; at 360 × 740, − slider + under the box, the slider 180 px or more. The SG's "1.0" (hsw_presses): Dim
+  Steel italic with the thumb hollow at 1.050 by .001, upright Panel White once a digit follows, the slider moved to
+  1.061 and then − to 1.060. The pre-brew list (probes_presses): the first line, the three checks in order, a passed
+  check one plain line, the clock's bold title and its three short sentences, the reminders' title, "(The boil step
+  holds 6.)" and its three items, and the no-answer lines with no lists.
+- Round 3's new checks. The SG's x's (hsw_presses, 14): "1.0xx" with the x's Dim Steel italic right after the typed
+  digits and the value still "1.0"; "4" typed gives "1.04x" with the caret after the 4, the x in neither the value,
+  SAVE nor the draft; deleting back gives "1.04x", then "1.0xx"; select-all and "1.067" gives no x's, select-all and
+  "4" starts from the 1.0 again; °Bx has none; a screen reader hears "two more digits" and then "one more digit"; the
+  x's whole inside the box at 1920, 1280, 390 and 360 px wide. COMPARE PROBES (probes_presses, 8): each verdict's
+  lead and its number of items as a list, the rule a list of three, the mark, and the panel whole in the column at the
+  four widths. The title bar and LOG (strike_presses, 13): MashIn's question with salts (3 items) and without (2), the
+  sparge's (3), the boil's hold (4) and the element on by hand (2) as a lead and a bulleted list about 2 px apart in the
+  words' colour; near the boil's words; a one-line message with no list; LOG's boil question and "HLT pump: Sparge has
+  ended." with their items; at 1280 × 800, 390 × 844 and 360 × 740 every list whole and its buttons whole and 44 px or
+  more; the title and the lead on one line, the lead in the words' weight; the brewery's name aside on a monitor, still
+  read by a screen reader, the title bar starting where it was, and back for a message of one line; on a phone, kept.
+  The one screen (tplace_presses): where the title bar holds a list, no button may be below the window that main's
+  paragraph in the same moment leaves above it, nor the current step less than whole, beyond the cases accepted on
+  4 Dec, each held to its measured figure with 2 px to spare (in place of round 3's allowance for the list's height);
+  section 1b, for each list moment at the five monitor sizes and at 1180 × 860 with two timers in the recipe column
+  and in a bar along the bottom: the drawing at its floor before the page grows, nothing pushed off beyond what was
+  accepted, the faceplates' controls (heat, pumps, AUTO, MANUAL, TARGET, the boil power) and ALL OFF always on the
+  screen, and the bottom bar clear of the drawing and the faceplates (main overlaps it by 55, 33 and 12 px). The info-only
+  tag (probes_presses): no tag where the drawing is too small to draw, in main and here (#boil-hold at 1180 × 820); in a
+  small drawing (1180 × 820 #card-asked, 76 px) as main draws it in its own (#byhand-past, 84 px).
+- Round 2's title-bar alarms at 360, 390, 1180 and 1920 px wide: nothing wider than the window; the element on by hand
+  took four lines under its name on a 390 px phone; near the boil, three; on a monitor, one or two. Round 3's lists
+  are measured above.
+- By eye at 1920 × 1080 and 390 × 844: the greyed controls' reasons (#mash), the title bar's alerts (#byhand-past,
+  #notarget, #offline, #fail, #timer-done), Heat strike water's box (#card-bs, #bs-wait), the readings boxes (#rd-first,
+  #ph-open, #ph-end), the pre-brew check (#check-many), COMPARE PROBES (#probes-apart) and the confirm boxes
+  (#unload-ask, #reset, #load-notinbook). Nothing crushed or cut off.
+- Round 3 by eye, before and after: the SG's "1.0xx", "1.04x" and "1.048" at 1920 and 390;
+  COMPARE PROBES apart, looking off and with no reading at 1920, and apart at 390; the element on by hand past its
+  target and near the boil; MashIn's question with salts at 1920 and 390; the sparge water ready; the boil's hold at
+  1920 and 390; LOG with the sparge's end. Nothing crushed or cut off.
 
 ## Open questions about the drawing
 

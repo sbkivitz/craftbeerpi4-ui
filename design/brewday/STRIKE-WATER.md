@@ -574,8 +574,8 @@ The box's head: the window, then two buttons side by side under it.
 - `FORECAST` / "in detail". Opened, the same button says `CLOSE` / "the forecast". It tells a screen reader whether the
   details are open, and which part of the page they are.
 - While CraftBeerPi answers, the pressed button says `SENDING…` and is greyed.
-- Greyed while the HLT heats the strike water, if the temperature is below the water's: "The water is already at
-  132.3 °F, above 126.0 °F, and the HLT can't cool it."
+- Greyed while the HLT heats the strike water, if the temperature is below the water's: "The HLT is already
+  at 132.3 °F, over 126.0 °F, and can't cool."
 - BACK TO greyed when the plan it goes back to is over 179.6 °F (82 °C), the hottest strike water the box sets, as with
   a plan typed on Brew Steps as 185 °F: "185.0 °F is over 179.6 °F, too hot for strike water, so BACK TO can't set it."
   By hand, adding "TARGET can set the HLT to it." MashIn itself still heats to any temperature typed on Brew Steps.

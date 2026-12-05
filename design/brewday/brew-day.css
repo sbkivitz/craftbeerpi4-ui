@@ -141,6 +141,15 @@ html.bare .mock{display:none}
 .banner .msg{flex:1;min-width:0}
 .banner .msg b{display:block;font-size:20px;letter-spacing:.06em;text-transform:uppercase}
 .banner .msg b .nc{text-transform:none}
+/* a message of several lines (CraftBeerPi's lead and items): the items as a bulleted list under the lead, in its type
+   and colour, the bullet in the text colour */
+.banner .msg .bl{margin:4px 0 0;padding:0 0 0 22px;list-style:disc}
+.banner .msg .bl li+li{margin-top:2px}
+/* its title and its lead on one line: the title as for any message, then, after a gap, the lead in the words' own
+   weight, wrapping under itself */
+.banner .msg .mh{display:flex;align-items:baseline;column-gap:12px}
+.banner .msg .mh b{flex:0 1 auto}
+.banner .msg .mh .ld{flex:1 1 0}
 .banner .act{position:relative;overflow:hidden;flex:none;min-height:48px;padding:0 20px;border:0;border-radius:var(--r);background:#f4f6f8;color:#10161c;font:700 18px/1 var(--cond);letter-spacing:.06em}
 /* an answer that puts heat on (START THE BOIL) is held, as START is, and says so under its name */
 .banner .act small{position:relative;display:block;margin-top:3px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
@@ -153,6 +162,10 @@ html.bare .mock{display:none}
 .log{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(640px,100%);margin:0;padding:6px 0;list-style:none;background:#101a23;border:1px solid var(--edge);border-radius:var(--r);box-shadow:0 18px 40px rgb(0 0 0/.5)}
 .log li{padding:8px 14px;font:500 17px/1.25 var(--cond)}
 .log li+li{border-top:1px solid var(--line)}
+/* a LOG entry of several lines: its lead, then its items indented as a bulleted list, in the entry's colour */
+.log .ll{margin:4px 0 0;padding:0 0 0 22px;list-style:disc}
+.log .ll li{padding:0;font:inherit}
+.log .ll li+li{margin-top:4px;border-top:0}
 
 /* main area: brewhouse left, recipe right */
 .main{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,27vw,500px);gap:var(--gap);padding:var(--gap) var(--pad);min-height:0}
@@ -339,12 +352,24 @@ html.bare .mock{display:none}
 .confirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .confirm button{min-height:54px;border-radius:var(--r);border:1px solid var(--edge);background:var(--panel-2);font:700 18px/1 var(--cond);letter-spacing:.05em}
 .confirm .yes{background:#f4f6f8;color:#10161c;border-color:#f4f6f8}
+/* a confirm box's rows under its question (cfRows): each led by a small label in the step list's label style, what
+   it forgets, loses, clears or keeps, then the row in the box's own ink */
+.confirm .cfl{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;row-gap:6px;margin:0;align-items:baseline}
+.confirm .cfl dt{font:600 13px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.confirm .cfl dd{margin:0;font:500 16px/1.35 var(--sans);color:#fff1d2}
 /* the pre-brew check: the question box, with a line for each check in the brewer's order (probes, clock, reminders),
    marked in its place: a filled Prompt Amber disc with "!" where it didn't pass, a green ring with a tick where it did.
    START ANYWAY is held, as START is, so it says so under its name and fills orange as it is held */
 .pbc{grid-template-rows:auto 1fr auto;align-content:stretch}
 .pbc .pbl{display:grid;align-content:start;gap:8px;margin:0;padding:0;list-style:none}
-.pbc .pbl li{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:9px;align-items:start}
+.pbc .pbl>li{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:9px;align-items:start}
+/* the line's words and its list, one under the other (not the box's two answers' grid) */
+.pbc .pbt{display:block;min-width:0}
+/* a check that didn't pass: its facts, then what to do, as a short list under its bold title */
+.pbc .pbm{margin:4px 0 0;padding:0 0 0 20px;list-style:disc}
+.pbc .pbm li{font:500 15px/1.4 var(--sans);color:#fff1d2}
+.pbc .pbm li+li{margin-top:2px}
+.pbc .pbm li::marker{color:#e2d6bd}
 .pbc .mk,.cpv .mk{display:block;width:24px;height:24px;margin-top:-1px}
 .mk svg{display:block;width:100%;height:100%}
 .pbc .no .mk,.cpv.no .mk{color:var(--prompt)}
@@ -379,6 +404,11 @@ html.bare .mock{display:none}
 .cpl li.info .cr .u{color:var(--text-2)}
 .cpv{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:9px;align-items:start;font:500 16px/1.4 var(--sans)}
 .cpn{font:500 14px/1.35 var(--sans);color:var(--text-2)}
+/* COMPARE PROBES' verdict, a lead and its list, and the rule under the rows, a list too */
+.cpv .cpb{margin:4px 0 0;padding:0 0 0 20px;list-style:disc}
+.cpv .cpb li+li{margin-top:2px}
+.cmp .cpn{margin:0;padding:0 0 0 18px;list-style:disc}
+.cmp .cpn li+li{margin-top:2px}
 /* the strike water box (STRIKE-WATER.md): raised like the probes' panel, under START, STOP and NEXT STEP, and small, as
    it stays for hours beside the step list. A small PID window: the strike water as planned, its temperature in
    Setpoint Green as a target's is, and where the mash lands, white, or Prompt Amber when it would go over the rest; one
@@ -980,8 +1010,36 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .phlab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 17px/1.2 var(--cond);letter-spacing:.04em}
 /* the recipe's target in Setpoint Green, as every target is */
 .phtgt{font:500 16px/1.2 var(--cond);letter-spacing:.03em;color:var(--sv)}
-/* a reading, not a target: its figures are Panel White */
-.phkeys input{color:var(--text)}
+/* a figure's row (phRowHTML): its box at the left, wide enough for "1.050" or "10.00" at its size, its figure Panel
+   White (a reading, not a target), then its quick adjustment as BrewScribe's page has one: − and + 44 px square either
+   side of a slider over the figure's usual range, a 6 px track and a 22 px round thumb, hollow while no figure is
+   given. Where the row is too narrow for a slider worth using (under 330 px, a small phone), the adjustment goes under
+   the figure, across the box */
+.phrow{container-type:inline-size}
+.phrin{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:center}
+.phrin>input:not([type=range]){min-width:0;height:54px;padding:0 4px;border:2px solid #3d7fd0;border-radius:var(--r);background:var(--face);color:var(--text);font:600 28px/1 var(--cond);text-align:center;font-variant-numeric:tabular-nums}
+/* the SG's "1.0" on its own, waiting for the rest to be typed: Dim Steel and italic, until a digit follows it */
+.phrin>input.sgwait{color:var(--text-3);font-style:italic}
+/* the SG's digits still to come ("1.0xx", "1.04x"): drawn over the box in its cell, after a copy of what is typed in
+   its type (kept invisible, so only the box's own text shows), in Dim Steel italics. The box sits in the same cell */
+.phrin>input:not([type=range]){grid-row:1;grid-column:1}
+.phrin>.sgtpl{grid-row:1;grid-column:1;justify-self:center;align-self:center;pointer-events:none;font:600 28px/1 var(--cond);font-variant-numeric:tabular-nums;white-space:pre}
+.sgtpl .ty{color:transparent}
+.sgtpl .ty.w{font-style:italic}
+.sgtpl .xx{color:var(--text-3);font-style:italic}
+.phadj{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.phadj button{height:44px;padding:0;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel-2);font:700 24px/1 var(--cond);color:var(--text);touch-action:manipulation}
+.phadj button:not([aria-disabled=true]):hover{background:#253545}
+.phadj button[aria-disabled=true]{color:var(--text-3)}
+.phrng{width:100%;min-width:0;height:44px;margin:0;padding:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+.phrng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#3f5468}
+.phrng::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:22px;height:22px;margin-top:-8px;border:2px solid var(--text);border-radius:50%;background:var(--text)}
+.phrng.unentered::-webkit-slider-thumb{background:var(--panel);border-color:var(--text-2)}
+.phrng::-moz-range-track{height:6px;border-radius:3px;background:#3f5468}
+.phrng::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;border:2px solid var(--text);border-radius:50%;background:var(--text)}
+.phrng.unentered::-moz-range-thumb{background:var(--panel);border-color:var(--text-2)}
+.phrng:disabled{cursor:not-allowed;opacity:.5}
+@container (max-width:329px){.phrin{grid-template-columns:minmax(0,1fr)}}
 .phhelp{font:500 14px/1.35 var(--sans);color:var(--text-3)}
 .phwarm{font:500 14px/1.35 var(--sans);color:#ffd9a0}
 .phwarm:empty{display:none}
@@ -1229,8 +1287,13 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 @keyframes blink{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.pd,.lamp::before,.link i,.keep .box,.nudge.sending::before,.trow[data-state=done]::after,.banner[data-ring]::after,.app[data-ring]::after{animation:none!important}}
 
-/* desktop: one fixed screen */
-@media (min-width:1180px){.app{height:max(calc(100dvh - var(--mock-h)),860px)}}
+/* desktop: one fixed screen; taller by --bx only when a list in the title bar doesn't fit even with the drawing at its
+   floor (bxFit, brew-day.js) */
+@media (min-width:1180px){.app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}}
+/* a message sent as a list (data-list): on a monitor the brewery's name steps aside while it shows, still there for a
+   screen reader, and the title bar starts where the name was; the connection, ALL OFF and the clock keep their places
+   at the right. The name is back when the message goes */
+@media (min-width:1180px){[data-layout=b] .topbar:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}[data-layout=b] .topbar .banner[data-list]{margin-left:0}}
 /* while a timer's editor is open, the step list (by hand, the recipe book and its two links) makes way for it, rather
    than shrinking to a sliced row, and so does the strike water box, unless it is the box open (data-pb). The header
    still says which step runs, and alerts still come in the title bar. All back when it closes */

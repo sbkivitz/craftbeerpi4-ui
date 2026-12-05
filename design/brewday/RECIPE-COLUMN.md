@@ -46,7 +46,7 @@ From Brett, 22 Nov, in his words rather than the brewer's:
   · STEP 1 OF 7"); then ALL RECIPES (the Recipe Book tab) and CLOSE.
 - LOAD is one tap here, as it only ever replaces a recipe not begun, which loses nothing: it stays in the book. The one
   exception is a recipe the Recipe Book doesn't have (steps built on Brew Steps and never saved): then LOAD asks in the
-  box, "Load … in place of …? … isn't in the Recipe Book, so it can't be loaded again. …", LOAD INSTEAD and DON'T LOAD.
+  box, "Load … in place of …?", LOSES "…: not in the Recipe Book (SAVE TO BOOK on Brew Steps keeps it)", LOAD INSTEAD and DON'T LOAD.
   LOADING… at the row pressed, the others greyed; once CraftBeerPi has it, the box closes and the column is the new
   recipe, ready to start. LOG: "Craftbeerpi Test Recipe v4 loaded · confirmed". Kettles, pumps and timers stay as they
   are.

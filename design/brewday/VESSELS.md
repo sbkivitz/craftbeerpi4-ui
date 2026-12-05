@@ -60,7 +60,7 @@ box's "warmer than a cooled sample" line, under the water's figure wherever it i
 - in FORECAST's From you, under "25.4 gal in the HLT, strike and sparge: BrewStart's water volume. …";
 - in the HLT water box, under the figure as it is typed or stepped, so a figure that fits makes it go.
 
-The words: "25.4 gal is more than the HLT holds: 20 gal, on the Hardware page." Both figures, and where the capacity
+The words: "25.4 gal is more than the HLT holds (20 gal, on the Hardware page)." Both figures, and where the capacity
 comes from, so either can be put right. It greys and refuses nothing: SET, USE and START work as before, and with no
 capacity given there is no line. Not on BrewStart's step row or the strike water box's face, which stay as calm as
 they are: the recipe pages warn when the recipe comes in (Robin's part), and the box the brewer opens to set the

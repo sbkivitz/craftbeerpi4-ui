@@ -36,7 +36,7 @@ condenser on the boil kettle the screen is as it is today.
   - the boil kettle's temperature, during the boil and after it;
   - the lid reminder: BoilStep's LidAlert, given once a brew as the wort reaches the lid's temperature, 203 °F (95 °C,
     BoilStep's `lid_temp`). Its title is the steps_boil_lid_alert setting, on the simulators "Turn on the Steam Slayer
-    mister"; its message is "Reached temp close to boiling"; its one answer is Done, and it stays up until answered;
+    mister"; its message is "The wort is close to boiling."; its one answer is Done, and it stays up until answered;
   - with a mister CraftBeerPi switches, that actor's own state. The core already has the slot: the
     steps_boil_actor setting names an actor that the boil step switches on at 203 °F. Today it switches it off as the
     step ends (BoilStep's on_stop).

@@ -81,6 +81,19 @@ const BOOK_STEPS = {
     {n: "Whirlpool Hop", k: "bk", note: "Cool down to 170 °F. Then add 2.00 oz Mosaic."}, {n: "Whirlpool", temp: 170, min: 20, k: "bk"}]
 };
 const RECIPE_NAME = RECIPE.name;
+/* CraftBeerPi's messages that have several facts or steps come as a list: lines joined by "\n", the first the lead and
+   each later one an item, with no bullet in the words. Brew Day draws the lead, then the items as a bulleted list
+   (msgHTML, its escaping e); a message of one line is drawn as it always was. On one line, in the event line and what
+   a screen reader hears, the lines run on (msgFlat) */
+const msgLines = t => String(t).split("\n");
+const msgFlat = t => String(t).replace(/\n/g, " ");
+const msgHTML = (t, cls, e = x => x) => { const [lead, ...items] = msgLines(t); return items.length ? `${e(lead)}<ul class="${cls}">${items.map(i => `<li>${e(i)}</li>`).join("")}</ul>` : e(lead); };
+/* MashIn's question as the mash tun reaches its temperature, in CraftBeerPi's words: the imported recipe's
+   Notification, a line a sentence; the salts and acids the recipe adds to the mash, where it has any (Test Recipe v5's
+   import does, Goldilocks's doesn't); then what NEXT does, and the wort pump, which stays off after the dough-in
+   (Stop_Pump_At_Strike) */
+const MASH_SALTS = GOLD ? "" : "5.00 g Gypsum, 3.00 g Calcium Chloride";
+const MALT_ASK = ["The mash tun is at temperature.", "Add the malt.", ...(MASH_SALTS ? [`Add to the mash: ${MASH_SALTS}.`] : []), "Press NEXT to start the rest. The wort pump stays off until you press Start pump."].join("\n");
 /* the strike water helper (STRIKE-WATER.md). The brewer's own flow (the rig page, step 9b): BrewStart (1.3.0), Ready by
    on the HLT, which works out when heating must start, then at that time heats all the water in the HLT, strike and
    sparge, on the HLT's own AUTO, and holds it until the strike water has been moved to the Mash Tun and Next pressed;
@@ -99,7 +112,7 @@ const SW_WATTS = 6500;
 const SW_ASK = "Move the strike water to the Mash Tun, then press Next";
 /* BrewStart's question while it holds the strike water, either timing: in the title bar and as the current step's note
    line, in the same words, short enough to read at a glance */
-const bsHoldWords = (temp, mt = "Mash Tun") => `${temp != null && Number.isFinite(+temp) ? `Hot at ${(+temp).toFixed(1)} °F` : "The water is hot"}. Move it to the ${mt}, connect the hoses, then NEXT.`;
+const bsHoldWords = (temp, mt = "Mash Tun") => `${temp != null && Number.isFinite(+temp) ? `The water is at ${(+temp).toFixed(1)} °F` : "The water is hot"}. Move it to the ${mt}, connect the hoses, then press NEXT.`;
 /* the steps the strike water moments put in front of the recipe (load): BrewStart alone, as the brewer's recipe has it.
    ?sws=step (SWS) adds the older shape's strike water step after it, a MashInStep on the HLT that BrewStart hands over
    to at its heating start and that heats the water and asks for it to be moved, kept for comparison */
@@ -160,7 +173,7 @@ const MASH_EVENTS = [
   ["14:09:40", "Saccharification started, mash tun target 149.0 °F", "by recipe", ""],
   ["14:09:38", "Protein Rest finished", "by recipe", ""],
   ["13:27:05", "MashIn answered: Next Step", "confirmed", "ok"],
-  ["13:26:58", "MashIn: Target temperature reached. Please add malt.", "answered", ""]
+  ["13:26:58", `MashIn: ${MALT_ASK}`, "answered", ""]
 ];
 /* a boil step's start, as screen.js logs any step's start: its kettle's target. With the new boil kettle a target
    at or above where BOIL starts is BOIL, as TARGET's editor and the window say ("Boil kettle target BOIL"); with an
@@ -175,7 +188,7 @@ const boilDay = () => [
   ["15:01:47", boilStartLine(RECIPE.steps[4]), "by recipe", ""],
   ["15:01:45", "Boil answered: Start the boil", "confirmed", "ok"],
   ["14:58:30", `Boil: ${boilHoldBanner(RECIPE.steps[4]).text}`, "answered", ""],
-  ["14:58:30", "HLT pump: Sparge has ended, so the HLT pump is off.", "from CraftBeerPi", ""],
+  ["14:58:30", "HLT pump: Sparge has ended.\nHLT pump is off.", "from CraftBeerPi", ""],
   ["14:58:30", "Sparge finished", "by recipe", ""]
 ];
 const mash = () => ({
@@ -274,9 +287,9 @@ const SCENES = {
        stand asks in CraftBeerPi's own words; and the newer BoilPower says what it does as it starts to hold (an older
        one speaks for itself, in words the mockup doesn't have). Its words are BoilPower 0.0.3.post8's */
     events: [
-      ...(BK === "power" ? [["17:14:32", `${KNAME.bk}: Holding 170.0, its target, instead of boiling: a PID sets the element's power, up to 100%. To boil, set its target to 206.6 or above.`, "from CraftBeerPi", ""]] : []),
+      ...(BK === "power" ? [["17:14:32", `${KNAME.bk}: ${KNAME.bk} holds its 170.0 °F target instead of boiling, at up to 100% power. To boil, set its target to 206.6 °F or above.`, "from CraftBeerPi", ""]] : []),
       ["17:14:31", "Whirlpool answered: Heat and hold", "confirmed", "ok"],
-      ["17:14:20", `Whirlpool: The wort in ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes of the stand left. Heat it back to 170 °F and hold it there until the stand ends?`, "answered", ""],
+      ["17:14:20", `Whirlpool: The wort in ${KNAME.bk} has cooled to 166.3 °F, below the 170 °F whirlpool, with 14 minutes left. Heat it back to 170 °F and hold it until the stand ends?`, "answered", ""],
       ["17:08:10", "Whirlpool started, 20 min", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop finished", "by recipe", ""],
       ["17:08:10", "Whirlpool Hop answered: Next Step", "confirmed", "ok"],
@@ -306,7 +319,7 @@ const SCENES = {
        question's line says so */
     s.events.unshift(
       ["17:28:52", "Brewing Complete answered: OK", "confirmed", "ok"],
-      ["17:28:10", "Brewing Complete: Now the yeast will take over", "answered", ""],
+      ["17:28:10", "Brewing Complete: All brew steps are done.", "answered", ""],
       ["17:28:10", "Recipe finished", "by recipe", "ok"],
       ["17:28:10", "Whirlpool finished", "by recipe", ""],
       ["17:28:10", `Whirlpool: Stand over: ${KNAME.bk} is off and no longer holding 170 °F.`, "from CraftBeerPi", ""]);
@@ -446,7 +459,7 @@ const SCENES = {
     /* CraftBeerPi's words after the press (SpargeStep._start_sparge): the HLT's AUTO off, as the step heated the water,
        and the timer's end on the brewing clock */
     s.events.unshift(
-      ["15:05:02", `Sparge: The HLT's AUTO is off now, so its element won't run as the HLT empties. Sparge timer started. Estimated completion: ${todS("15:45")}`, "from CraftBeerPi", ""],
+      ["15:05:02", `Sparge: The HLT's AUTO is off, so its element won't heat. The sparge timer has started and ends at about ${todS("15:45")}.`, "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, 40 min timer started", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:55", "HLT PUMP started", "confirmed", "ok"],
@@ -466,7 +479,7 @@ const SCENES = {
     s.events = [
       ["15:13:31", "HLT PUMP started", "confirmed", "ok"],
       ["15:13:20", "WORT PUMP stopped", "confirmed", "ok"],
-      ["15:05:02", "Sparge: The HLT's AUTO is off now, so its element won't run as the HLT empties.", "from CraftBeerPi", ""],
+      ["15:05:02", "Sparge: The HLT's AUTO is off, so its element won't heat.", "from CraftBeerPi", ""],
       ["15:05:02", "Sparge: sparge started, until NEXT STEP", "confirmed", "ok"],
       ["15:04:58", "WORT PUMP started", "confirmed", "ok"],
       ["15:04:10", SPARGE_ASKED, "answered", ""],
@@ -488,7 +501,7 @@ const SCENES = {
     s.banner = q;
     s.events.unshift(
       ["15:45:02", `${q.title}: ${q.text}`, "waiting for you", "wait"],
-      ["15:45:02", "HLT pump: Sparge has ended, so the HLT pump is off. The wort pump is still running, to finish draining the mash tun.", "from CraftBeerPi", ""],
+      ["15:45:02", "HLT pump: Sparge has ended.\nHLT pump is off.\nWort pump keeps running to drain the mash tun.", "from CraftBeerPi", ""],
       ["15:45:02", "Sparge finished", "by recipe", ""]);
     return s;
   },
@@ -496,7 +509,7 @@ const SCENES = {
     const s = mash();
     s.t = 14 * 3600 + 33 * 60 + 9;
     s.a.hltPump = {on: true, failed: "off"};
-    s.banner = {tone: "alarm", title: "Command failed", text: "HLT PUMP did not switch off. It is still running.", act: "TRY AGAIN", cmd: "act:hltPump"};
+    s.banner = {tone: "alarm", title: "Command failed", text: "HLT PUMP did not switch off.", act: "TRY AGAIN", cmd: "act:hltPump"};
     s.events.unshift(["14:33:05", "HLT PUMP off", "failed: no answer in 5 s", "bad"]);
     return s;
   },
@@ -654,7 +667,7 @@ const SCENES = {
   offline: () => {
     const s = mash();
     s.link = "lost"; s.age = 48; s.t = 14 * 3600 + 32 * 60 + 58;
-    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Trying again every 5 s. Controls are paused until CraftBeerPi answers."};
+    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Retrying every 5 s; controls are paused."};
     s.events.unshift(["14:32:10", "Connection to CraftBeerPi lost", "trying again", "bad"]);
     return s;
   },
@@ -745,7 +758,7 @@ const SCENES = {
   unloaded: () => {
     const s = pbMorning();
     s.t = 7 * 3600 + 41 * 60 + 40; s.recipe = null;
-    s.events.unshift(["07:41:31", `${RECIPE_NAME} unloaded: Brew Day is brewing by hand`, "confirmed", "ok"]);
+    s.events.unshift(["07:41:31", `${RECIPE_NAME} unloaded · brewing by hand`, "confirmed", "ok"]);
     return Object.assign(s, {base: "prebrew"});
   },
   "unload-ask": () => Object.assign(SCENES.stopped(), {base: "stopped", open: {confirmUnload: true}}),
@@ -814,7 +827,7 @@ const SCENES = {
   "lv-sensor-lost": () => {
     const s = SCENES["lv-sensor-diff"]();
     s.link = "lost"; s.age = 48;
-    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Trying again every 5 s. Controls are paused until CraftBeerPi answers."};
+    s.banner = {tone: "alarm", title: "No connection", text: "Readings are {age} s old. Retrying every 5 s; controls are paused."};
     s.events.unshift([hhmmss(s.t - 48), "Connection to CraftBeerPi lost", "trying again", "bad"]);
     return s;
   },
@@ -855,8 +868,8 @@ const SCENES = {
   },
   "unload-failed": () => {
     const s = pbMorning();
-    s.banner = {tone: "alarm", title: "Command failed", text: `${RECIPE_NAME} did not unload. It is still loaded.`, act: "TRY AGAIN", cmd: "r:unload-yes"};
-    s.events.unshift(["07:41:17", `${RECIPE_NAME} unloaded: Brew Day is brewing by hand`, "failed: no answer in 5 s", "bad"]);
+    s.banner = {tone: "alarm", title: "Command failed", text: `${RECIPE_NAME} did not unload.`, act: "TRY AGAIN", cmd: "r:unload-yes"};
+    s.events.unshift(["07:41:17", `${RECIPE_NAME} unloaded · brewing by hand`, "failed: no answer in 5 s", "bad"]);
     return Object.assign(s, {base: "prebrew"});
   },
   /* the pre-brew check (pbMorning). #prebrew: COMPARE PROBES under START. #probes, #probes-apart, #probes-off,
@@ -958,7 +971,7 @@ const SCENES = {
   "sw-failed": () => {
     const s = swDay(21 * 3600 + 12 * 60 + 5, {});
     s.sw.has = null;
-    s.sw.failed = {at: 21 * 3600 + 9 * 60 + 12, detail: "the model's process stopped without an answer", for: {grain: 60.4, vol: 15, probe: "coil", room: 60.4}};
+    s.sw.failed = {at: 21 * 3600 + 9 * 60 + 12, detail: "its process stopped", for: {grain: 60.4, vol: 15, probe: "coil", room: 60.4}};
     s.events.unshift(["21:09:12", `Strike water forecast failed: ${s.sw.failed.detail}`, "failed", "bad"]);
     return s;
   },
@@ -1023,7 +1036,7 @@ const SCENES = {
   "card-working": () => { const s = SCENES["card-plan"](); s.sw.has = null; s.sw.work = {since: s.t - 8, why: "recipe"}; return Object.assign(s, {base: "card-plan"}); },
   /* #card-wait: BrewStart waiting overnight to have the water hot by 7:00 AM, its heating start planned for what it
      heats to; #card-unload-wait, UNLOAD tapped then, and #card-unload-heat, UNLOAD tapped while it heats: greyed, its
-     reason giving what the HLT heats to (Goldilocks 161.0 °F), not the strike */
+     reason giving what the HLT heats to (Goldilocks 160.6 °F), not the strike */
   "card-wait": () => { const s = cardOf(SCENES["sw-wait"]()); s.recipe.wait = `STARTS ${tod(swStartAt(SW_OLD() ? s.sw.plan : swHeat0(), 59.8))}`; return Object.assign(s, {base: "sw-wait"}); },
   "card-unload-wait": () => Object.assign(SCENES["card-wait"](), {base: "sw-wait", open: {tap: "r:unload"}}),
   "card-heat": () => cardOf(swMorning(DAY2 + 6 * 3600 + 41 * 60 + 30, swHeat0())),
@@ -1046,7 +1059,7 @@ const SCENES = {
   "card-asked": () => {
     const s = SCENES["card-moved"](), f = s.then;
     s.t += 6 * 60; s.recipe.wait = WFY; s.a.wortPump = {on: false};
-    s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
+    s.banner = {tone: "prompt", title: "MashIn", text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"};
     s.then = () => {
       f();
       /* the HERMS outlet reads the water left in the HLT's coil, with nothing flowing through it; the tun's outlet the
@@ -1057,7 +1070,7 @@ const SCENES = {
       Object.assign(st.v.hlt, {pv: coil, sv: +(st.v.mt.sv + 3.6).toFixed(1)});
       st.v.mt.pv = MT_AT === "tun" ? tun : coil;
       if (INFO_AT) st.v.mt.info = INFO_AT === "coil" ? coil : tun;
-      st.events.unshift([hhmmss(st.t - 4), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+      st.events.unshift([hhmmss(st.t - 4), `MashIn: ${MALT_ASK}`, "waiting for you", "wait"]);
     };
     return s;
   },
@@ -1521,8 +1534,8 @@ function swMorning(t, plan) {
     s.fill.mtLiq = true;
     s.recipe.wait = asked ? WFY : true;
     if (asked) {
-      s.banner = {tone: "prompt", title: "MashIn", text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"};
-      log.push([hhmmss(ask), "MashIn: Target temperature reached. Please add malt.", "waiting for you", "wait"]);
+      s.banner = {tone: "prompt", title: "MashIn", text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"};
+      log.push([hhmmss(ask), `MashIn: ${MALT_ASK}`, "waiting for you", "wait"]);
     }
   }
   s.events = log.reverse();
@@ -1551,8 +1564,8 @@ function pbMorning() {
 function byHandBanner(v, w) {
   const n = KNAME[v], T = w.t == null ? "" : `${+w.t.toFixed(1)} °F`;
   return {tone: "alarm", cbpi: true, title: n, act: "OK", cmd: "b:ok", text: w.over === "target"
-    ? `Above its ${T} target and still heating: its element is on by hand, and in MANUAL nothing stops it at the target. Turn the element off, or put the ${n} in AUTO to hold ${T}.`
-    : "Near the boil and still heating: its element is on by hand, and in MANUAL nothing stops it before it boils. Turn the element off."};
+    ? `${n} is over its ${T} target and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it.\nTurn the element off, or set ${n} to AUTO to hold ${T}.`
+    : `${n} is near the boil and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it boiling.\nTurn the element off.`};
 }
 /* CraftBeerPi's kept warning when a kettle's AUTO has run 5 s with no target (unset, 0 or below). CraftBeerPi takes it
    down by itself once the kettle has a target or leaves AUTO. BoilPower never raises it: it puts its boil threshold in
@@ -1563,15 +1576,17 @@ function noTargetBanner(v) {
 }
 const noTarget = v => st.v[v].mode === "auto" && st.v[v].sv == null;
 /* the SpargeStep's kept prompt, titled with the step's name, in CraftBeerPi's words (SPARGE_READY_TEXT,
-   SPARGE_NOW_TEXT). A pump must be off whenever its hoses or valves change, so the prompt says which pumps are off for
-   the brewer's hoses, as CraftBeerPi finds them when it asks: both, after the step has switched the wort pump off as it
-   started and the HLT pump as the water got there. Its one button answers it */
-const SPARGE_PUMPS_OFF = {"hlt,wort": "both pumps are off", hlt: "the HLT pump is off", wort: "the wort pump is off"};
+   SPARGE_NOW_TEXT), as a list. A pump must be off whenever its hoses or valves change, so the lead says which pumps are
+   off for the brewer's hoses, as CraftBeerPi finds them when it asks: both, after the step has switched the wort pump
+   off as it started and the HLT pump as the water got there. Then the steps: the hoses or valves, the pumps, and its
+   one button, which answers it and, where the step heated the water, switches the HLT's AUTO off. With nothing to
+   heat the water (no temperature), the lead is which pumps are off, or with none off the first step */
+const SPARGE_PUMPS_OFF = {"hlt,wort": "Both pumps are off.", hlt: "The HLT pump is off.", wort: "The wort pump is off."};
 function spargeBanner(temp, a = st.a) {
   const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "";
+  const lead = temp ? `The sparge water is ready at ${temp} °F.${off ? ` ${off}` : ""}` : off;
   return {tone: "prompt", title: "Sparge", sparge: true, act: "SPARGE STARTED", cmd: "b:sparge",
-    text: temp ? `The sparge water is ready at ${temp} °F${off ? `, and ${off}` : ""}. Set the hoses or valves for a fly or a batch sparge, start the pumps by hand, then press Sparge started, which switches the HLT's AUTO off.`
-      : `${off ? `${off[0].toUpperCase()}${off.slice(1)}. ` : ""}Set the hoses or valves for a fly or a batch sparge, start the pumps by hand, then press Sparge started.`};
+    text: [lead, "Set the hoses or valves.", "Start the pumps by hand.", temp ? "Press Sparge started. That switches the HLT's AUTO off." : "Press Sparge started."].filter(Boolean).join("\n")};
 }
 /* its line in the event log, as #sparge-ready asks it with both pumps off, for the moments after it */
 const SPARGE_ASKED = (q => `${q.title}: ${q.text}`)(spargeBanner(168, {hltPump: {on: false}, wortPump: {on: false}}));
@@ -1586,11 +1601,14 @@ function spargeHose(which) {
   if (st.a[id].on) setActor(id, false);
 }
 /* the hold before the boil (CraftBeerPi's StepController, with CONFIRM_BEFORE_BOIL Yes, as on the brewer's rig): the
-   boil waits, with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's. Starting the
-   boil switches heat on, so here, as with START, it takes a held press (the Held Heat Rule) */
+   boil waits, with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's, a list: the
+   question, then what to do first, what starts the boil, what that switches off (where the mash tun or the HLT has a
+   pump, as the rig's both do), and how to go straight on next time. Starting the boil switches heat on, so here, as
+   with START, it takes a held press (the Held Heat Rule) */
+const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "The boil kettle stays off until you press Start the boil, or Start on Brew Steps.",
+  "Either one also switches off the wort pump and the HLT pump.", "To go straight on next time, set CONFIRM_BEFORE_BOIL to No."].join("\n");
 function boilHoldBanner(s) {
-  return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true,
-    text: "Ready to boil? Move the wort to the boil kettle first - the dashboard is yours meanwhile. The boil kettle stays off until you press Start the boil, or Start on the Brew Steps page. That also switches the wort pump off, so you can move its hoses. (Set CONFIRM_BEFORE_BOIL to No to go straight on.)"};
+  return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true, text: BOIL_ASK};
 }
 /* the new boil kettle's warning for a forgotten pause: after 2 brewing minutes paused, kept on every page with OK,
    said once per pause, and taken down when the heat carries on or AUTO stops (a CraftBeerPi warning, which uses the
@@ -1847,7 +1865,7 @@ const spdList = () => SPEEDS.includes(st.sim.scale) ? SPEEDS : [...SPEEDS, st.si
    again (cbpi.api.clock.reset, core post63) */
 const spdPcT = () => st.sim.pcT != null ? st.sim.pcT : 21 * 3600 + 2 * 60 + 40;
 function spdPc() { const d = new Date(st.sim.pc + "T00:00:00Z"); return `${tcase(DOW[d.getUTCDay()])} ${d.getUTCDate()} ${tcase(MON3[d.getUTCMonth()])} ${tod(spdPcT())}`; }
-const spdSay = () => `A new speed starts CraftBeerPi's clock again from this computer's time, ${spdPc()}.`;
+const spdSay = () => `A new speed restarts CraftBeerPi's clock from this computer's time, ${spdPc()}.`;
 const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 /* the date line and SPEED (a, c) or the speeds' row (b), left of the time; drawn again only where they change, keeping
    the focus in them, as the time changes every second. The date's words are drawn twice: .cdz, unseen, holds their
@@ -2078,10 +2096,10 @@ function logDate(e) {
 }
 const PAUSED = "No connection. Controls are paused.";
 const WAIT = "Waiting for CraftBeerPi to answer.";
-const HELD_NEXT = "The boil is waiting for you. To start it, hold START here or START THE BOIL at the top.";
+const HELD_NEXT = "The boil is waiting. Hold START here, or START THE BOIL at the top.";
 /* a recipe with nothing running and nothing stopped: CraftBeerPi takes NEXT as START (StepController.next), which would put
    heat on with two taps, and the screen would say "Skipped to …" untruly. So NEXT STEP is greyed, as before a held boil */
-const NOT_BEGUN = s => `${s.n} hasn't started yet. To begin it, hold START.`;
+const NOT_BEGUN = "Not started yet. Hold START to begin.";
 const LONG_Q = 140; // characters: longer questions are the sparge's (about 200) and the boil's (300); the rest are 125 or under
 const ICON = {
   ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.5 3.5 7-8" fill="none" stroke="#0a1016" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -2100,8 +2118,8 @@ function applyLocks() {
 }
 function lockWhy(id) {
   return st.a[id].by === "mt"
-    ? "The mash tun's AUTO runs the HLT element and the wort pump for the HERMS. Switch the mash tun to MANUAL to take them over."
-    : "AUTO runs this element. Switch this vessel to MANUAL to control it by hand.";
+    ? "Run by the mash tun's AUTO for the HERMS. Set the mash tun to MANUAL to take over."
+    : "AUTO runs this element. Set this vessel to MANUAL to run it by hand.";
 }
 function b(cls, label, small, o = {}) {
   const dis = !!o.why, h = o.hold && !dis;
@@ -2126,7 +2144,7 @@ function lampHTML(id) {
 function modeHTML(v) {
   const V = st.v[v], pend = st.pend["m:" + v], auto = V.mode === "auto";
   const off = st.link === "lost" ? PAUSED : pend ? WAIT : "";
-  const lockA = v === "hlt" && st.v.mt.mode === "auto" ? "The mash tun's AUTO is driving the HLT element for the HERMS. Turning on the HLT's own AUTO would fight it." : "";
+  const lockA = v === "hlt" && st.v.mt.mode === "auto" ? "The mash tun's AUTO drives the HLT element. The HLT's own AUTO would fight it." : "";
   const aBtn = auto
     ? b("", "AUTO", pend ? "" : "", {pressed: true, cmd: "noop", why: off})
     : b("", "AUTO", pend === "auto" ? "switching…" : lockA ? "mash tun in charge" : "hold to start", {pressed: false, cmd: `mode:${v}:auto`, hold: true, why: off || lockA});
@@ -2137,7 +2155,7 @@ function modeHTML(v) {
 }
 function tgtHTML(v) {
   const by = v === "hlt" && st.v.mt.mode === "auto", pend = st.pend["t:" + v], none = !by && noTarget(v);
-  const why = st.link === "lost" ? PAUSED : by ? `The mash tun sets this target while it runs the HERMS: up to its own target plus ${HERMS_DELTA} °F.` : pend ? WAIT : "";
+  const why = st.link === "lost" ? PAUSED : by ? `The mash tun's AUTO sets this, up to its own target +${HERMS_DELTA} °F.` : pend ? WAIT : "";
   return b(none ? "tgtbtn notgt" : "tgtbtn", "TARGET", by ? "set by mash tun" : pend ? "sending…" : none ? "set SV" : bkNew(v) ? "change" : "change SV", {cmd: `tgt:${v}`, why});
 }
 /* only a kettle whose logic declares set_boil_power has this (on the brewer's rig, the boil kettle). It sits beside the
@@ -2332,7 +2350,7 @@ function bkManCue() {
   return st.a.bkEl.on || !!(s && s.k === "bk" && s.temp > 0 && r.state === "running");
 }
 function hermsRowHTML() {
-  const why = st.link === "lost" ? PAUSED : `The mash tun's AUTO runs this vessel for the HERMS: it switches the HLT element and sets this target up to the mash tun's target plus ${HERMS_DELTA} °F. Switch the mash tun to MANUAL to take the HLT over.`;
+  const why = st.link === "lost" ? PAUSED : `The mash tun's AUTO sets this, up to its own target +${HERMS_DELTA} °F. Set the mash tun to MANUAL to take over.`;
   return `<div class="moderow"><button type="button" class="tgtbtn herms" data-cmd="noop" aria-disabled="true" data-why="${esc(why)}"><span class="lb">HERMS</span><small>run by the mash tun · switch it to MANUAL to take over</small></button></div>`;
 }
 /* the faceplate's second readout: the SV, or in the boil kettle's redesigns what its AUTO works to, named */
@@ -2415,7 +2433,7 @@ function recipeHTML() {
   /* held before the boil, CraftBeerPi takes NEXT as "start the boil" (StepController.next), which would put heat on with
      two taps, so NEXT STEP is greyed and says how to start it. The same on a recipe loaded or reset and not begun, where
      NEXT would start its first step (NOT_BEGUN) */
-  const next = b("cmdbtn", pN ? "MOVING ON…" : "NEXT STEP", last ? "last step" : notBegun ? "not started" : `to ${S[r.cur + 1].n}`, {cmd: "r:next", why: off || (pN || pU || pB ? WAIT : "") || (r.held ? HELD_NEXT : "") || (notBegun ? NOT_BEGUN(S[r.cur]) : "") || (last ? "This is the last step." : "")});
+  const next = b("cmdbtn", pN ? "MOVING ON…" : "NEXT STEP", last ? "last step" : notBegun ? "not started" : `to ${S[r.cur + 1].n}`, {cmd: "r:next", why: off || (pN || pU || pB ? WAIT : "") || (r.held ? HELD_NEXT : "") || (notBegun ? NOT_BEGUN : "") || (last ? "This is the last step." : "")});
   const unl = b("unl", pU ? "UNLOADING…" : "UNLOAD", "", {cmd: "r:unload", label: pU ? "" : "Unload the recipe", why: unloadRule().why || ""});
   return `<h2>${esc(RECIPE.name)}</h2>
     <div class="rstat"><p class="rmeta">${run ? "Running" : r.state === "ready" ? "Ready to start" : "Stopped"} · step ${r.cur + 1} of ${S.length}</p>${unl}</div>
@@ -2434,18 +2452,21 @@ function confirmHTML() {
     ? ` The strike water isn't in the ${KNAME.mt} yet, so its pump would start with the tun empty.` : "";
   return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Skip the rest of <b>${cur.n}</b>${cur.min ? ` (${mmss(r.left)} left)` : ""} and start <b>${nx.n}</b>${nx.temp ? ` at ${bssOn() && swCutStep(nx) ? bsTo(nx).toFixed(1) : nx.temp} °F` : ""}?${dry}</p><div><button type="button" class="yes" data-cmd="r:next-yes">SKIP TO ${nx.n.toUpperCase()}</button><button type="button" data-cmd="r:next-no">KEEP GOING</button></div></div>`;
 }
-/* RESET's question, as NEXT STEP's: a reset can't be undone, so it says what CraftBeerPi forgets (the steps done, and the
-   minutes the stopped step had run: a 40 min rest stopped at 16 runs all 40 again), what goes with it (the questions about
-   the brew), and what it leaves alone. Its answers say what each does; neither is the default */
+/* a confirm box's rows under its question, each led by a small label: what it forgets, loses, clears and keeps. A
+   list, so a screen reader hears each label with its row */
+const cfRows = R => `<dl class="cfl">${R.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+/* RESET's question, as NEXT STEP's: a reset can't be undone, so its rows say what CraftBeerPi forgets (the steps done,
+   and the minutes the stopped step had run: a 40 min rest stopped at 16 runs all 40 again), what goes with it (the
+   questions about the brew), and what it leaves alone. Its answers say what each does; neither is the default */
 function resetConfirmHTML() {
   const r = st.recipe, S = RECIPE.steps, cur = S[r.cur], n = r.cur, lost = [];
-  if (n) lost.push(n === 1 ? "step 1 is done" : n === 2 ? "steps 1 and 2 are done" : `steps 1 to ${n} are done`);
+  if (n) lost.push(n === 1 ? "step 1 done" : `steps 1–${n} done`);
   const ran = r.state === "stopped" && cur.min ? cur.min * 60 - r.left : 0;
-  if (ran > 0) lost.push(`${cur.n} has run ${ran < 60 ? "under a minute" : Math.floor(ran / 60)} of its ${cur.min} minutes`);
-  const said = [lost.length ? `CraftBeerPi forgets that ${lost.join(" and that ")}.` : "Nothing has been done yet.",
-    brewQuestions().length ? "Its questions waiting for you are taken down." : "",
-    `Kettles, pumps and ${TIMERS === "new" ? "timers" : "the rest timer"} stay as they are.`].filter(Boolean).join(" ");
-  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Reset the recipe to step 1, <b>${S[0].n}</b>? ${said}</p><div><button type="button" class="yes" data-cmd="r:reset-yes">RESET TO STEP 1</button><button type="button" data-cmd="r:reset-no">${n ? `STAY AT STEP ${n + 1}` : "STAY STOPPED"}</button></div></div>`;
+  if (ran > 0) lost.push(`${cur.n} ${ran < 60 ? "under 1" : Math.floor(ran / 60)} of ${cur.min} min`);
+  const rows = cfRows([["Forgets", lost.length ? lost.join(" · ") : "nothing yet"],
+    brewQuestions().length ? ["Clears", "its questions waiting for you"] : null,
+    ["Keeps", `kettles, pumps, ${TIMERS === "new" ? "timers" : "the rest timer"} as they are`]]);
+  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Reset to step 1, <b>${S[0].n}</b>?</p>${rows}<div><button type="button" class="yes" data-cmd="r:reset-yes">RESET TO STEP 1</button><button type="button" data-cmd="r:reset-no">${n ? `STAY AT STEP ${n + 1}` : "STAY STOPPED"}</button></div></div>`;
 }
 /* UNLOAD, at the end of the status line: the recipe off Brew Day, back to brewing by hand (POST /step2/clear). The recipe
    pages' rules, for LOAD and UNLOAD alike: one tap on a recipe not begun, which the Recipe Book still has as it was
@@ -2476,25 +2497,25 @@ function unloadRunWhy(r) {
     : r.wait === WFY ? `${s.n}, waiting for you`
     : r.wait === true || r.wait === "HEATING" ? `${s.n}, heating${s.type === "BrewStart" ? ` the water to ${T} °F` : at}` : r.wait === "COOLING" ? `${s.n}, cooling${at}`
     : r.wait ? `${s.n}, ${String(r.wait).toLowerCase()}` : s.min ? `${s.n}, ${mmss(r.left)} left` : s.n;
-  return `${RECIPE.name} is running: ${what}. Stop it first.`;
+  return `Recipe running: ${what}. STOP it first.`;
 }
 /* CraftBeerPi's refusal (409 step_running), on a screen that hadn't caught up with a step started elsewhere: nothing
    changes, so the screen logs nothing of its own. CraftBeerPi's sentence, the answer's detail, shows under the buttons
    for 6 s, as on the recipe pages; CraftBeerPi's own notice of it, titled "Recipe not unloaded" (core post58), goes in
    LOG as its other notices do */
 const unloadRefused = step => `${step} is running. Stop it before unloading the recipe.`;
-/* UNLOAD's question, as short as RESET's, in the recipe pages' words: what CraftBeerPi forgets (how far the brew got),
-   whether the Recipe Book can give the recipe back, and what stays as it is. Its answers say what each does; neither
-   is the default */
+/* UNLOAD's question, with rows as RESET's: what CraftBeerPi forgets (how far the brew got), whether the Recipe Book
+   keeps the recipe or it is lost, and what stays as it is. Its answers say what each does; neither is the default */
 function unloadAskHTML() {
   const r = st.recipe, s = RECIPE.steps[r.cur], n = r.cur + 1, begun = r.state === "stopped" || r.cur > 0;
   const ran = r.state === "stopped" && s.min ? s.min * 60 - r.left : 0;
-  const after = ran >= 60 ? `, after ${Math.floor(ran / 60)} of its ${s.min} min` : ran > 0 ? `, under a minute into its ${s.min} min` : "";
-  const at = r.state === "stopped" ? `it stopped at step ${n}, ${s.n}${after}` : r.held || r.wait === WFY ? `it's at step ${n}, ${s.n}, waiting for you` : `it's at step ${n}, ${s.n}`;
-  const said = [begun ? `CraftBeerPi forgets ${at}.` : "",
-    inBook() ? "The Recipe Book keeps the recipe." : "It isn't in the Recipe Book, so it can't be loaded again.",
-    "Kettles, pumps and timers stay as they are."].filter(Boolean).join(" ");
-  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Unload the recipe and brew by hand? ${said}</p><div><button type="button" class="yes" data-cmd="r:unload-yes">UNLOAD</button><button type="button" data-cmd="r:unload-no">${begun ? `STAY AT STEP ${n}` : "DON'T UNLOAD"}</button></div></div>`;
+  const after = ran >= 60 ? `, ${Math.floor(ran / 60)} of ${s.min} min` : ran > 0 ? `, under 1 of ${s.min} min` : "";
+  const at = `step ${n} ${s.n}${r.state === "stopped" ? after : r.held || r.wait === WFY ? ", waiting for you" : ""}`;
+  const keeps = "kettles, pumps, timers as they are";
+  const rows = cfRows([begun ? ["Forgets", at] : null,
+    inBook() ? ["Keeps", `the recipe in the Recipe Book · ${keeps}`] : ["Loses", "the recipe: not in the Recipe Book"],
+    inBook() ? null : ["Keeps", keeps]]);
+  return `<div class="confirm" role="group" aria-labelledby="cf-t"><p id="cf-t">Unload, brew by hand?</p>${rows}<div><button type="button" class="yes" data-cmd="r:unload-yes">UNLOAD</button><button type="button" data-cmd="r:unload-no">${begun ? `STAY AT STEP ${n}` : "DON'T UNLOAD"}</button></div></div>`;
 }
 /* LOAD over a recipe the Recipe Book doesn't have asks first, by the recipe pages' rule, as UNLOAD does: one finished
    (its steps stay loaded, all done, until another is loaded) under the by-hand list, or one not begun under OTHER
@@ -2502,9 +2523,9 @@ function unloadAskHTML() {
 const loadAsks = () => !inBook() && ((!st.recipe && st.finished) || (!!st.recipe && pbFresh()));
 function loadAskHTML() {
   const to = esc(BOOK[st.confirmLoad].n), name = esc(RECIPE.name);
-  const said = name ? `Load ${to} in place of ${name}? ${name} isn't in the Recipe Book, so it can't be loaded again. SAVE TO BOOK on Brew Steps keeps it.`
-    : `Load ${to} in place of the steps on Brew Day? They aren't in the Recipe Book, so they can't be loaded again. SAVE TO BOOK on Brew Steps keeps them.`;
-  return `<div class="confirm" role="group" aria-labelledby="ld-t"><p id="ld-t">${said} Kettles, pumps and timers stay as they are.</p><div><button type="button" class="yes" data-cmd="r:load-yes">LOAD INSTEAD</button><button type="button" data-cmd="r:load-no">DON'T LOAD</button></div></div>`;
+  const rows = cfRows([["Loses", name ? `${name}: not in the Recipe Book (SAVE TO BOOK on Brew Steps keeps it)` : "the steps on Brew Day: not in the Recipe Book (SAVE TO BOOK on Brew Steps keeps them)"],
+    ["Keeps", "kettles, pumps, timers as they are"]]);
+  return `<div class="confirm" role="group" aria-labelledby="ld-t"><p id="ld-t">Load ${to} in place of ${name || "the steps on Brew Day"}?</p>${rows}<div><button type="button" class="yes" data-cmd="r:load-yes">LOAD INSTEAD</button><button type="button" data-cmd="r:load-no">DON'T LOAD</button></div></div>`;
 }
 /* ---------- the pre-brew check ----------
    START on a recipe not begun checks three things first, as a brewhouse's start conditions: every probe gives a reading,
@@ -2514,7 +2535,7 @@ function loadAskHTML() {
    reading", which one stuck on an old reading also does. It is a notice, not an alarm: no sound, nothing in the title
    bar. The box follows CraftBeerPi while it is open, so a clock set a minute after the Pi starts turns its line to
    passed and START ANYWAY to START, in their places. The switches are the brewer's to check */
-const PB_WAIT = "CraftBeerPi is checking the probes, the clock and the reminders. The recipe starts once they pass.";
+const PB_WAIT = "Checking the probes, clock and reminders. It starts when they pass.";
 const pbFresh = () => { const r = st.recipe; return !!r && r.state === "ready" && !r.held && r.cur === 0; };
 /* the recipe a START was held on, as the hold began: its steps, by CraftBeerPi's ids where they have them (the demo's
    have none, so their names stand in), its name, and whether it was waiting to start. The check, CHECKING… and the
@@ -2578,7 +2599,7 @@ function pbFit(before = null) {
 const VWHOSE = {hlt: "the hot liquor tank's", mt: "the mash tun's", bk: "the boil kettle's"};
 const VTHE = v => VWHOSE[v].slice(0, -2);
 /* a part of the check CraftBeerPi couldn't work out (its "error"): that part says so, and the other two still answer */
-const PB_ERR = {probes: "<b>The probes weren't checked:</b> CraftBeerPi ran into a problem.", clock: "<b>The clock wasn't checked:</b> CraftBeerPi ran into a problem.", adds: "<b>The reminders weren't checked:</b> CraftBeerPi ran into a problem."};
+const PB_ERR = {probes: {title: "The probes weren't checked.", more: ["CraftBeerPi ran into a problem."]}, clock: {title: "The clock wasn't checked.", more: ["CraftBeerPi ran into a problem."]}, adds: {title: "The reminders weren't checked.", more: ["CraftBeerPi ran into a problem."]}};
 /* the probes' names in CraftBeerPi, as the Hardware page shows them; the Mash Tun's is its control probe, with ?probes=
    the demo's "Mash Outlet" at the tun's outlet, or "HERMS Outlet" at the coil's beside an info-only probe */
 const PROBE = {hlt: "HLT Temp", get mt() { return MT_AT === "tun" ? "Mash Outlet" : INFO_AT ? "HERMS Outlet" : "Mash Temp"; }, bk: "Boil Temp"};
@@ -2597,32 +2618,35 @@ function pbItems() {
   const P = st.pb, E = P.error || {};
   /* no answer within PB_ASK: nothing was checked, so each check says so in its own place, and an answer that comes
      later fills them in where they are */
-  if (P.noAnswer) return [{key: "probes", html: "The probes weren't checked."}, {key: "clock", html: "The clock wasn't checked."}, {key: "adds", html: "The reminders weren't checked."}];
-  /* the probes. A kettle with no probe in Hardware (CraftBeerPi's no_probe: none chosen; missing: one CraftBeerPi no
+  if (P.noAnswer) return [{key: "probes", title: "The probes weren't checked."}, {key: "clock", title: "The clock wasn't checked."}, {key: "adds", title: "The reminders weren't checked."}];
+  /* each check is a line with a short sentence for its title; one that didn't pass has a list under it, the facts first,
+     then what to do (more), and its words for LOG's started-anyway line (cav).
+     The probes. A kettle with no probe in Hardware (CraftBeerPi's no_probe: none chosen; missing: one CraftBeerPi no
      longer has) is a setting to put right there, said in the Hardware page's own words. Any other probe without a
-     reading is a plug or a cable to check, with how long it has given none where CraftBeerPi knows it (P.none) */
+     reading is a plug or a cable to check, with how long it has given none where CraftBeerPi knows it (P.none). Where
+     more than one thing is wrong, the first is the title and the others follow in its list */
   const why = P.why || {}, dead = ["hlt", "mt", "bk"].filter(v => st.v[v].pv == null);
   const unset = dead.filter(v => why[v] === "no_probe" || why[v] === "missing"), silent = dead.filter(v => !unset.includes(v));
   const said = [], cavs = [];
   if (unset.length === 1) {
     const v = unset[0], none = why[v] === "no_probe";
-    said.push(none ? `<b>No probe is chosen for ${VTHE(v)}.</b> Choose one in Hardware.` : `<b>${cap(VWHOSE[v])} probe isn't found:</b> CraftBeerPi no longer has it. Choose one in Hardware.`);
+    said.push(none ? {title: `No probe is chosen for ${VTHE(v)}.`, more: ["Choose one in Hardware."]} : {title: `${cap(VWHOSE[v])} probe isn't found.`, more: ["CraftBeerPi no longer has it.", "Choose one in Hardware."]});
     cavs.push(none ? `no probe was chosen for ${VTHE(v)}` : `${VWHOSE[v]} probe wasn't found`);
   } else if (unset.length) {
-    said.push(`<b>${unset.length} kettles need a probe chosen in Hardware:</b> ${andList(unset.map(v => `${VTHE(v)} (${why[v] === "no_probe" ? "none chosen" : "not found"})`))}.`);
+    said.push({title: `${unset.length} kettles need a probe chosen in Hardware.`, more: unset.map(v => `${cap(KSHORT[v])} (${why[v] === "no_probe" ? "none chosen" : "not found"})`)});
     cavs.push(`${unset.length} kettles had no probe chosen`);
   }
   if (silent.length === 1) {
     const v = silent[0], s = P.none[v];
-    said.push(s != null ? `<b>${cap(VWHOSE[v])} probe, ${PROBE[v]}, gives no reading,</b> and hasn't for ${pbFor(s)}. Check its plug and cable.`
-      : `<b>${cap(VWHOSE[v])} probe, ${PROBE[v]}, gives no reading.</b> Check its plug and cable.`);
+    said.push({title: `${cap(VWHOSE[v])} probe, ${PROBE[v]}, gives no reading.`, more: [...(s != null ? [`It hasn't for ${pbFor(s)}.`] : []), "Check its plug and cable."]});
     cavs.push(`${VWHOSE[v]} probe gave no reading`);
   } else if (silent.length) {
-    said.push(`<b>${silent.length} probes give no reading:</b> ${andList(silent.map(v => `${VWHOSE[v]} (${PROBE[v]})`))}. Check their plugs and cables.`);
+    said.push({title: `${silent.length} probes give no reading.`, more: [...silent.map(v => `${cap(KSHORT[v])} (${PROBE[v]})`), "Check their plugs and cables."]});
     cavs.push(`${silent.length} probes gave no reading`);
   }
-  const probes = E.probes ? {html: PB_ERR.probes, cav: "the probes weren't checked"}
-    : !dead.length ? {ok: true, html: "All 3 probes give a reading."} : {html: said.join(" "), cav: cavs.join(", ")};
+  const probes = E.probes ? Object.assign({cav: "the probes weren't checked"}, PB_ERR.probes)
+    : !dead.length ? {ok: true, title: "All 3 probes give a reading."}
+    : {title: said[0].title, more: said.flatMap((x, i) => i ? [x.title, ...x.more] : x.more), cav: cavs.join(", ")};
   /* the clock: core post44's rule (cbpi/api/system_clock.py). The rig's Pi has no clock board yet, so its time is only
      trusted once timedatectl says it was set from the internet; Windows, as on the simulators, always counts as set. A
      step's timer counts on that clock, so a clock set while a rest's timer runs moves the rest's end. Not set, by
@@ -2630,28 +2654,36 @@ function pbItems() {
      "unsure"), timedatectl failing or answering neither yes nor no, which waiting may not change; no_answer_yet
      (clockWhy "slow"), timedatectl not answering in the 2 s the check waits, which the next ask fills in. The title
      bar's clock is the screen's own, so it can't show whether the Pi's is right */
-  const clock = E.clock ? {html: PB_ERR.clock, cav: "the clock wasn't checked"}
-    : P.clock ? {ok: true, html: "The clock is set."}
-    : P.clockWhy === "slow" ? {html: "<b>The clock hasn't been checked yet:</b> the Pi is slow to answer.", cav: "the clock wasn't checked"}
-    : P.clockWhy === "unsure" ? {html: "<b>The Pi didn't say whether its clock is set.</b> If it has been on and online for a few minutes, you can start anyway. A clock set during a rest can cut the rest short.", cav: "the Pi's clock wasn't confirmed"}
-    : {html: "<b>The Pi's clock isn't set yet.</b> It comes from the internet a minute after the Pi starts; if not, check the Pi's network. Set during a rest, it can cut the rest short.", cav: "the Pi's clock wasn't set"};
+  const clock = E.clock ? Object.assign({cav: "the clock wasn't checked"}, PB_ERR.clock)
+    : P.clock ? {ok: true, title: "The clock is set."}
+    : P.clockWhy === "slow" ? {title: "The clock hasn't been checked yet.", more: ["The Pi is slow to answer."], cav: "the clock wasn't checked"}
+    : P.clockWhy === "unsure" ? {title: "The Pi didn't say whether its clock is set.", more: ["If it has been on and online for a few minutes, you can start anyway.", "Set during a rest, it cuts the rest short."], cav: "the Pi's clock wasn't confirmed"}
+    : {title: "The Pi's clock isn't set.", more: ["It's normally set from the internet a minute after the Pi starts.", "If not, check the Pi's network.", "Set during a rest, it cuts the rest short."], cav: "the Pi's clock wasn't set"};
   /* the reminders: the boil step holds six (Hop_1 to Hop_6), longest first, and an import names any it had to leave out
      (core post38) as its warning named them, amount first ("1.50 oz Citra"); CraftBeerPi keeps those with the recipe
-     for this check. Minutes as the step list gives them: before the end of the boil */
-  const A = P.adds, miss = A.missed, amount = n => String(n).replace(/^([\d.,/]+) /, "$1&nbsp;");
-  const adds = E.adds ? {html: PB_ERR.adds, cav: "the reminders weren't checked"}
-    : !miss.length ? {ok: true, html: A.n > 2 ? `All ${A.n} boil additions have a reminder.` : A.n === 2 ? "Both boil additions have a reminder." : A.n ? "The boil addition has a reminder." : "The boil has no additions to remind you of."}
-    : {html: `<b>${miss.length} of ${A.n} boil additions ${miss.length === 1 ? "has" : "have"} no reminder:</b> ${andList(miss.map(([n, m]) => `${amount(n)} at ${m}&nbsp;min`))} (the boil step holds six). Watch the clock for ${miss.length === 1 ? "it" : "them"}, or set a timer.`, cav: `${miss.length} addition${miss.length === 1 ? " had" : "s had"} no reminder`};
+     for this check. Listed name first, then the amount, where the amount has a unit ("Citra 1.50 oz"). Minutes as the
+     step list gives them: before the end of the boil */
+  const A = P.adds, miss = A.missed;
+  const amount = n => { const m = String(n).match(/^([\d.,/]+) (oz|lb|lbs|g|kg|tsp|tbsp|ml|l|items?|each) (.+)$/i); return m ? `${m[3]} ${m[1]}&nbsp;${m[2]}` : String(n).replace(/^([\d.,/]+) /, "$1&nbsp;"); };
+  const adds = E.adds ? Object.assign({cav: "the reminders weren't checked"}, PB_ERR.adds)
+    : !miss.length ? {ok: true, title: A.n > 2 ? `All ${A.n} boil additions have a reminder.` : A.n === 2 ? "Both boil additions have a reminder." : A.n ? "The boil addition has a reminder." : "The boil has no additions to remind you of."}
+    : {title: `${miss.length} of ${A.n} boil additions ${miss.length === 1 ? "has" : "have"} no reminder.`, aside: "(The boil step holds 6.)",
+      more: [...miss.map(([n, m]) => `${amount(n)} at ${m}&nbsp;min`), `Watch the clock for ${miss.length === 1 ? "it, or set a timer" : "them, or set timers"}.`],
+      cav: `${miss.length} addition${miss.length === 1 ? " had" : "s had"} no reminder`};
   return [Object.assign({key: "probes"}, probes), Object.assign({key: "clock"}, clock), Object.assign({key: "adds"}, adds)];
 }
+/* a check's line as a screen reader hears it: its title, then its list, each part a sentence */
+const pbSaid = i => [i.title, i.aside, ...(i.more || [])].filter(Boolean).map(s => s.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ")).map(s => /[.!?)]$/.test(s) ? s : `${s}.`).join(" ");
 /* the answer box, in the recipe column under START, like NEXT STEP's and RESET's questions: the three checks always in
    the same order (the brewer's: probes, clock, reminders), each marked passed or not in its place, so nothing moves as
-   CraftBeerPi's answers change. Neither answer is the default */
+   CraftBeerPi's answers change; one that didn't pass has its title in bold and its list under it. Neither answer is
+   the default */
 const PB_NONE = "<b>Not started yet:</b> CraftBeerPi didn't answer the check, so nothing was checked. Hold START to try again.";
 function pbHTML() {
   const items = pbItems(), bad = items.filter(i => !i.ok).length, off = st.link === "lost" ? PAUSED : "";
   const head = st.pb.noAnswer ? PB_NONE : bad ? `<b>Not started yet:</b> ${bad} check${bad > 1 ? "s" : ""} didn't pass.` : "<b>Not started yet:</b> every check passes.";
-  const li = i => `<li class="${i.ok ? "ok" : "no"}"><span class="mk">${i.ok ? MK.ok : MK.no}</span><p><span class="sr">${i.ok ? "Passed: " : st.pb.noAnswer ? "" : "Didn't pass: "}</span>${i.html}</p></li>`;
+  const li = i => `<li class="${i.ok ? "ok" : "no"}"><span class="mk">${i.ok ? MK.ok : MK.no}</span><div class="pbt"><p><span class="sr">${i.ok ? "Passed: " : st.pb.noAnswer ? "" : "Didn't pass: "}</span>${i.more ? `<b>${i.title}</b>` : i.title}${i.aside ? ` ${i.aside}` : ""}</p>`
+    + `${i.more ? `<ul class="pbm">${i.more.map(m => `<li>${m}</li>`).join("")}</ul>` : ""}</div></li>`;
   return `<div class="confirm pbc" role="group" aria-labelledby="pb-t"><p id="pb-t">${head}</p><ul class="pbl">${items.map(li).join("")}</ul>
     <div>${b("yes", bad ? "START ANYWAY" : "START", off ? "" : "hold to start", {cmd: "pb:go", hold: true, why: off})}${b("", "DON'T START", "", {cmd: "pb:no", why: off})}</div></div>`;
 }
@@ -2690,7 +2722,7 @@ function pbDecide() {
   const items = pbItems(), bad = items.filter(i => !i.ok);
   if (!bad.length) { logEvent("Checked before starting: probes, clock, reminders", "all passed", "ok"); cmdStart(true); return; }
   st.pbOpen = true;
-  const words = st.pb.noAnswer ? PB_NONE.replace(/<[^>]+>/g, "") : `Not started yet: ${bad.length} check${bad.length > 1 ? "s" : ""} didn't pass. ${bad.map(i => i.html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ")).join(" ")}`;
+  const words = st.pb.noAnswer ? PB_NONE.replace(/<[^>]+>/g, "") : `Not started yet: ${bad.length} check${bad.length > 1 ? "s" : ""} didn't pass. ${bad.map(pbSaid).join(" ")}`;
   say(`${words} START ANYWAY or DON'T START, under START.`);
   renderAll();
 }
@@ -2739,18 +2771,24 @@ const cmpRead = () => ["hlt", "mt", "bk"].map(v => { const pv = st.v[v].pv, why 
    that comes off; a moment's own reading (v.mt.info) is its own already */
 const infoOwn = () => { const x = infoRead(); return x == null || st.v.mt.info !== undefined ? x : +(x - ((st.poff || {}).mt || 0)).toFixed(1); };
 const fOff = x => `${x > 0 ? "+" : "−"}${Math.abs(x).toFixed(Math.abs(x * 10 - Math.round(x * 10)) < 1e-6 ? 1 : 2)}&nbsp;°F`;
+/* a vessel in the verdict's words: "HLT", "mash tun", "boil kettle", or where the info-only probe sits */
+const cmpW = v => (v === "info" ? INFO_ROW().the.replace(/^the /, "") : KSHORT[v]);
 function cmpVerdict(R) {
   const got = R.filter(r => r.val != null), dead = R.filter(r => r.val == null), f = x => `${x.toFixed(1)}&nbsp;°F`;
-  /* first what can't be compared: a kettle with no probe in Hardware, in the check's words, then a probe with no reading */
-  const unset = dead.filter(r => r.why), silent = dead.filter(r => !r.why);
-  const lead = (unset.length === 1 ? (unset[0].why === "no_probe" ? `No probe is chosen for ${cmpN(unset[0].v, "the")}: choose one in Hardware. ` : `${cap(cmpN(unset[0].v, "whose"))} probe isn't found: choose one in Hardware. `)
-    : unset.length ? `${unset.length} kettles need a probe chosen in Hardware. ` : "")
-    + (silent.length ? `${cap(andList(silent.map(r => cmpN(r.v, "whose"))))} probe${silent.length > 1 ? "s give" : " gives"} no reading: check ${silent.length > 1 ? "their plugs and cables" : "its plug and cable"}. ` : "");
+  /* the verdict is a lead and a list of short sentences under it (its text the lines joined by "\n", as msgHTML draws
+     them). What can't be compared comes first, each with what to do: a kettle with no probe in Hardware, in the
+     check's words, then a probe with no reading. Then what the readings show, whose lead is then one of the items */
+  const unset = dead.filter(r => r.why), silent = dead.filter(r => !r.why), faults = [];
+  if (unset.length === 1) faults.push(unset[0].why === "no_probe" ? [`No probe is chosen for ${cmpN(unset[0].v, "the")}.`, "Choose one in Hardware."] : [`${cap(cmpN(unset[0].v, "whose"))} probe isn't found.`, "Choose one in Hardware."]);
+  else if (unset.length) faults.push([`${unset.length} kettles need a probe chosen in Hardware.`]);
+  if (silent.length) faults.push([`${cap(andList(silent.map(r => cmpW(r.v))))} probe${silent.length > 1 ? "s give" : " gives"} no reading.`, `Check ${silent.length > 1 ? "their plugs and cables" : "its plug and cable"}.`]);
+  const text = (...p) => [...faults.flat(), ...p].join("\n");
   const nr = dead.length ? "no reading" : "";
-  if (got.length < 2) return {tone: "no", dead: dead.length, log: nr, text: lead + "Not enough readings to compare."};
+  if (got.length < 2) return {tone: "no", dead: dead.length, log: nr, text: text("Not enough readings to compare.")};
   /* in ice water a probe's window shows 32 °F plus its offset */
-  const iceOne = r => `in ice water: ${r.off ? `with its ${fOff(r.off)} offset it should read ${f(32 + r.off)}` : `it should read ${f(32)}`}, ±0.9&nbsp;°F`;
-  const ice = `put each probe in ice water: each should read 32.0&nbsp;°F${got.some(r => r.off) ? " plus its offset" : ""}, ±0.9&nbsp;°F.`;
+  const iceOne = r => `In ice water it should read ${(32 + r.off).toFixed(1)}&nbsp;±&nbsp;0.9&nbsp;°F${r.off ? ` (32&nbsp;°F ${r.off > 0 ? "plus" : "with"} its ${fOff(r.off)} offset)` : ""}.`;
+  const ice = got.some(r => r.off) ? "In ice water each should read 32&nbsp;°F plus its offset, ±&nbsp;0.9&nbsp;°F." : "In ice water each should read 32.0&nbsp;±&nbsp;0.9&nbsp;°F.";
+  const fix = "If not, change that probe's offset on the Hardware tab.";
   /* a reading no room has */
   const wild = got.filter(r => r.val < ROOM_LO || r.val > ROOM_HI);
   if (wild.length) {
@@ -2758,34 +2796,34 @@ function cmpVerdict(R) {
     const at = f(lo) === f(hi) ? f(lo) : `${f(lo)} to ${f(hi)}`, than = hi < ROOM_LO ? "colder than" : lo > ROOM_HI ? "hotter than" : "unlike";
     const V = {tone: "no", dead: dead.length, wild: wild.map(r => r.v)};
     if (wild.length === got.length) return Object.assign(V, {log: nr || "every probe looks off",
-      text: `${lead}${dead.length ? `The other ${got.length === 2 ? "two" : got.length}` : `All ${R.length === 4 ? "four" : "three"} probes`} read ${at} on their own, ${than} any room. When every probe is wrong at once, look at what they share: one bad probe or plug on their cable can do this. Unplug them one at a time to find it.`});
+      text: text(`${dead.length ? `The other ${got.length === 2 ? "two" : got.length}` : `All ${R.length === 4 ? "four" : "three"} probes`} read ${at}, ${than} any room.`, "When every probe is wrong at once, one bad probe or plug on their shared cable can do it.", "Unplug them one at a time to find it.")});
     return Object.assign(V, {log: nr || "a probe looks off",
-      text: `${lead}${cap(andList(wild.map(r => cmpN(r.v, "whose"))))} probe${many ? "s read" : " reads"} ${at} on ${many ? "their" : "its"} own, ${than} any room. ${many ? `Check their plugs and cables, then ${ice}` : `Check its plug and cable, then put it ${iceOne(wild[0])}.`}`});
+      text: text(`${cap(andList(wild.map(r => cmpW(r.v))))} probe${many ? "s read" : " reads"} ${at}, ${than} any room.`, `Check ${many ? "their plugs and cables" : "its plug and cable"}.`, many ? ice : iceOne(wild[0]))});
   }
   const vals = got.map(r => r.val), spread = Math.max(...vals) - Math.min(...vals);
   if (spread <= PB_TOL + 1e-9) {
     const who = dead.length ? `The other ${got.length === 2 ? "two" : got.length}` : got.length === 2 ? "Both" : `All ${got.length}`;
-    return {tone: dead.length ? "no" : "ok", dead: dead.length, log: nr || "agree", text: `${lead}${who} agree${f(spread) === f(0) ? ": they read the same" : `, ${f(spread)} apart at most`}.`};
+    return {tone: dead.length ? "no" : "ok", dead: dead.length, log: nr || "agree", text: text(`${who} ${f(spread) === f(0) ? "read the same" : `agree within ${f(spread)}`}.`)};
   }
   const room = spread <= PB_ROOM + 1e-9;
   const V = {tone: room && !dead.length ? "near" : "no", dead: dead.length, room, log: nr || (room ? `${spread.toFixed(1)} °F apart` : "a probe looks off")};
   /* the odd one: the only probe the other two agree without */
   const without = got.length < 3 ? [] : got.filter(r => { const o = got.filter(x => x !== r).map(x => x.val); return Math.max(...o) - Math.min(...o) <= PB_TOL + 1e-9; });
   if (without.length === 1) {
-    const r = without[0], warm = r.val > Math.max(...got.filter(x => x !== r).map(x => x.val)), side = `${f(spread)} ${warm ? "above" : "below"} the other ${got.length === 4 ? "three" : "two"}`;
+    const r = without[0], warm = r.val > Math.max(...got.filter(x => x !== r).map(x => x.val)), side = `${cap(cmpW(r.v))} reads ${f(spread)} ${warm ? "above" : "below"} the others`;
     return Object.assign(V, {odd: r.v, warm, text: room
-      ? `${lead}${cap(cmpN(r.v, "the"))} reads up to ${side}. That's likely where it sits, not its probe. To be sure, put the probe ${iceOne(r)}. If it doesn't, correct its offset in Hardware.`
-      : `${lead}${cap(cmpN(r.v, "whose"))} probe looks off: it reads up to ${side}. Where it sits can't explain that much. Check its plug and cable, then put it ${iceOne(r)}.`});
+      ? text(`${side}.`, "Likely from where it sits.", iceOne(r), "If not, change its offset on the Hardware tab.")
+      : text(`${side}: too far for where it sits.`, "Check its plug and cable.", iceOne(r))});
   }
   if (got.length === 2) {
-    const pair = `${cap(cmpN(got[0].v, "the"))} and ${cmpN(got[1].v, "the")} read ${f(spread)} apart`;
+    const pair = `${cap(cmpW(got[0].v))} and ${cmpW(got[1].v)} read ${f(spread)} apart`;
     return Object.assign(V, {text: room
-      ? `${lead}${pair}. That's likely where they sit, not their probes. To be sure, ${ice}`
-      : `${lead}${pair}, so a probe looks off. Where they sit can't explain that much. Check their plugs and cables, then ${ice}`});
+      ? text(`${pair}.`, "Likely from where they sit.", ice, fix)
+      : text(`${pair}: too far for where they sit.`, "Check their plugs and cables.", ice)});
   }
   return Object.assign(V, {text: room
-    ? `${lead}They read up to ${f(spread)} apart. That's likely where the vessels sit, not their probes. To be sure, ${ice}`
-    : `${lead}No two agree: they read up to ${f(spread)} apart. Where they sit can't explain that much. Are the vessels all empty? If so, ${ice}`});
+    ? text(`They read up to ${f(spread)} apart.`, "Likely from where the vessels sit.", ice, fix)
+    : text(`No two agree: they read up to ${f(spread)} apart, too far for where they sit.`, "Are the vessels all empty?", `If so, ${ice[0].toLowerCase()}${ice.slice(1)}`)});
 }
 /* the panel: DONE beside its title, so the rows and the verdict keep their room on a laptop's column. Brewing by hand,
    COMPARE PROBES sits with RECIPE BOOK and BREW STEPS at the end of the column, out of the way while a brew runs, and
@@ -2830,10 +2868,10 @@ function cmpHTML(byHand) {
     return `<li${cls ? ` class="${cls}"` : ""}><span class="cn">${cmpN(r.v, "name")}</span><span class="cp">${sub}</span><span class="cr">${dead ? "– –" : r.val.toFixed(1)}<span class="u">°F</span></span></li>`;
   };
   return `<section class="cmp${byHand ? " byh" : ""}" aria-labelledby="cp-h"><div class="cph"><h3 id="cp-h">Compare probes</h3>${b("cmdbtn cpdone", "DONE", "adds them to LOG", {cmd: "cmp:done"})}</div>
-    <p class="cpi">With every vessel empty and at room temperature.${offs ? " Each reading is the probe's own, without its offset." : ""}</p>
+    <p class="cpi">For empty vessels at room temperature.${offs ? " Readings are without offsets." : ""}</p>
     <ul class="cpl">${R.map(row).join("")}</ul>
-    <p class="cpv ${V.tone}"><span class="mk">${V.tone === "ok" ? MK.ok : V.tone === "near" ? MK.note : MK.no}</span><span aria-live="polite">${V.text}</span></p>
-    <p class="cpn">They agree within ${PB_TOL.toFixed(1)}&nbsp;°F: each probe is accurate to ±${PB_EACH}&nbsp;°F. Where a vessel sits can put it up to ${PB_ROOM.toFixed(0)}&nbsp;°F from the others; more than that, a probe looks off.</p></section>`;
+    <div class="cpv ${V.tone}"><span class="mk">${V.tone === "ok" ? MK.ok : V.tone === "near" ? MK.note : MK.no}</span><div aria-live="polite">${msgHTML(V.text, "cpb")}</div></div>
+    <ul class="cpn"><li>Within ${PB_TOL.toFixed(1)}&nbsp;°F: they agree (each probe is ±${PB_EACH}&nbsp;°F).</li><li>Up to ${PB_ROOM.toFixed(0)}&nbsp;°F apart: likely where a vessel sits.</li><li>More than ${PB_ROOM.toFixed(0)}&nbsp;°F: a probe looks off.</li></ul></section>`;
 }
 /* DONE, or START while it is open: what they read goes in LOG, so the brew day keeps a record of it */
 function cmpDone(log) {
@@ -3726,7 +3764,7 @@ function swBoxHTML() {
   if (N.wait && phase !== "moved") act = b("cmdbtn swuse", "USE –&nbsp;–&nbsp;°F", "working it out", {cmd: "sw:use", why: SW_WORKING});
   else if (alt != null) {
     const H = st.v.hlt, water = (phase === "heat" && st.recipe.state === "running") || (!N.step && H.mode === "auto") ? H.pv : null;
-    const cool = T => water != null && T < water - 0.5 ? `The water is already at ${water.toFixed(1)} °F, above ${T.toFixed(1)} °F, and the HLT can't cool it.` : "";
+    const cool = T => water != null && T < water - 0.5 ? `The HLT is already at ${water.toFixed(1)} °F, over ${T.toFixed(1)} °F, and can't cool.` : "";
     const hot = T => T > SW_CEIL ? `${T.toFixed(1)} °F is over ${SW_CEIL} °F, too hot for strike water, so BACK TO can't set it.${N.step ? "" : " TARGET can set the HLT to it."}` : "";
     const stale = N.stale ? `Not yet: ${swWhy(N)}, and CraftBeerPi is working USE out again. ${N.strike.toFixed(1)} °F was for ${swWas(N)}.` : "";
     const ask = !used && !N.stale && !cool(alt) && bsGrainAsk();
@@ -3970,7 +4008,7 @@ function grainLineHTML() {
       /* lowering it while the HLT already holds hotter water: the HLT can't cool it */
       /* the button names the strike, as the recipe and LOG do; under it, what the HLT will heat to, the figure the row
          will show, where a cut makes them differ */
-      const H = st.v.hlt, to = swHeatOf(C.use, N).heat, cool = ph === "heat" && H.pv != null && to < H.pv - 0.5 ? `The water is already at ${f1(H.pv)} °F, and the HLT can't cool it.` : "";
+      const H = st.v.hlt, to = swHeatOf(C.use, N).heat, cool = ph === "heat" && H.pv != null && to < H.pv - 0.5 ? `The HLT is already at ${f1(H.pv)} °F and can't cool.` : "";
       const up = C.use > N.plan, now = swHeatOf(N.plan, N).heat;
       const hl = Math.abs(to - C.use) >= 0.05 ? `HLT ${now.toFixed(1)} → ${to.toFixed(1)}&nbsp;°F` : "";
       use = b("cmdbtn cuse", st.pend.strk === "adjust" ? (up ? "RAISING…" : "LOWERING…") : `${up ? "RAISE" : "LOWER"} STRIKE ${N.plan.toFixed(1)} → ${C.use.toFixed(1)}&nbsp;°F`, st.pend.strk === "adjust" ? "" : hl,
@@ -4029,7 +4067,7 @@ function stallMalt() {
     st.bss = Object.assign({}, st.bss, {stall: null});
     mt.sv = mt.own = s.temp;
     st.recipe.wait = WFY; setActor("wortPump", false); wortAskGone("no longer needed"); hermsHeat();
-    soon(() => { st.banner = {tone: "prompt", title: s.n, text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: Target temperature reached. Please add malt.`, "waiting for you", "wait"); });
+    soon(() => { st.banner = {tone: "prompt", title: s.n, text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: ${MALT_ASK}`, "waiting for you", "wait"); });
   });
 }
 /* the dough-in, on the Mash Tun's window: with the pump stopped, a Mash Tun reading more than 3 °F over where the mash
@@ -4231,7 +4269,7 @@ function swMovedIn(s) {
   st.v.mt.pv = +T.toFixed(1);
   if (st.v.mt.pv < s.temp - 0.5) { r.wait = true; return; }
   r.wait = WFY; setActor("wortPump", false); wortAskGone("no longer needed"); hermsHeat();
-  soon(() => { st.v.mt.pv = +(st.v.hlt.pv - 0.1).toFixed(1); st.banner = {tone: "prompt", title: s.n, text: "Target temperature reached. Please add malt.", act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: Target temperature reached. Please add malt.`, "waiting for you", "wait"); });
+  soon(() => { st.v.mt.pv = +(st.v.hlt.pv - 0.1).toFixed(1); st.banner = {tone: "prompt", title: s.n, text: MALT_ASK, act: "NEXT STEP", cmd: "b:done"}; logEvent(`${s.n}: ${MALT_ASK}`, "waiting for you", "wait"); });
 }
 /* ---------- BrewStart's box ----------
    BrewStart's time is set on Brew Day the night before, from its row in the step list: Ready by first (the water hot
@@ -4405,13 +4443,13 @@ function bsSays(B) {
   const m = B.m;
   if (m == null) return null;
   const at = B.day * 86400 + m * 60, now = dayOf(st.t), hm = tod(m * 60), rel = B.day === now ? "today" : B.day === now + 1 ? "tomorrow" : "";
-  if (at <= st.t) return {past: true, text: `${hm} ${rel || dMid(B.day)} has passed. For tomorrow morning, choose TOMORROW.`};
+  if (at <= st.t) return {past: true, text: `${hm} ${rel || dMid(B.day)} has passed. Choose TOMORROW.`};
   const lead = B.neu || B.kind === "start" ? null : bsLead();
-  if (lead != null && at - st.t <= lead + 60) return {past: false, soon: true, text: `Heating starts as soon as you press HEAT NOW: it allows ${bsDur(lead)} for heating the water, and ${hm} ${rel || dMid(B.day)} is ${bsDur(at - st.t)} away.`};
+  if (lead != null && at - st.t <= lead + 60) return {past: false, soon: true, text: `Heating starts when you press HEAT NOW: it needs ${bsDur(lead)}, and ${hm} is ${bsDur(at - st.t)} away.`};
   const {S, bi} = swSteps(), nx = B.neu ? S[0] : S[bi + 1], when = `${hm}${rel ? ` ${rel},` : ""} ${dMid(B.day)}: ${bsIn(at - st.t)}.`;
   /* Start at chosen while BrewStart heats or holds the water: SET stops its heating, so the box says so first */
-  if (!B.neu && B.kind === "start" && bsRuns() && st.recipe.bsHeat) return {past: false, text: "Heating has begun, so Start at's time changes nothing now: the heating carries on."};
-  return {past: false, text: B.kind === "start" ? `Heating starts at ${when}` : `The ${KNAME[B.neu ? "hlt" : S[bi].k]}'s water is hot by ${when}`};
+  if (!B.neu && B.kind === "start" && bsRuns() && st.recipe.bsHeat) return {past: false, text: "Heating has begun, so Start at changes nothing now."};
+  return {past: false, text: B.kind === "start" ? `Heating starts at ${when}` : `Hot by ${when}`};
 }
 /* what BrewStart heats, from the step: its kettle, its element's power, its water and its temperature; a new one's
    water is the recipe's, worked out from its mash numbers. It says where it changes: ALL SETTINGS always, and the strike
@@ -4444,11 +4482,12 @@ function bsWater(B) {
   const hs = !B.neu && si >= 0 && S[si] !== s && S[si].type === "MashInStep" && S[si].k === "hlt" ? S[si] : null;
   const nw = s ? null : bsNewWater(), V = s ? s.vol : nw.vol, T = hs ? hs.temp : s ? s.temp : bsNewTemp();
   const el = `The ${KNAME[k]}'s ${W ? `${W} W ` : ""}element heats`, to = T == null ? "" : ` to ${T.toFixed(1)} °F`;
-  /* with the recipe's strike: where the temperature comes from. Heated under the strike (its cut), the key figures in
-     a short list to read at a glance rather than a sentence (bsFigs): the strike, what the HLT heats to, the mash's
-     rest, and the HLT's water, which the cut counts on; a new one's water from a past brew, which brew and why; and the
-     element's power where it isn't known. Adjusted for the grain, the grain. Its water and temperature are changed with
-     ALL SETTINGS, on Brew Steps, where the liquid level warnings are said */
+  /* with the recipe's strike: the key figures in a short list to read at a glance rather than a sentence, with where
+     the strike comes from. Heated under the strike (its cut), bsFigs: the strike, what the HLT heats to, the mash's
+     rest, and the HLT's water, which the cut counts on; otherwise bsRows: the strike, the HLT's water and its element.
+     Either list has, for a new one's water from a past brew, which brew and why (WATER FROM), and the element's power
+     where it isn't known. Adjusted for the grain, the grain. Its water and temperature are changed with ALL SETTINGS,
+     on Brew Steps, where the liquid level warnings are said */
   const rs = bssOn(), adj = rs && (s || hs) && strikeAdjusted(si) && st.bss && st.bss.grain != null;
   const bs = st.sw && st.sw.from ? st.sw.from.bs : null, asIs = rs && T != null && bs != null && Math.abs(T - bs) < 0.05;
   const H = rs && T != null ? swHeatOf(T, Object.assign({}, swIn(), {vol: V})) : {d: 0, heat: T}, cut = H.d > 0;
@@ -4456,20 +4495,23 @@ function bsWater(B) {
   /* no element power: Ready by can't plan the heating without it (BrewStart's err_ready_watts); Start at doesn't need
      it */
   const noW = !(W > 0), need = noW && B.kind !== "start";
-  const figs = cut ? bsFigs(T, H, V, adj ? `adjusted for ${Math.round(st.bss.grain)}&nbsp;°F grain` : asIs ? "from the recipe" : "set on Brew Steps",
-    {fill: hs ? "BrewStart's water" : "", past: past ? `${brewWords(past)}, the last brew that recorded it. ${lacks}.` : "", watts: noW ? (need ? "need" : "unset") : ""})
-    + (need ? `<p class="vover">${bsNoWattsWhere(k)}</p>` : "") : "";
+  const whose = adj ? `adjusted for ${Math.round(st.bss.grain)}&nbsp;°F grain` : asIs ? "from the recipe" : "set on Brew Steps";
+  const o = {fill: hs ? "BrewStart's water" : "", past: past ? `${brewWords(past)}, the last brew that recorded it. ${lacks}.` : "", watts: noW ? (need ? "need" : "unset") : ""};
   const wl = need ? `<p class="vover">${bsNoWattsWhere(k)}</p>` : "";
+  const figs = cut ? bsFigs(T, H, V, whose, o) + wl : "";
   const from = rs && T != null ? (adj ? `, adjusted for ${Math.round(st.bss.grain)} °F grain` : asIs ? ", the recipe's strike" : "") : "";
   if (!s) {
+    /* a new one: the recipe's water, a past brew's (WATER FROM), or none, which says why and that no past brew has it */
+    if (rs) return cut ? figs : bsRows(T, V, W, asIs ? whose : "", V == null ? "<b>Not known yet.</b> Give it with ALL SETTINGS before START." : past ? "" : "from the recipe",
+      Object.assign(o, {past: V == null && lacks ? `No past brew recorded it. ${lacks}.` : o.past})) + wl;
     if (V == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: ${nw.lacks}, and no past brew recorded the HLT's water. Give it with ALL SETTINGS before you START.</p>${wl}`;
-    if (cut) return figs;
     const says = past ? `${el} ${+V.toFixed(2)} gal${to}${from}, the water the HLT heated for ${brewWords(past)}, the last brew that recorded it: ${nw.lacks}`
-      : asIs ? `${el} ${+V.toFixed(2)} gal${to}, both from the recipe` : `${el} ${+V.toFixed(2)} gal${to}${from}, worked out from the recipe`;
-    return `<p class="bswat">${says}.</p>${wl}${rs ? "" : hltOverHTML(V)}`;
+      : `${el} ${+V.toFixed(2)} gal${to}${from}, worked out from the recipe`;
+    return `<p class="bswat">${says}.</p>${wl}${hltOverHTML(V)}`;
   }
-  if (s.vol == null) return `<p class="bswat">${el} the water${to}${from}. <b>How much water isn't known yet</b>: give it with ALL SETTINGS${sw && !rs ? `, or ${sw},` : ""} before you START.</p>${wl}`;
-  if (rs) return cut ? figs : `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}${from}.</p>${wl}`;
+  if (s.vol == null) return rs ? bsRows(T, null, W, whose, "<b>Not known yet.</b> Give it with ALL SETTINGS before START.", o) + wl
+    : `<p class="bswat">${el} the water${to}. <b>How much water isn't known yet</b>: give it with ALL SETTINGS${sw ? `, or ${sw},` : ""} before you START.</p>${wl}`;
+  if (rs) return cut ? figs : bsRows(T, s.vol, W, whose, "", o) + wl;
   return `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}. ALL SETTINGS changes them.${sw ? ` ${sw[0].toUpperCase()}${sw.slice(1)} changes the water too.` : ""}</p>${hltOverHTML(s.vol)}${wl}`;
 }
 /* Heat strike water's key figures, with a cut: the strike (whose: the recipe's, adjusted for the grain, or set on Brew
@@ -4486,6 +4528,15 @@ function bsFigs(T, H, V, whose, o = {}) {
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
     + (o.watts ? row("Element", "– –", "not set", o.watts === "need" ? " amb" : "") : "") + "</dl>";
 }
+/* the same list without a cut, where the HLT heats to the strike itself: the strike (whose, as bsFigs says it), the
+   HLT's water ("– –" while it isn't known, with vNote saying so; o.fill where it came from, as bsFigs has it), WATER
+   FROM as bsFigs has it (o.past), and the element's power, "– –" where it isn't known (o.watts, as bsFigs) */
+function bsRows(T, V, W, whose, vNote = "", o = {}) {
+  const row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
+  return `<dl class="bswat bsfig">${T != null ? row("Strike", `${T.toFixed(1)}&nbsp;°F`, whose) : ""}${row("HLT water", V == null ? "–&nbsp;–" : `${+(+V).toFixed(2)}&nbsp;gal`, vNote || o.fill || "")}`
+    + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
+    + (W > 0 ? row("Element", `${W}&nbsp;W`) : o.watts ? row("Element", "– –", "not set", o.watts === "need" ? " amb" : "") : "") + "</dl>";
+}
 /* the vessels' own figures, from the Hardware page (CraftBeerPi's kettle fields capacity, empty_weight, material and
    specific_heat), each null where it isn't given, which is usual: nothing here needs them. st.vessels[k] for the HLT
    ("hlt") and the Mash Tun ("mt"); the demo's are none unless a moment gives them */
@@ -4495,7 +4546,7 @@ const vesselOf = k => (st.vessels || {})[k] || {};
    refuses nothing, and with no capacity given there is no line */
 function hltOver(gal) {
   const c = vesselOf("hlt").capacity;
-  return c != null && c > 0 && gal != null && gal > c + 0.005 ? `${+gal.toFixed(2)} gal is more than the HLT holds: ${+c.toFixed(2)} gal, on the Hardware page.` : "";
+  return c != null && c > 0 && gal != null && gal > c + 0.005 ? `${+gal.toFixed(2)} gal is more than the HLT holds (${+c.toFixed(2)} gal, on the Hardware page).` : "";
 }
 const hltOverHTML = (gal, id) => { const t = hltOver(gal); return t ? `<p class="vover"${id ? ` id="${id}"` : ""}>${t}</p>` : ""; };
 /* the material's name in a sentence, from the Hardware page; with an empty weight but no material, the forecast takes
@@ -4539,13 +4590,13 @@ function bsHTML() {
   const off = busy ? WAIT : "", dis = off ? ` aria-disabled="true" data-why="${esc(off)}"` : "", ws = bsSays(B), nx = S[bi + 1];
   const run = !B.neu && bsRuns(), heat = run ? st.recipe.bsHeat : null, at = s && s.temp != null ? ` ${heat === "holding" ? "at" : "to"} ${bsTo(s).toFixed(1)} °F` : "";
   const key = (d, l, a) => `<button type="button" data-cmd="bs:step:${d}" aria-label="${a}"${dis}>${l}</button>`;
-  const head = wait ? `<p class="bsw">Waiting: ${s.start ? `heating starts at ${todS(s.start)}` : `heating starts about ${st.recipe.wait.slice(7)}`}. A change here plans it again at once.</p>`
-    : heat === "heating" ? `<p class="bsw">Heating the ${KNAME[s.k]}'s water${at}. A new time here changes when it should be ready; the heating carries on.</p>`
-    : heat === "holding" ? `<p class="bsw">Holding the ${KNAME[s.k]}'s water${at} for you to move it.</p>`
-    : !B.neu && bsStopped() ? '<p class="bsw">Stopped: START carries it on with what is set here.</p>' : "";
+  const head = wait ? `<p class="bsw">${s.start ? `Heating starts at ${todS(s.start)}` : `Heating starts about ${st.recipe.wait.slice(7)}`}. A change here re-plans it immediately.</p>`
+    : heat === "heating" ? `<p class="bsw">Heating the ${KNAME[s.k]}'s water${at}. A new time changes only when it's ready.</p>`
+    : heat === "holding" ? `<p class="bsw">Holding the ${KNAME[s.k]}'s water${at}, ready for you to move it.</p>`
+    : !B.neu && bsStopped() ? '<p class="bsw">Stopped. START carries on with what\'s set here.</p>' : "";
   /* Ready by and Start at swap here whenever BrewStart isn't done: SET sends the swap through BrewStart's change_settings */
   const kind = `<div class="bskind"><p class="bsl" id="bs-kl">${B.kind === "start" ? "Start at" : "Ready by"}</p>${b("bsq", B.kind === "start" ? "READY BY INSTEAD" : "START AT INSTEAD", "", {cmd: "bs:kind", why: off})}</div>`
-    + `<p class="bsgh" id="bs-kh">${B.kind === "start" ? "Heating starts at the time" : "Hot by the time"}, and held until you press NEXT.</p>`;
+    + `<p class="bsgh" id="bs-kh">${B.kind === "start" ? "Heats from that time, held hot until NEXT." : "Held hot until NEXT"}</p>`;
   /* the time box has no example time, which would read as a time already set: it is described by the line over it and
      the time in words under it */
   const time = `<div class="editor bstime" role="group" aria-labelledby="bs-kl">${key(-60, "−1 H", "An hour earlier")}${key(-15, "−15", "15 minutes earlier")}<input id="bstin" inputmode="numeric" autocomplete="off" maxlength="8" value="${esc(B.txt)}" aria-label="Time" aria-describedby="bs-kh bs-say"${busy ? " readonly" : ""}>${key(15, "+15", "15 minutes later")}${key(60, "+1 H", "An hour later")}</div>`;
@@ -5031,11 +5082,11 @@ const waitHTML = w => w === true ? "HEATING" : w === WFY ? `<span class="wfy">${
 /* the same in the phone's now line, in lower case, a time in it keeping its AM or PM: "starts 5:53 AM" */
 const waitLow = w => typeof w === "string" && w.startsWith("STARTS ") ? `starts ${w.slice(7)}` : waitHTML(w).toLowerCase();
 /* a step's temperature as its row says it; with the recipe's strike, BrewStart's and the strike water step's always to
-   0.1 as the recipe's sheet gives a strike ("161.0"), the strike water step's what the HLT heats to, its strike less the
+   0.1 as the recipe's sheet gives a strike ("160.6"), the strike water step's what the HLT heats to, its strike less the
    cut (bsTo) */
 const stepTemp = s => (s.type === "SpargeStep" ? "water " : "") + (bssOn() && typeof s.temp === "number" && (s.type === "BrewStart" || swCutStep(s)) ? bsTo(s).toFixed(1) : s.temp);
 /* a MashIn on the HLT with no question of its own: what it does, from the figure its row shows, so with the cut what the
-   HLT heats to ("Heats the water to 161.0 °F"), as live.js stepModel and the recipe pages say it. One with its own
+   HLT heats to ("Heats the water to 160.6 °F"), as live.js stepModel and the recipe pages say it. One with its own
    question keeps the question */
 const hltLine = s => s.type !== "MashInStep" || s.k !== "hlt" ? "" : s.temp != null ? `Heats the water to ${stepTemp(s)} °F` : "Heats the water";
 const runWord = s => s.type === "SpargeStep" ? "SPARGING" : "NOW";
@@ -5050,17 +5101,23 @@ function bannerHTML() {
   /* an answer that switches heat on (START THE BOIL) takes a held press, as START does, and says so under it. A reminder
      BrewScribe takes a pH for has OK and RECORD pH (phActsHTML) */
   const ph = phOffer(x), act = ph ? phActsHTML(x, ph) : acts.map(y => b(y.sec ? "act sec" : "act", busy && (acts.length === 1 || busy === y.dir || busy === y.cmd) ? "SENDING…" : y.label, y.hold && !busy ? "hold to start" : "", {cmd: y.cmd, why: busy ? WAIT : "", hold: y.hold})).join("");
-  /* the title in capitals, but a unit's own spelling kept: "CHECK MASH pH" */
-  return `${x.tone === "prompt" ? ICON.bell : ICON.warn}<span class="msg"><b>${esc(x.title).replace(/\bpH\b/g, '<span class="nc">pH</span>')}${x.more ? ` · ${x.more} more waiting` : ""}</b>${x.text.replace("{age}", `<span id="ban-age">${st.age}</span>`)}</span>${act}`;
+  /* the title in capitals, but a unit's own spelling kept: "CHECK MASH pH". A message of several lines has its title
+     and its lead on one line (.mh), the lead wrapping under itself, then its items as a bulleted list */
+  const title = `<b>${esc(x.title).replace(/\bpH\b/g, '<span class="nc">pH</span>')}${x.more ? ` · ${x.more} more waiting` : ""}</b>`, [lead, ...items] = msgLines(x.text.replace("{age}", `<span id="ban-age">${st.age}</span>`));
+  const words = items.length ? `<span class="mh">${title}<span class="ld">${lead}</span></span><ul class="bl">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : title + lead;
+  return `${x.tone === "prompt" ? ICON.bell : ICON.warn}<span class="msg">${words}</span>${act}`;
 }
 function eventHTML() {
-  /* each line keeps its time as CraftBeerPi does, 24-hour, and shows it by the clock's setting */
-  const e = st.events[0], row = e => `<time>${logDate(e)}${todS(e[0])}</time>${esc(e[1])} · <span class="res ${e[3]}">${e[2]}</span>${e[4] ? ` · <span class="res">${esc(e[4])}</span>` : ""}`;
+  /* each line keeps its time as CraftBeerPi does, 24-hour, and shows it by the clock's setting. A message of several
+     lines runs on in the event line; in LOG's list (list) it is its lead, what became of it, then its items as an
+     indented bulleted list */
+  const e = st.events[0], row = (e, list) => { const [lead, ...items] = msgLines(e[1]);
+    return `<time>${logDate(e)}${todS(e[0])}</time>${esc(list ? lead : msgFlat(e[1]))} · <span class="res ${e[3]}">${e[2]}</span>${e[4] ? ` · <span class="res">${esc(e[4])}</span>` : ""}${list && items.length ? `<ul class="ll">${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}`; };
   /* ?tplace=event: the timers between the line and LOG (tevHTML). The line is shorter there, so its parts are kept apart
      and brew-day.css cuts what was done first, keeping the time and "confirmed" or "failed" in view */
   const tev = tHere() === "event" ? tevHTML() : "";
-  const line = !tev ? row(e) : `<time>${logDate(e)}${todS(e[0])}</time><span class="wh">${esc(e[1])}</span><span class="rs"> · <span class="res ${e[3]}">${e[2]}</span></span>${e[4] ? `<span class="cv"> · <span class="res">${esc(e[4])}</span></span>` : ""}`;
-  return `<span class="line">${line}</span>${tev}<button type="button" class="logbtn" data-cmd="log" aria-expanded="${!!st.logOpen}" aria-controls="log">LOG</button>${st.logOpen ? `<ol class="log" id="log" aria-label="Recent events">${st.events.slice(0, 8).map(e => `<li>${row(e)}</li>`).join("")}</ol>` : ""}${tev ? tpnoteHTML() : ""}`;
+  const line = !tev ? row(e) : `<time>${logDate(e)}${todS(e[0])}</time><span class="wh">${esc(msgFlat(e[1]))}</span><span class="rs"> · <span class="res ${e[3]}">${e[2]}</span></span>${e[4] ? `<span class="cv"> · <span class="res">${esc(e[4])}</span></span>` : ""}`;
+  return `<span class="line">${line}</span>${tev}<button type="button" class="logbtn" data-cmd="log" aria-expanded="${!!st.logOpen}" aria-controls="log">LOG</button>${st.logOpen ? `<ol class="log" id="log" aria-label="Recent events">${st.events.slice(0, 8).map(e => `<li>${row(e, true)}</li>`).join("")}</ol>` : ""}${tev ? tpnoteHTML() : ""}`;
 }
 const needleAngle = pv => -120 + 240 * (Math.min(220, Math.max(50, pv)) - 50) / 170;
 /* ---------- which way the hand valves are drawn ----------
@@ -5336,7 +5393,7 @@ function ssEv(s, e) {
    boil kettle; in the mockup a moment's slayer, or ?slayer=hand or ?slayer=switched */
 const slayer = () => (st && st.slayer) || (["hand", "switched"].includes(QS.get("slayer")) ? QS.get("slayer") : "");
 /* the lid reminder up in the title bar: the boil step's LidAlert, its words the steps_boil_lid_alert setting */
-const LID_Q = {title: "Turn on the Steam Slayer mister", text: "Reached temp close to boiling"};
+const LID_Q = {title: "Turn on the Steam Slayer mister", text: "The wort is close to boiling."};
 const lidAsk = () => !!(st.banner && st.banner.lid);
 /* after the boil the condenser stays on until the wort falls back below the lid reminder's own temperature (BoilStep's
    lid_temp, 203 °F or 95 °C), so on and off follow one figure. Only once the boil step has ended: a sag below it during
@@ -5681,8 +5738,9 @@ function drawRig() {
   /* --rig-r: room left at the drawing's right for + TIMER and SOUND where they can't clear it (tsideCorner) */
   const box = $("#rig"), w = box.clientWidth - 12 - (parseFloat(box.style.getPropertyValue("--rig-r")) || 0), h = box.clientHeight - 12;
   /* too small to be worth drawing; with the timers' bar along the bottom (?tplace=bottom) the drawing can be as short
-     as 40 px on one screen, and is drawn that small rather than left empty */
-  if (w < 60 || h < ($("#app").hasAttribute("data-tbarb") ? 24 : 60)) return;
+     as 40 px on one screen, and is drawn that small rather than left empty. A drawing made while the box was bigger (as
+     the page settles, or a list comes into the title bar) is taken away, rather than left shrunk in it */
+  if (w < 60 || h < ($("#app").hasAttribute("data-tbarb") ? 24 : 60)) { if ($("#rigsvg")) { box.innerHTML = ""; rigW = 0; } return; }
   const W = Math.max(1200, Math.round(RIG_H * w / h));
   /* with graphs in the faceplates the drawing gets shorter, so its labels grow to stay readable (up to 1.3 times) */
   const rs = GRAPHS === "face" ? Math.round(Math.min(1.3, Math.max(1, 0.68 / Math.min(h / RIG_H, w / 1200))) * 100) / 100 : 1;
@@ -5691,6 +5749,18 @@ function drawRig() {
   box.innerHTML = rigSVG(LAYOUT === "b" ? "line" : "kettle", W, rs, WP, rigSs, rigLv, INFO_AT);
   renderRig();
   if (TPLACE) tsideCorner();
+}
+/* a message sent as a list makes the title bar taller. On a monitor the drawing gives up its height first, down to its
+   floor (its min-height, brew-day.css), as it does for a long paragraph; only what still doesn't fit then makes the page
+   taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
+   faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
+   and counting them would let them hold it taller than it needs to be */
+function bxFit() {
+  const root = document.documentElement.style, bh = $(".brewhouse");
+  root.setProperty("--bx", "0px");
+  if (!st || !st.banner || !st.banner.text.includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
+  const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
+  if (over > 0.5) root.setProperty("--bx", `${Math.ceil(over)}px`);
 }
 function renderAll() {
   const lost = st.link === "lost";
@@ -5710,9 +5780,13 @@ function renderAll() {
      buttons go under them, rather than a column of three or four words a line beside them (brew-day.css). So do a
      reminder's OK and RECORD pH (data-ph), which keep their focus as the bar is drawn again, as LOG keeps its own */
   const phx = phOffer(), bf = phx && bn.contains(document.activeElement) ? document.activeElement.dataset.cmd : null;
-  bn.toggleAttribute("data-long", !!(st.banner && (st.banner.act || st.banner.acts) && (st.banner.text.length > LONG_Q || phx)));
+  bn.toggleAttribute("data-long", !!(st.banner && (st.banner.act || st.banner.acts) && (st.banner.text.length > LONG_Q || st.banner.text.includes("\n") || phx)));
   bn.toggleAttribute("data-ph", !!phx);
+  /* a message sent as a list: on a monitor the brewery's name steps aside while it shows, so the title bar has its
+     width (brew-day.css) */
+  bn.toggleAttribute("data-list", !!(st.banner && st.banner.text.includes("\n")));
   bn.innerHTML = bannerHTML();
+  requestAnimationFrame(bxFit);
   if (bf) bn.querySelector(`[data-cmd="${bf}"]`)?.focus({preventScroll: true});
   phDraw();
   const lf = !!document.activeElement && document.activeElement.classList.contains("logbtn");
@@ -5835,7 +5909,7 @@ function questionGone(title, res = "answered") {
 /* what CraftBeerPi says as a command takes effect (its notifications, a step's start, a prompt) reaches the screen just
    after the command's own "confirmed", so it comes out on top */
 function soon(f) { timers.push(setTimeout(() => { f(); renderAll(); }, 300)); }
-function say(text, urgent) { const el = $(urgent ? "#sr-alert" : "#sr"); el.textContent = ""; setTimeout(() => { el.textContent = text; }, 40); }
+function say(text, urgent) { const el = $(urgent ? "#sr-alert" : "#sr"); el.textContent = ""; setTimeout(() => { el.textContent = msgFlat(text); }, 40); }
 function note(where, text) {
   st.notes[where] = text; renderAll();
   clearTimeout(noteTimers[where]);
@@ -6138,11 +6212,12 @@ function stepStart(i) {
   if (s.k === "bk") { st.fill.bk = true; if (st.v.mt.mode === "auto") setMode("mt", "manual"); }
   /* the runoff over (the core's hltpump extension): as the last step named for the runoff ends, by NEXT here or its
      time up, CraftBeerPi switches the HLT pump off and leaves the wort pump to finish draining the mash tun. Its
-     information notification goes in the event line word for word, as CraftBeerPi's notifications do on the screen */
+     information notification, a list (the step has ended; the HLT pump is off; the wort pump, where it runs, keeps
+     draining the mash tun), goes in LOG as CraftBeerPi's notifications do on the screen */
   if (moved && collectsWort(was) && !collectsWort(s) && st.a.hltPump.on) {
     const wort = st.a.wortPump.on;
     setActor("hltPump", false);
-    soon(() => logEvent(`HLT pump: ${was.n} has ended, so the HLT pump is off.${wort ? " The wort pump is still running, to finish draining the mash tun." : ""}`, "from CraftBeerPi", ""));
+    soon(() => logEvent(`HLT pump: ${was.n} has ended.\nHLT pump is off.${wort ? "\nWort pump keeps running to drain the mash tun." : ""}`, "from CraftBeerPi", ""));
   }
   r.cur = i; r.left = (s.min || 0) * 60; r.adds = []; r.wait = false;
   /* the boil waits for the brewer (CONFIRM_BEFORE_BOIL, as on the brewer's rig): nothing is active, so nothing heats,
@@ -6289,7 +6364,7 @@ function cmdUnload() {
    marks, as with a reset */
 function cmdUnloadGo() {
   st.confirmUnload = false;
-  send("r:unload", "unload", `${RECIPE.name} unloaded: Brew Day is brewing by hand`, () => {
+  send("r:unload", "unload", `${RECIPE.name} unloaded · brewing by hand`, () => {
     const q = new Set(brewQuestions());
     q.forEach(t => questionGone(t, "no longer needed"));
     if (st.banner && (brewAsks(q, st.banner) || st.banner.cmd === "r:unload-yes")) st.banner = null;
@@ -6343,8 +6418,8 @@ function cmdBanner(x) {
       if (st.v.hlt.mode === "auto") setMode("hlt", "manual");
       /* CraftBeerPi says what it did, in its words, just after the press's own line (SpargeStep._start_sparge): the HLT's
          AUTO off, when the step heated the sparge water, and the timer's end on the brewing clock, when it has one */
-      const said = [s.temp > 0 ? "The HLT's AUTO is off now, so its element won't run as the HLT empties." : "",
-        s.min ? `Sparge timer started. Estimated completion: ${tod(st.t + s.min * 60)}` : ""].filter(Boolean).join(" ");
+      const said = [s.temp > 0 ? "The HLT's AUTO is off, so its element won't heat." : "",
+        s.min ? `The sparge timer has started and ends at about ${tod(st.t + s.min * 60)}.` : ""].filter(Boolean).join(" ");
       if (said) timers.push(setTimeout(() => { logEvent(`${s.n}: ${said}`, "from CraftBeerPi", ""); renderAll(); }, 300));
     });
   }
@@ -6380,7 +6455,7 @@ function seenLines(words) {
    (ack); not answer the GET (get); take a reading on BrewScribe's own page (page); and the entries BrewScribe has saved
    from Brew Day (ids). st.scribePosts keeps what each SAVE sent */
 const PH_WAIT = "Waiting for BrewScribe to answer.";
-const PH_SLOW = "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved twice.";
+const PH_SLOW = "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be saved twice.";
 const PH_ASK = 15; // real seconds between asks while such a reminder is up, as often as BrewScribe's own page asks
 const EXT_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 1.8H2.4a.6.6 0 0 0-.6.6v7.2c0 .3.3.6.6.6h7.2c.3 0 .6-.3.6-.6V7M7.2 1.8h3v3M10.2 1.8 5.6 6.4"/></svg>';
 const phKey = (day, title, v, t, u) => JSON.stringify([day, title, v, t, u]);
@@ -6445,7 +6520,7 @@ function phSaveWhy(o) {
   if (st.pend.ph) return st.pend.ph === "post" ? PH_WAIT : WAIT;
   if (st.pend.b) return WAIT;
   if (cant) return cant.why;
-  if (v == null) return `Give the pH first: type it, or step from ${phFrom(rd).toFixed(dec)}.`;
+  if (v == null) return "Give a pH first.";
   if (v < rd.min || v > rd.max) return `pH is between ${rd.min} and ${rd.max}: check the figure.`;
   if (phTemp(o) && P.ttxt.trim() && phNum(P.ttxt, 1) == null) return "The sample temperature isn't a figure: check it, or leave it empty.";
   return "";
@@ -6462,10 +6537,10 @@ function phGoHTML(o) {
 function phWarm(o) {
   const U = phUnit(o.A), u = o.rd.sample_usual, t = phNum(st.ph.ttxt, 1);
   if (!phTemp(o) || !u || t == null || (t >= u.min && t <= u.max)) return "";
-  return `${t.toFixed(1)} ${U} is ${t > u.max ? "warmer" : "colder"} than a cooled sample (${u.min} to ${u.max} ${U}): check it.`;
+  return `${t.toFixed(1)} ${U} is too ${t > u.max ? "warm" : "cold"} for a cooled sample (${u.min}–${u.max} ${U}). Check it.`;
 }
 /* the pH box: MASH pH set into its top edge; for BrewScribe's log, the stage and vessel; what BrewScribe has for the
-   stage already; the pH's keys round its figure, as TARGET's are, with the recipe's target at the right; the sample's
+   stage already; the pH's figure and its quick adjustment (phRowHTML), with the recipe's target at the right; the sample's
    temperature where the reminder asks for it; the line for what went wrong; SAVE and CANCEL; and a quiet way to
    BrewScribe's page instead. While SAVE waits, everything in it waits too. Any other reminder has the readings box
    (rdHTML) */
@@ -6473,24 +6548,75 @@ function phHTML() {
   const P = st.ph, o = phOffer() || P.o;
   if (!o.ph) return rdHTML(o);
   const {A, rem, rd} = o, dec = rd.decimals ?? 2, U = phUnit(A), tg = rd.target != null;
-  const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", dis = why ? ` aria-disabled="true" data-why="${esc(why)}"` : "", ro = why ? " readonly" : "";
-  const key = (k, d, l, a) => `<button type="button" data-cmd="ph:step:${k}:${d}" aria-label="${a}"${dis}>${l}</button>`;
+  const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", ro = why ? " readonly" : "";
   const pH = `<div class="phsec"><p class="phlab"><label for="phin" id="ph-l">pH</label>${tg ? `<span class="phtgt" id="ph-tg">recipe target ${+rd.target}</span>` : ""}</p>`
-    + `<div class="editor phkeys" role="group" aria-labelledby="ph-l">${key("v", -0.1, "−.1", "Down 0.1")}${key("v", -0.01, "−.01", "Down 0.01")}`
-    + `<input id="phin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.txt)}" aria-describedby="${tg ? "ph-tg " : ""}ph-h"${ro}>`
-    + `${key("v", 0.01, "+.01", "Up 0.01")}${key("v", 0.1, "+.1", "Up 0.1")}</div>`
-    + `<p class="phhelp" id="ph-h">From the meter, to ${dec} decimals: type it, or step from ${phFrom(rd).toFixed(dec)}.</p></div>`;
+    + phRowHTML("ph-l", `<input id="phin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.txt)}" aria-describedby="${tg ? "ph-tg " : ""}ph-h"${ro}>`, phAdj("phin", "v", phFig(o, "v"), P.txt, "pH", why))
+    + `<p class="phhelp" id="ph-h">From the meter, to ${dec} decimals.</p></div>`;
   const temp = !phTemp(o) ? "" : `<div class="phsec"><p class="phlab"><label for="phtin" id="pht-l">Sample temperature, ${U}</label></p>`
-    + `<div class="editor phkeys" role="group" aria-labelledby="pht-l">${key("t", -1, "−1", "Down 1 degree")}${key("t", -0.1, "−.1", "Down 0.1 degree")}`
-    + `<input id="phtin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.ttxt)}" aria-describedby="pht-h phw"${ro}>`
-    + `${key("t", 0.1, "+.1", "Up 0.1 degree")}${key("t", 1, "+1", "Up 1 degree")}</div>`
-    + `<p class="phhelp" id="pht-h">If you took it: type it, or step from ${phTFrom(A)} ${U}.</p><p class="phwarm" id="phw">${phWarm(o)}</p></div>`;
+    + phRowHTML("pht-l", `<input id="phtin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.ttxt)}" aria-describedby="pht-h phw"${ro}>`, phAdj("phtin", "t", phFig(o, "t"), P.ttxt, "Sample temperature", why))
+    + `<p class="phhelp" id="pht-h">Optional: the sample's temperature, if you took it.</p><p class="phwarm" id="phw">${phWarm(o)}</p></div>`;
   phGoLast = phGoHTML(o);
   return `<h2 class="pht" id="ph-t">MASH pH</h2><p class="phfor">For BrewScribe's log: ${esc(rem.stage_name)}${rem.vessel ? `, ${esc(rem.vessel)}` : ""}.</p>`
-    + (rd.saved ? `<p class="phhad">BrewScribe has ${esc(rd.saved.text)} for ${esc(rem.stage_name)}. A new reading here is kept as well, as the latest.</p>` : "")
+    + (rd.saved ? `<p class="phhad">BrewScribe has ${esc(rd.saved.text)} for ${esc(rem.stage_name)}. A new reading is kept too, as the latest.</p>` : "")
     + `<div class="phmid">${pH}${temp}</div><p class="note" id="ph-note">${esc(st.notes.ph || P.err || "")}</p>`
     + `<div class="phact">${phGoLast}${b("cmdbtn", "CANCEL", "", {cmd: "ph:x", why})}</div>`
     + b("phpage", `ON BREWSCRIBE'S PAGE${EXT_ICON}<span class="sr"> (opens ${esc(rem.stage_name)} in BrewScribe's tab)</span>`, "", {cmd: "ph:page", why});
+}
+/* a figure's row: its box at the left, then its quick adjustment (phAdj); where the box is narrow, the adjustment goes
+   under the figure (brew-day.css) */
+const phRowHTML = (labId, input, adj) => `<div class="phrow" role="group" aria-labelledby="${labId}"><div class="phrin">${input}${adj}</div></div>`;
+/* a figure's quick adjustment, as BrewScribe's page has one: − and + by the figure's finest step (pH .01, SG .001, °Bx
+   and °P .1, a volume to its decimals, a temperature 1°) either side of a slider over the figure's usual range,
+   widened to take in where − and + start and a figure typed. While no figure is given (the SG's "1.0" alone included),
+   the slider's thumb sits hollow where − and + start. Moved, it sets the figure as − and + do (phSlide); it follows
+   what's typed (phSync). Greyed with the rest of the box while SAVE waits. id: the figure's box, whose id the slider's
+   takes, with "-rng", so it keeps its focus as the box is drawn again */
+function phAdj(id, k, F, txt, label, why) {
+  const R = phRng(F, txt), dis = why ? ` aria-disabled="true" data-why="${esc(why)}"` : "", n = F.nudge, deg = F.temp ? (n === 1 ? " degree" : " degrees") : "";
+  const key = d => `<button type="button" data-cmd="ph:step:${k}:${d * n}" aria-label="${d < 0 ? "Down" : "Up"} ${n}${deg}"${dis}>${d < 0 ? "−" : "+"}</button>`;
+  return `<div class="phadj">${key(-1)}<input type="range" class="phrng${R.empty ? " unentered" : ""}" id="${id}-rng" data-rk="${k}" min="${R.min}" max="${R.max}" step="${n}" value="${R.value}" aria-label="${esc(label)} quick adjustment" aria-valuetext="${esc(R.said)}"${why ? " disabled" : ""}>${key(1)}</div>`;
+}
+/* the slider for a figure as typed: its range, where its thumb sits, and what a screen reader hears */
+function phRng(F, txt) {
+  const v = phNum(txt, F.dec), u = F.usual || {min: F.from, max: F.from};
+  return {min: Math.min(u.min, F.from, v ?? Infinity), max: Math.max(u.max, F.from, v ?? -Infinity), value: v ?? F.from, empty: v == null,
+    said: v == null ? "No reading entered. Use this slider or the − and + buttons to choose a value." : F.unit === "pH" ? `pH ${v.toFixed(F.dec)}` : `${v.toFixed(F.dec)} ${F.unit}`};
+}
+/* a figure in either box, by its key: the pH box's pH (v) and sample (t) as the readings box has them (rdField) */
+function phFig(o, k) {
+  if (!o.ph) return rdField(o, k);
+  const rd = o.rd, dec = rd.decimals ?? 2;
+  return k === "v" ? {rd, dec, min: rd.min, max: rd.max, from: phFrom(rd), usual: rd.usual, nudge: 10 ** -dec, unit: "pH", name: "pH"}
+    : {rd, dec: 1, min: -Infinity, max: Infinity, from: phTFrom(o.A), usual: phTUsual(rd, o.A), nudge: 1, unit: phUnit(o.A), temp: true};
+}
+/* a sample's usual temperatures, BrewScribe's for the reading, else a cooled sample's */
+const phTUsual = (rd, A) => rd && rd.sample_usual ? rd.sample_usual : A.temperature_unit === "c" ? {min: 10, max: 35} : {min: 50, max: 95};
+/* a slider moved: the figure to its decimals, as − and + set it, in its box in place, so the thumb stays under the
+   finger; SAVE and the lines under the figures follow (phPatch) */
+function phSlide(el) {
+  const P = st.ph, o = P && (phOffer() || P.o), k = el.dataset.rk;
+  if (!o || st.pend.ph) return;
+  const s = (+el.value).toFixed(phFig(o, k).dec);
+  rdPut(P, k, s);
+  if (k === "g") P.sg = null;
+  const box = el.closest(".phrin") && el.closest(".phrin").querySelector("input:not([type=range])");
+  if (box) box.value = s;
+  phPatch();
+}
+/* the sliders, and the SG's "1.0" waiting for the rest, following what's typed, in place */
+function phSync() {
+  const box = $("#ph-box"), P = st.ph, o = P && (phOffer() || P.o);
+  if (!box || !o) return;
+  box.querySelectorAll(".phrng").forEach(el => {
+    const R = phRng(phFig(o, el.dataset.rk), rdTxt(P, el.dataset.rk));
+    el.setAttribute("min", R.min); el.setAttribute("max", R.max); el.value = R.value;
+    el.classList.toggle("unentered", R.empty); el.setAttribute("aria-valuetext", R.said);
+  });
+  const g = $("#rdg"), tp = $("#rdg-tpl"), T = sgTpl(P), more = $("#rdg-more");
+  if (g) g.classList.toggle("sgwait", sgOnly(P));
+  if (tp) { tp.hidden = !T; tp.firstChild.textContent = T ? T.typed : ""; tp.firstChild.classList.toggle("w", sgOnly(P)); tp.lastChild.textContent = T ? T.xx : ""; }
+  if (more) more.textContent = sgMore(T);
+  sgAlign();
 }
 /* the box drawn again, keeping what has focus in it, a typed figure's caret included, then fitted under the reminder */
 function phDraw() {
@@ -6501,7 +6627,7 @@ function phDraw() {
   const sel = inn ? (fa.id ? "#" + fa.id : fa.dataset.cmd ? `[data-cmd="${fa.dataset.cmd}"]` : "") : "", rng = inn && fa.tagName === "INPUT" ? [fa.selectionStart, fa.selectionEnd] : null;
   box.innerHTML = phHTML(); box.hidden = false;
   if (sel) { const n = box.querySelector(sel); if (n) { n.focus({preventScroll: true}); if (rng) try { n.setSelectionRange(...rng); } catch (_) {} } }
-  phFit();
+  phFit(); sgAlign();
 }
 /* from 701 px wide the box drops under the reminder, right-aligned to its right edge and clear of it (MASH pH sits in
    the box's top edge), kept inside the window; where the window is too short for it, its middle scrolls. On a phone it
@@ -6612,9 +6738,9 @@ function phClose() {
 /* LOG's list and the box, one at a time: LOG opened closes the box, keeping nothing; while its SAVE waits the box only
    steps out of sight, and comes back if BrewScribe doesn't take the reading */
 function phLogOpened() { if (st.ph) { if (st.pend.ph) st.ph.open = false; else st.ph = null; } }
-/* the keys: −.1 −.01 +.01 +.1 from the pH typed, or from the recipe's target, else 5.40, while there is none, kept within
-   what BrewScribe accepts; −1 −.1 +.1 +1 for the sample, from 68 °F. The new figure is said aloud. In the readings box,
-   each figure's own keys (rdStep) */
+/* − and +: .01 from the pH typed, or from the recipe's target, else 5.40, while there is none, kept within what
+   BrewScribe accepts; 1° for the sample, from 68 °F. The new figure is said aloud. In the readings box, each figure's
+   own (rdStep) */
 function phStep(k, d) {
   const P = st.ph, o = P && (phOffer() || P.o);
   if (!o || st.pend.ph) return;
@@ -6636,11 +6762,11 @@ function phStep(k, d) {
 function phPatch() {
   const o = st.ph && (phOffer() || st.ph.o), go = $("#ph-box .phgo"), w = $("#phw");
   if (!o) return;
-  if (!o.ph) return rdPatch(o);
+  if (!o.ph) { rdPatch(o); return phSync(); }
   const h = phGoHTML(o);
   if (go && h !== phGoLast) { go.outerHTML = h; phGoLast = h; }
   if (w) { const t = phWarm(o); if (w.textContent !== t) w.textContent = t; }
-  phFit();
+  phFit(); phSync();
 }
 /* what SAVE sends: the reading to its decimals, and the sample's temperature with its unit when one is given. key: its
    content, so the same reading sent again keeps its entry_id */
@@ -6832,6 +6958,22 @@ const sgText = typed => typed.includes(".") ? typed : SG_START + typed;
    deleted back to, or typed. With °Bx or °P chosen, 1.0 is a reading like any other */
 const sgChosen = P => { const o = P && (phOffer() || P.o), rd = o && !o.ph ? rdOf(o, "gravity") : null; return !!rd && rdPick(rd, P).scale === "sg"; };
 const sgOnly = P => !!P && !!P.f && P.f.g === SG_START && sgChosen(P);
+/* the SG's figure still to come: while the gravity box holds "1.0" and fewer than three decimals in all, with SG
+   chosen, an x for each digit still to type after what is typed ("1.0xx", "1.04x"), drawn over the box, never typed:
+   not in its value, SAVE or the drafts. A screen reader hears how many are still to come ("1.0, two more digits to
+   type"). °Bx and °P have none */
+const sgTpl = P => { const v = P && P.f ? P.f.g || "" : ""; return /^1\.0\d?$/.test(v) && sgChosen(P) ? {typed: v, xx: "x".repeat(4 - v.length + 1)} : null; };
+const sgMore = T => T ? `${T.typed}, ${T.xx.length === 2 ? "two more digits" : "one more digit"} to type` : "";
+const sgTplHTML = P => { const T = sgTpl(P); return `<span class="sgtpl" id="rdg-tpl" aria-hidden="true"${T ? "" : " hidden"}><span class="ty${sgOnly(P) ? " w" : ""}">${T ? T.typed : ""}</span><span class="xx">${T ? T.xx : ""}</span></span><span class="sr" id="rdg-more">${sgMore(T)}</span>`; };
+/* the drawing's x's go after the typed digits: the box's text is set to start where the drawing's typed part does,
+   so the caret sits after them, and is centred as before once there are no x's */
+function sgAlign() {
+  const g = $("#rdg"), tp = $("#rdg-tpl");
+  if (!g) return;
+  if (!tp || tp.hidden) { g.style.textAlign = ""; g.style.paddingLeft = ""; return; }
+  const a = tp.firstChild.getBoundingClientRect(), b = g.getBoundingClientRect(), bl = parseFloat(getComputedStyle(g).borderLeftWidth) || 0;
+  g.style.textAlign = "left"; g.style.paddingLeft = `${Math.max(0, a.left - b.left - bl)}px`;
+}
 /* the gravity's box, empty, as the caret goes in with SG chosen and nothing waiting: its "1.0", the caret after it (a
    click can leave the caret before it, so it is put in again once the click is done) */
 function sgStart(el) {
@@ -6900,22 +7042,23 @@ function rdKeys(o, rd) {
 function rdBefore(o, rd = rdOf(o, "sparge_water")) {
   return rd.level_before ? rd.level_before.value : phNum(rdTxt(st.ph, "bef"), rd.decimals ?? 2);
 }
-/* a figure: its decimals, what BrewScribe accepts, its keys and where they start. The pH (v) as in the pH box; a
+/* a figure: its decimals, what BrewScribe accepts, its slider's usual range (usual), the step of its − and + (nudge)
+   and where they start. The pH (v) as in the pH box; a
    gravity (g) from the recipe's OG where it's in the chosen scale, else BrewScribe's usual start; a volume, level or
    sparge water from the recipe's figure in BrewScribe's unit, else its usual start; the level after the sparge (aft)
    from the level before less the recipe's sparge, else the level before; the samples' temperatures (t, gt) from a
    cooled sample's 68 °F (20 °C). name: what a refusal calls it */
 function rdField(o, k) {
   const A = o.A, vu = A.volume_unit, ves = o.rem.vessel || "HLT";
-  const T = rd => ({rd, dec: 1, min: -Infinity, max: Infinity, from: phTFrom(A), keys: [-1, -0.1, 0.1, 1], unit: phUnit(A), temp: true});
-  const V = (rd, from, name = rd.label) => ({rd, dec: rd.decimals ?? (vu === "l" ? 1 : 2), min: rd.min ?? 0, max: rd.max ?? Infinity, from: Math.max(rd.min ?? 0, from), keys: [-1, -0.1, 0.1, 1], unit: A.volume_label, name});
+  const T = rd => ({rd, dec: 1, min: -Infinity, max: Infinity, from: phTFrom(A), usual: phTUsual(rd, A), nudge: 1, unit: phUnit(A), temp: true});
+  const V = (rd, from, name = rd.label) => { const dec = rd.decimals ?? (vu === "l" ? 1 : 2); return {rd, dec, min: rd.min ?? 0, max: rd.max ?? Infinity, from: Math.max(rd.min ?? 0, from), usual: rd.usual, nudge: 10 ** -dec, unit: A.volume_label, name}; };
   const own = rd => rd.target && rd.target.unit === vu ? rd.target.value : null;
-  if (k === "v") { const rd = rdOf(o, "ph"); return {rd, dec: rd.decimals ?? 2, min: rd.min, max: rd.max, from: phFrom(rd), keys: [-0.1, -0.01, 0.01, 0.1], unit: "pH", name: "pH"}; }
+  if (k === "v") { const rd = rdOf(o, "ph"), dec = rd.decimals ?? 2; return {rd, dec, min: rd.min, max: rd.max, from: phFrom(rd), usual: rd.usual, nudge: 10 ** -dec, unit: "pH", name: "pH"}; }
   if (k === "t") return T(rdOf(o, "ph"));
   if (k === "gt") return T(rdOf(o, "gravity"));
   if (k === "g") {
     const rd = rdOf(o, "gravity"), c = rdPick(rd, st.ph), t = rd.target;
-    return {rd, c, dec: c.decimals, min: c.min, max: c.max, from: t && t.scale === c.scale ? t.value : c.usual.start, keys: c.decimals > 2 ? [-0.01, -0.001, 0.001, 0.01] : [-1, -0.1, 0.1, 1], unit: c.label, name: c.label};
+    return {rd, c, dec: c.decimals, min: c.min, max: c.max, from: t && t.scale === c.scale ? t.value : c.usual.start, usual: c.usual, nudge: 10 ** -c.decimals, unit: c.label, name: c.label};
   }
   const rd = rdOf(o, k === "vol" ? "volume" : k === "lvl" ? "level" : "sparge_water");
   if (k === "aft") { const f = rdBefore(o, rd), t = own(rd); return V(rd, f == null ? rd.usual.start : t != null && f - t >= (rd.min ?? 0) ? f - t : f, `${ves} level`); }
@@ -6929,12 +7072,12 @@ function rdCheckLine(o, k) {
   if (k === "t" || k === "gt") {
     const rd = rdOf(o, k === "t" ? "ph" : "gravity"), U = phUnit(o.A), u = rd.sample_usual, t = phNum(rdTxt(P, k), 1);
     if (!rdTempOn(o, rd) || !u || t == null || (t >= u.min && t <= u.max)) return "";
-    return `${t.toFixed(1)} ${U} is ${t > u.max ? "warmer" : "colder"} than a cooled sample (${u.min} to ${u.max} ${U}): check it.`;
+    return `${t.toFixed(1)} ${U} is too ${t > u.max ? "warm" : "cold"} for a cooled sample (${u.min}–${u.max} ${U}). Check it.`;
   }
   if (k !== "g") return "";
   const c = rdPick(rdOf(o, "gravity"), P), s = String(P.f.g || "").trim().replace(",", ".");
   if (c.scale === "sg" || !/^1\.\d{3,}$/.test(s) || +s < 1.001 || +s > 1.15) return "";
-  return `${s} looks like an SG reading, but ${c.label} is chosen: choose SG, or check the figure.`;
+  return `${s} looks like SG, but ${c.label} is chosen. Choose SG, or check the figure.`;
 }
 /* a °Bx or °P figure as an SG, to read against the recipe's OG: BrewScribe's page's formula (draft 5, section 5), for
    wort from 0 to 40, with the refractometer's wort correction factor for °Bx only. Shown, never sent */
@@ -6951,14 +7094,14 @@ function rdSparge(o) {
   return a == null || b == null || a < 0 || a >= b ? null : Number((b - a).toFixed(dec));
 }
 const rdSpargeLine = o => { const v = rdSparge(o); return v == null ? "" : `Sparge water: ${v.toFixed(rdOf(o, "sparge_water").decimals ?? 2)} ${o.A.volume_label}.`; };
-/* the gravity's help line: the instrument, the decimals and where the keys start; for °Bx, whether BrewScribe has the
-   refractometer's wort correction factor, which it applies itself. It asks for nothing */
+/* the gravity's help line: the instrument and the decimals; for °Bx, whether BrewScribe has the refractometer's wort
+   correction factor, which it applies itself. It asks for nothing */
 function rdGHelp(rd, F) {
   const c = F.c, f = rd.refractometer && rd.refractometer.wort_correction_factor;
-  const to = `From the ${c.instrument}, to ${c.decimals === 1 ? "1 decimal" : `${c.decimals} decimals`}`;
-  /* with the SG's "1.0" in the box, the help says what to type after it, in BrewScribe's words */
-  const h = sgOnly(st.ph) ? `${to}. SG starts at 1.0: type the rest, such as 40 for 1.040, or step from ${F.from.toFixed(F.dec)}.` : `${to}: type it, or step from ${F.from.toFixed(F.dec)}.`;
-  return c.scale !== "brix" ? h : `${h} ${f != null ? `BrewScribe applies your wort correction factor, ${f}.` : "BrewScribe has no wort correction factor for it yet, so its SG is an estimate."}`;
+  const to = `From the ${c.instrument}, to ${c.decimals === 1 ? "1 decimal" : `${c.decimals} decimals`}.`;
+  /* with the SG's "1.0" in the box, the help says what to type after it, as BrewScribe's example does */
+  const h = sgOnly(st.ph) ? `${to} Type the rest: 40 gives 1.040.` : to;
+  return c.scale !== "brix" ? h : `${h} ${f != null ? `BrewScribe applies your correction factor, ${f}.` : "BrewScribe has no correction factor yet, so its SG is an estimate."}`;
 }
 /* what SAVE sends, in BrewScribe's order: each part with a figure, its body (draft 5), its words ("6.40 gal",
    "1.048 SG", "pH 5.42") and, where those don't say what it is, its words for LOG; and the first thing that stops SAVE:
@@ -7002,11 +7145,6 @@ function rdReads(o) {
   });
   return {list, bad: bad[0] || ""};
 }
-/* where the first part's keys start, for SAVE's reason while nothing is given */
-function rdStart(o) {
-  const rd = rdParts(o).parts[0] || o.rds[0], F = rdField(o, rdKeys(o, rd)[0]);
-  return F.from.toFixed(F.dec);
-}
 /* why SAVE waits or is greyed, as in the pH box: no connection, a command on its way, BrewScribe unable to take a
    reading, a figure it wouldn't take, or nothing given yet */
 function rdSaveWhy(o) {
@@ -7017,7 +7155,7 @@ function rdSaveWhy(o) {
   if (cant) return cant.why;
   const R = rdReads(o);
   if (R.bad) return R.bad;
-  return R.list.length ? "" : `Give a reading first: type it, or step from ${rdStart(o)}.`;
+  return R.list.length ? "" : "Give a reading first.";
 }
 /* SAVE's small line: what happens to the reminder. It closes once every asked reading is recorded; else it stays for
    what's still to come. With nothing given yet, as if every part shown were */
@@ -7049,48 +7187,47 @@ function rdRecSmall(o) {
 /* what BrewScribe has for the stage already, in its words; for the level before the sparge, the level it keeps */
 function rdHad(o) {
   const lv = rdOf(o, "level"), has = o.rds.filter(r => r.saved);
-  if (lv && lv.saved) return `BrewScribe is keeping the ${o.rem.vessel || "HLT"}'s level before the sparge, ${rdAmt(lv.saved, o.A)}. A new one here replaces it.`;
+  if (lv && lv.saved) return `BrewScribe keeps the ${o.rem.vessel || "HLT"}'s level before the sparge, ${rdAmt(lv.saved, o.A)}. A new one here replaces it.`;
   if (!has.length) return "";
-  return `BrewScribe has ${rdJoin(has.map(r => r.saved.text))} for ${o.rem.stage_name}. ${has.length > 1 ? "New readings here are kept as well, as the latest." : "A new reading here is kept as well, as the latest."}`;
+  return `BrewScribe has ${rdJoin(has.map(r => r.saved.text))} for ${o.rem.stage_name}. ${has.length > 1 ? "New readings are" : "A new reading is"} kept too, as the latest.`;
 }
 /* the readings box: the pH box's anatomy, titled with the stage's name in capitals; for BrewScribe's log, the stage and
    vessel; what BrewScribe has for it; a part for each reading still to come, each figure with its label (the recipe's
-   target at the right), its keys round it, a help line saying where they start, and a Note Amber line for what to
-   check; the gravity's three pairs over its figure; the others a "+" away; what SAVE sends where it's more than one;
+   target at the right), its box and quick adjustment (phRowHTML), a help line saying what it is, and a Note Amber line
+   for what to check; the gravity's three pairs over its figure; the others a "+" away; what SAVE sends where it's more than one;
    the line for what went wrong; SAVE and CANCEL; and the way to BrewScribe's page. While SAVE waits, everything in it
    waits too. Lines that follow what's typed are data-live (rdPatch) */
 function rdHTML(o) {
   const P = st.ph, {A, rem} = o, U = phUnit(A), vl = esc(A.volume_label || ""), ves = rem.vessel || "HLT";
   const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", dis = why ? ` aria-disabled="true" data-why="${esc(why)}"` : "", ro = why ? " readonly" : "";
-  const key = (k, d, deg) => `<button type="button" data-cmd="ph:step:${k}:${d}" aria-label="${d < 0 ? "Down" : "Up"} ${Math.abs(d)}${deg ? " degree" : ""}"${dis}>${d < 0 ? "−" : "+"}${String(Math.abs(d)).replace(/^0\./, ".")}</button>`;
   const fig = (k, q) => {
     const F = rdField(o, k), id = k === "v" ? ["phin", "ph-l", "ph-tg", "ph-h"] : k === "t" ? ["phtin", "pht-l", "pht-tg", "pht-h"] : [`rd${k}`, `rd${k}-l`, `rd${k}-tg`, `rd${k}-h`];
-    const w = k === "v" ? null : k === "t" ? "phw" : `rd${k}-w`, L = q.lines || [];
-    const by = [q.tgt ? id[2] : "", id[3], ...L.map(l => l[1]), w || ""].filter(Boolean).join(" ");
+    const w = k === "v" ? null : k === "t" ? "phw" : `rd${k}-w`, L = q.lines || [], wait = k === "g" && sgOnly(P);
+    const by = [k === "g" ? "rdg-more" : "", q.tgt ? id[2] : "", id[3], ...L.map(l => l[1]), w || ""].filter(Boolean).join(" ");
     return `<div class="phsec"><p class="phlab"><label for="${id[0]}" id="${id[1]}">${q.lab}</label>${q.tgt ? `<span class="phtgt" id="${id[2]}">${esc(q.tgt)}</span>` : ""}</p>${q.top || ""}`
-      + `<div class="editor phkeys" role="group" aria-labelledby="${id[1]}">${key(k, F.keys[0], F.temp)}${key(k, F.keys[1], F.temp)}`
-      + `<input id="${id[0]}"${k === "v" || k === "t" ? "" : ` data-k="${k}"`} inputmode="decimal" autocomplete="off" maxlength="${F.unit === A.volume_label ? 7 : 6}" value="${esc(k === "g" ? P.f.g || "" : rdTxt(P, k))}" aria-describedby="${by}"${ro}>`
-      + `${key(k, F.keys[2], F.temp)}${key(k, F.keys[3], F.temp)}</div><p class="phhelp" id="${id[3]}" data-live>${esc(q.help(F))}</p>`
+      + phRowHTML(id[1], `<input id="${id[0]}"${k === "v" || k === "t" ? "" : ` data-k="${k}"`}${wait ? ' class="sgwait"' : ""} inputmode="decimal" autocomplete="off" maxlength="${F.unit === A.volume_label ? 7 : 6}" value="${esc(k === "g" ? P.f.g || "" : rdTxt(P, k))}" aria-describedby="${by}"${ro}>${k === "g" ? sgTplHTML(P) : ""}`,
+        phAdj(id[0], k, F, rdTxt(P, k), q.adj, why))
+      + `<p class="phhelp" id="${id[3]}" data-live>${esc(q.help(F))}</p>`
       + L.map(l => `<p class="${l[0]}" id="${l[1]}" data-live>${esc(l[2])}</p>`).join("") + (w ? `<p class="phwarm" id="${w}" data-live>${esc(rdCheckLine(o, k))}</p>` : "") + "</div>";
   };
-  const from = F => F.from.toFixed(F.dec), temp = k => fig(k, {lab: `Sample temperature, ${U}`, help: F => `If you took it: type it, or step from ${F.from} ${U}.`});
+  const temp = k => fig(k, {lab: `Sample temperature, ${U}`, adj: "Sample temperature", help: () => "Optional: the sample's temperature, if you took it."});
   /* each reading's part. Its target: a pH's is a plain number, shown as "recipe target 5.4", as in the pH box; every
      other kind's is an object whose text is shown as it is ("recipe OG 1.053") */
   const part = rd => {
     const k = rd.kind, tg = rd.target != null && typeof rd.target === "object" ? rd.target.text : "";
     let h;
-    if (k === "ph") h = fig("v", {lab: "pH", tgt: typeof rd.target === "number" ? `recipe target ${+rd.target}` : tg, help: F => `From the meter, to ${F.dec} decimals: type it, or step from ${from(F)}.`}) + (rdTempOn(o, rd) ? temp("t") : "");
+    if (k === "ph") h = fig("v", {lab: "pH", adj: "pH", tgt: typeof rd.target === "number" ? `recipe target ${+rd.target}` : tg, help: F => `From the meter, to ${F.dec} decimals.`}) + (rdTempOn(o, rd) ? temp("t") : "");
     else if (k === "gravity") {
       const c = rdPick(rd, P), C = rd.choices.map((x, i) => `<button type="button" role="radio" aria-checked="${x === c}" tabindex="${x === c ? 0 : -1}" data-cmd="ph:pick:${i}"${dis}><span class="lb">${esc(x.label)}</span><small>${esc(x.instrument)}</small></button>`).join("");
-      h = fig("g", {lab: esc(rd.label), tgt: tg, top: `<div class="rdpick" role="radiogroup" aria-labelledby="rdg-l">${C}</div>`, help: F => rdGHelp(rd, F), lines: [["rdeq", "rdg-eq", rdAbout(o)]]}) + (rdTempOn(o, rd) ? temp("gt") : "");
+      h = fig("g", {lab: esc(rd.label), adj: c.label, tgt: tg, top: `<div class="rdpick" role="radiogroup" aria-labelledby="rdg-l">${C}</div>`, help: F => rdGHelp(rd, F), lines: [["rdeq", "rdg-eq", rdAbout(o)]]}) + (rdTempOn(o, rd) ? temp("gt") : "");
     }
-    else if (k === "volume") h = fig("vol", {lab: `${esc(rd.label)}, ${vl}`, tgt: tg, help: F => `In the ${rem.vessel || "kettle"}, as you read it: type it, or step from ${from(F)}.`});
-    else if (k === "level") h = fig("lvl", {lab: `${esc(ves)} level, ${vl}`, tgt: tg, help: F => `Read it before the sparge pump starts: type it, or step from ${from(F)}.`});
-    else if (P.way === "volume") h = fig("spv", {lab: `${esc(rd.label)}, ${vl}`, tgt: tg, help: F => `The water the sparge used: type it, or step from ${from(F)}.`})
+    else if (k === "volume") h = fig("vol", {lab: `${esc(rd.label)}, ${vl}`, adj: rd.label, tgt: tg, help: () => `In the ${rem.vessel || "kettle"}, as you read it.`});
+    else if (k === "level") h = fig("lvl", {lab: `${esc(ves)} level, ${vl}`, adj: `${ves} level`, tgt: tg, help: () => "Before the sparge pump starts."});
+    else if (P.way === "volume") h = fig("spv", {lab: `${esc(rd.label)}, ${vl}`, adj: rd.label, tgt: tg, help: () => "The water the sparge used."})
       + b("rdq rdway", `USE THE ${esc(ves.toUpperCase())}'S LEVELS INSTEAD`, "", {cmd: "ph:way", why});
     else h = (rd.level_before ? `<p class="rdkept">Before the sparge: ${esc(ves)} ${esc(rd.level_before.text)}, kept in BrewScribe.</p>`
-        : fig("bef", {lab: `${esc(ves)} level before, ${vl}`, help: F => `As you read it before the sparge: type it, or step from ${from(F)}.`}))
-      + fig("aft", {lab: `${esc(ves)} level after, ${vl}`, tgt: tg, help: F => `Read it now the sparge is done: type it, or step from ${from(F)}.`, lines: [["rdeq", "rdaft-eq", rdSpargeLine(o)]]})
+        : fig("bef", {lab: `${esc(ves)} level before, ${vl}`, adj: `${ves} level before`, help: () => "As you read it before the sparge."}))
+      + fig("aft", {lab: `${esc(ves)} level after, ${vl}`, adj: `${ves} level after`, tgt: tg, help: () => "Now the sparge is done.", lines: [["rdeq", "rdaft-eq", rdSpargeLine(o)]]})
       + b("rdq rdway", "TYPE THE SPARGE VOLUME INSTEAD", "", {cmd: "ph:way", why});
     return `<div class="rdpart" data-part="${k}">${h}</div>`;
   };
@@ -7411,11 +7548,11 @@ const offFor = s => {
   return nb(m < 60 ? `${m} min` : h >= 48 ? `${Math.round(m / 1440)} days` : m % 60 ? `${h} h ${m % 60} min` : `${h} h`);
 };
 const tBack = t => !!t.interrupted && (t.state === "paused" || t.state === "done");
-const tOff = t => t.off == null ? "CraftBeerPi was off; how long isn't known yet" : `CraftBeerPi was off for ${offFor(t.off)}`;
+const tOff = t => t.off == null ? "CraftBeerPi was off; for how long isn't known yet" : `CraftBeerPi was off for ${offFor(t.off)}`;
 let lastBanner = null, actx = null;
 /* two timers never share a name (whatever its capitals): their alarms, titled with it, would be hard to tell apart */
 const tTwin = (name, t) => st.tmrs.find(z => z !== t && z.name.toLowerCase() === name.toLowerCase());
-const tTwinWhy = n => `Another timer is already called ${n}. Give this one another name, so you can tell their alarms apart.`;
+const tTwinWhy = n => `Another timer is called ${n}. Give this one its own name, so their alarms can be told apart.`;
 function tDefaultName() { let n = st.tmrs.length + 1; while (tTwin(`Timer ${n}`)) n++; return `Timer ${n}`; }
 /* CraftBeerPi's kept prompt for a timer that has run out: titled with its name, on every screen until answered, with OK */
 function tBanner(t, list = st.tmrs) {
@@ -7504,7 +7641,7 @@ function tSaid(t) {
     + (tBack(t) ? `. ${tOff(t)}` : "");
 }
 /* + TIMER, greyed while four timers are set or an editor is open, saying why */
-const tplusHTML = (off, cls) => b(`cmdbtn ${cls}`, "+ TIMER", "", {cmd: "te:new", why: off || (st.tmrs.length >= TMAX ? "Four timers at most. Remove one to add another." : st.tedit ? "One timer at a time: close the one that's open first." : "")});
+const tplusHTML = (off, cls) => b(`cmdbtn ${cls}`, "+ TIMER", "", {cmd: "te:new", why: off || (st.tmrs.length >= TMAX ? "Four timers at most. Remove one to add another." : st.tedit ? "One timer at a time. Close the open one first." : "")});
 /* START or PAUSE as on a timer's row: STARTING… or PAUSING… while CraftBeerPi answers */
 const tGo = (t, p, why, hint) => b("cmdbtn", p === "start" ? "STARTING…" : p === "pause" ? "PAUSING…" : t.state === "running" ? "PAUSE" : "START", hint, {cmd: `tm2:go:${t.id}`, why});
 /* a running timer with 3:00 or less to go: its chip's time is bigger, and the small timers give it its row where there
@@ -7789,7 +7926,7 @@ function teditHTML(off) {
   const nm = `<div class="tfield"><label for="tnm">Name</label><input id="tnm" type="text" maxlength="${TNLEN}" autocomplete="off" spellcheck="false" value="${esc(e.name)}" placeholder="${esc(e.ph)}"></div>
     ${namesHTML(e, t)}`;
   const time = live
-    ? `<p class="tleft">Time left <b id="te-left">${tfmt(t.left)}</b></p><div class="tkeys">${[[-60, "−1 MIN"], [60, "+1 MIN"]].map(([s, l]) => b("cmdbtn", l, "", {cmd: `tm2:add:${t.id}:${s}`, why})).join("")}</div><p class="tnote">Changes the time left at once, on every screen.</p>`
+    ? `<p class="tleft">Time left <b id="te-left">${tfmt(t.left)}</b></p><div class="tkeys">${[[-60, "−1 MIN"], [60, "+1 MIN"]].map(([s, l]) => b("cmdbtn", l, "", {cmd: `tm2:add:${t.id}:${s}`, why})).join("")}</div><p class="tnote">Changes the time left immediately, on every screen.</p>`
     : teTimeHTML(e, tm);
   const acts = !t ? [b("cmdbtn", "CANCEL", "", {cmd: "te:x"}), b("cmdbtn", pT === "save" ? "SAVING…" : "SAVE", "start it later", {cmd: "te:save", why: tWhy}), b("cmdbtn tgo", pT === "start" ? "STARTING…" : "START", "counts down now", {cmd: "te:start", why: tWhy})]
     /* REMOVE is on the row, so the editor doesn't repeat it. A timer counting down or paused can go back to
@@ -8236,6 +8373,8 @@ document.addEventListener("paste", e => { if (e.target.id === "rdg" && sgOnly(st
 document.addEventListener("input", e => {
   /* a simulated vessel's temperature box: kept as typed, its SET TEMPERATURE following it */
   if (e.target.dataset && e.target.dataset.v && e.target.closest("#spd-box") && st.spdOpen) { st.svIn[e.target.dataset.v] = e.target.value; spdDraw(); return; }
+  /* a figure's slider (phAdj): its figure set in place, the thumb staying under the finger (phSlide) */
+  if (e.target.classList && e.target.classList.contains("phrng") && st.ph) { phSlide(e.target); return; }
   /* the pH box's figures: kept as typed, SAVE and the sample's range line following them in place (phPatch) */
   if ((e.target.id === "phin" || e.target.id === "phtin") && st.ph) { st.ph[e.target.id === "phin" ? "txt" : "ttxt"] = e.target.value; phPatch(); return; }
   /* the readings box's other figures, the same way */
@@ -8761,8 +8900,10 @@ load(location.hash.slice(1));
 new ResizeObserver(drawRig).observe($("#rig"));
 /* the pH box follows its reminder as the title bar changes size, and Brew Day asks BrewScribe again on its own time
    (phPoll) */
-new ResizeObserver(() => phFit()).observe($("#banner"));
-addEventListener("resize", () => phFit());
+new ResizeObserver(() => { phFit(); bxFit(); }).observe($("#banner"));
+addEventListener("resize", () => { phFit(); bxFit(); });
+/* the faceplates' height (their type loading, a row of their own for the boil power's steps) changes what a list leaves */
+new ResizeObserver(() => bxFit()).observe($("#plates"));
 setInterval(phPoll, 1000);
 /* the faceplates' width crossing 276 px inside moves the boil power's steps and a box's keys between one row and two;
    the recipe column going under the brewhouse, or back beside it, decides whether the steps' row keeps its place; and

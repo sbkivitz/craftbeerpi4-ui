@@ -51,10 +51,10 @@ everything the desktop does. From the top:
 
 1. **Its title**, set into its top edge: the stage's name in capitals (AFTER BOIL, SPARGE WATER); MASH pH as built.
 2. "For BrewScribe's log: After boil, Boil Kettle."
-3. **What BrewScribe already has** for the stage, in its words: "BrewScribe has 6.40 gal for After boil. A new reading
-   here is kept as well, as the latest." ("… has 6.40 gal and 1.048 SG … New readings here are kept as well …").
-   For the level before the sparge: "BrewScribe is keeping the HLT's level before the sparge, 10.00 gal. A new one here
-   replaces it."
+3. **What BrewScribe already has** for the stage, in its words: "BrewScribe has 6.40 gal for After boil. A new
+   reading is kept too, as the latest." ("… has 6.40 gal and 1.048 SG … New readings are kept too …").
+   For the level before the sparge: "BrewScribe keeps the HLT's level before the sparge, 10.00 gal. A new one
+   here replaces it."
 4. **A part for each reading still to come**, asked ones first. An asked reading that's already recorded waits behind
    "+" like an offered one, so the box opens on what's still to come.
 5. **"Also: + pH, + VOLUME"** (+ GRAVITY, + LEVEL), quiet 44 px buttons, for the offered readings and those already
@@ -66,52 +66,56 @@ everything the desktop does. From the top:
 
 Each reading's part has the pH part's anatomy: its label, with the recipe's target at the right in Setpoint Green
 (BrewScribe's `target.text` as it is: "recipe OG 1.053", "recipe boil volume 7.00 gal", "recipe sparge 5.00 gal");
-the keys round the figure, as TARGET's are, because the rig's touch screen has no keyboard; a help line saying where
-the keys start; and a line in Note Amber, empty until there's something to check. Every figure starts empty (The
-Measured Value Rule); the keys start from the target where it's in the figure's own scale or unit, else from
-BrewScribe's `usual.start`.
+the figure's box, then −, a slider and +, as BrewScribe's page has them, because the rig's touch screen has no keyboard;
+a help line saying where the figure comes from; and a line in Note Amber, empty until there's something to check. Every
+figure starts empty (The Measured Value Rule); the slider spans BrewScribe's `usual` range, widened to take in a typed
+figure, and while the figure is empty its thumb sits hollow where − and + start: at the target where it's in the
+figure's own scale or unit, else at `usual.start`.
 
 ### Gravity
 
 - **Three choices in a row**, one pressed, from BrewScribe's `choices`, starting at `chosen` (the brew's last):
   **SG** "hydrometer", **°Bx** "refractometer", **°P** "hydrometer", each 44 px or more. Choosing another empties the
   figure, as a figure in one scale means something else in another; the sample's temperature stays.
-- **Keys:** SG −.01 −.001, the figure, +.001 +.01, to 3 decimals; °Bx and °P −1 −.1, the figure, +.1 +1, to 1.
-- **Help:** "From the hydrometer, to 3 decimals: type it, or step from 1.050." For °Bx, "From the refractometer, to
-  1 decimal: type it, or step from 12.0.", then, with BrewScribe's refractometer setup, "BrewScribe applies your wort
-  correction factor, 1.04."; without one, "BrewScribe has no wort correction factor for it yet, so its SG is an
+- **− and +:** .001 for SG, to 3 decimals; .1 for °Bx and °P, to 1. While the SG's box holds only the "1.0" it is given
+  as the caret goes in, the 1.0 is in Dim Steel italics, waiting for the rest, and the help line adds "Type the rest: 40
+  gives 1.040."
+- **Help:** "From the hydrometer, to 3 decimals." For °Bx, "From the
+  refractometer, to 1 decimal.", then, with BrewScribe's refractometer setup, "BrewScribe applies your
+  correction factor, 1.04."; without one, "BrewScribe has no correction factor yet, so its SG is an
   estimate." It asks for nothing.
 - **About its SG:** for °Bx and °P with a figure, a line in Soft Steel under the help, "About 1.048 SG." (draft 5's
   section 5: the correction factor applies to °Bx only, as it belongs to the refractometer), so it reads against the
   recipe's OG. Shown only, never sent.
-- **Looks like SG:** a °Bx or °P figure such as 1.048 says, in Note Amber, "1.048 looks like an SG reading, but °Bx is
-  chosen: choose SG, or check the figure." As BrewScribe's page says it. SAVE still saves it.
+- **Looks like SG:** a °Bx or °P figure such as 1.048 says, in Note Amber, "1.048 looks like SG, but °Bx is
+  chosen. Choose SG, or check the figure." As BrewScribe's page says it. SAVE still saves it.
 - **The sample's temperature** where the choice asks for it (`sample_temperature` "asked": the hydrometer's SG and
   °P, and °Bx when the brewer's refractometer has no temperature compensation), as the end-of-mash pH box has it, with
   its usual range checked. Not for °Bx otherwise, whose temperature compensation covers it.
 
 ### Volume
 
-"Volume, gal" (BrewScribe's `volume_label`), keys −1 −.1, the figure, +.1 +1, to 2 decimals in gallons or 1 in litres.
-Help: "In the Boil Kettle, as you read it: type it, or step from 7.00." No temperature: BrewScribe takes it from the
+"Volume, gal" (BrewScribe's `volume_label`), − and + of .01 gal (.1 L), to 2 decimals in gallons or 1 in litres.
+Help: "In the Boil Kettle, as you read it." No temperature: BrewScribe takes it from the
 kettle's log.
 
 ### The HLT's levels and the sparge water
 
-- **Before the sparge** (RECORD LEVEL): one part, "HLT level, gal", "Read it before the sparge pump starts: type it, or
-  step from 5.00." SAVE keeps it in BrewScribe until the level after: LOG "HLT 10.00 gal before the sparge kept in
+- **Before the sparge** (RECORD LEVEL): one part, "HLT level, gal", "Before the sparge pump
+  starts." SAVE keeps it in BrewScribe until the level after: LOG "HLT 10.00 gal before the sparge kept in
   BrewScribe until the level after (Sparge water, HLT)". The reminder closes.
 - **After the sparge** (RECORD LEVEL): with a level kept, "Before the sparge: HLT 10.00 gal, kept in BrewScribe.",
-  then one part, "HLT level after, gal" ("Read it now the sparge is done: type it, or step from 5.00."), whose keys
-  start from the level before less the recipe's sparge (else the level before). Under it, as the figure is set:
-  "Sparge water: 5.40 gal." With no level kept, or one kept in another
-  unit than BrewScribe's `volume_unit` (nothing is converted), two parts, "HLT level before, gal" ("As you read it
-  before the sparge: type it, or step from 5.00.") and the level after; with only one of them given, SAVE says "Give
+  then one part, "HLT level after, gal" ("Now the sparge is done."), whose slider
+  and − and + start from the level before less the recipe's sparge (else the level before). Under it, as the figure is
+  set: "Sparge water: 5.40 gal." With no level kept, or one kept in another
+  unit than BrewScribe's `volume_unit` (nothing is converted), two parts, "HLT level before, gal" ("As you
+  read it before the sparge.") and the level after; with only one of them given, SAVE says "Give
   the HLT's level after the sparge too." (or "… before …"). A
   level after that isn't lower than the one before is refused, in BrewScribe's words:
   "The HLT's level after the sparge should be lower than before it."
 - **TYPE THE SPARGE VOLUME INSTEAD**, a quiet text button under the levels, swaps them for one part, "Sparge water,
-  gal" ("The water the sparge used: type it, or step from 5.00."); USE THE HLT'S LEVELS INSTEAD swaps back. Only one of the two is sent, as draft 5 asks.
+  gal" ("The water the sparge used."); USE THE HLT'S LEVELS INSTEAD swaps back. Only one of the two is sent, as draft 5
+  asks.
 
 ### pH
 
@@ -121,8 +125,8 @@ it (after the boil).
 ## SAVE
 
 - **Its word names what it sends:** "SAVE 1.048 SG", "SAVE 6.40 gal", "SAVE pH 5.42" for one reading; "SAVE 2
-  READINGS" for more, with the line above it naming them. With nothing given, "SAVE – –", greyed: "Give a reading
-  first: type it, or step from …" (the first part's start).
+  READINGS" for more, with the line above it naming them. With nothing given, "SAVE – –", greyed: "Give
+  a reading first."
 - **Its small line says what happens to the reminder:** "closes the reminder too" when this SAVE leaves everything the
   reminder asks for recorded; else "the reminder stays for the gravity" (or "for the volume", "for the volume and
   gravity").
@@ -141,8 +145,8 @@ it (after the boil).
   - opened again with everything asked already recorded, the box shows those parts again, empty, rather than an empty
     box.
 - **When it doesn't go that way:** as the pH box: BrewScribe's sentence above SAVE (its 400 and 409 sentences as they
-  are); no answer in 5 s, "BrewScribe didn't answer, so it may not have saved it. SAVE again: it won't be saved
-  twice."; saved but the reminder didn't close; answered on another screen; no connection.
+  are); no answer in 5 s, "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be
+  saved twice."; saved but the reminder didn't close; answered on another screen; no connection.
 
 ## Why this way
 
@@ -156,8 +160,8 @@ it (after the boil).
    BrewScribe pairs them: one row on a touch screen, and no pairing that makes no sense.
 5. **The refractometer's setup is never asked.** It's the brewer's equipment, which BrewScribe already has from his
    page; asking at every sample would be a chore that adds nothing.
-6. **No figure filled in, no SG that isn't read.** The keys start near the likely figure; the SG equivalent is shown,
-   never saved.
+6. **No figure filled in, no SG that isn't read.** The slider and its − and + start near the likely figure; the SG
+   equivalent is shown, never saved.
 
 Not chosen: a box per kind of reading (more to learn, the same steps); questioning a figure outside BrewScribe's
 sliders (a nag about the brewer's own figures).

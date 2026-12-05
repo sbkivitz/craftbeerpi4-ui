@@ -42,13 +42,13 @@ COMPARE PROBES step aside while it is open. From the top:
 
 1. **READY BY**, the time the water is hot, with −1 H, −15, the time, +15 and +1 H, and TODAY or TOMORROW with the date
    ("TOMORROW · SAT 21"). Typing "7", "700" or "7:00" is 07:00. START AT INSTEAD, a quiet button, swaps the label to
-   START AT, the time heating starts. Under the label, what the choice means: "Hot by the time, and held until you
-   press NEXT." or "Heating starts at the time, and held until you press NEXT." Both timings heat the water and hold it;
+   START AT, the time heating starts. Under the label, what the choice means: "Held hot until
+   NEXT" or "Heats from that time, held hot until NEXT." Both timings heat the water and hold it;
    neither moves on by itself (BrewStart 1.3.0.post7: nothing but the brewer's NEXT does, and AutoNext is gone).
-2. **The time in words**, as Robin's pages say it: "The HLT's water is hot by 07:00 tomorrow, Sat 21 Nov: in 9 h 48
-   min." On a simulator it adds the real time: "…, about 10 real minutes at 60×." With START AT: "Heating starts at
-   05:30 tomorrow, Sat 21 Nov: in 8 h 18 min." A time that has passed is refused: "07:00 today has passed. For tomorrow
-   morning, choose TOMORROW."
+2. **The time in words**, as Robin's pages say it: "Hot by 07:00 tomorrow, Sat 21 Nov: in 9 h
+   48 min." On a simulator it adds the real time: "…, about 10 real minutes at 60×." With START AT: "Heating starts at
+   05:30 tomorrow, Sat 21 Nov: in 8 h 18 min." A time that has passed is refused: "07:00 today has passed.
+   Choose TOMORROW."
 3. **Where is the grain tonight?** "Asked once a brew: USE depends on it." IN THE GARAGE (the boil kettle's probe reads
    it, and the button gives its reading) or INDOORS, with 64, 68 or 72 °F, or a typed figure. Neither is pressed until
    it's answered for this brew. CraftBeerPi keeps the answer with the loaded recipe, so it's shown the next time, on
@@ -91,7 +91,7 @@ step 1: ready by 07:00 Sat 21 Nov".
 ### While BrewStart waits
 
 Once START is pressed, BrewStart waits for its heating start (its row says STARTS 05:30). Its box still opens, and says
-so: "BrewStart is waiting: heating starts about 05:30. A change here plans it again at once." The time, the day and the
+so: "Heating starts about 05:30. A change here re-plans it immediately." The time, the day and the
 grain can change, and START AT and READY BY swap. With a BrewStart that takes its settings while it runs
 (`change_settings`, 1.3.0.post6), SET sends the time, the day and Ready by or Start at through it, and it plans again
 from the water as it is. With an older one, the time goes by its `change_time` (1.2.0.post10), and START AT INSTEAD is
@@ -109,8 +109,8 @@ The row is still a button, and the box opens with what BrewStart is doing pinned
 HLT's water to 126.0 °F. A new time here changes when it should be ready; the heating carries on.", or holding: "BrewStart
 is holding the HLT's water at 126.0 °F for you to move it." A new time goes by `change_settings` (an older BrewStart's
 `change_time`), which once the heating has begun moves only the ready time. The grain still changes, as the strike water box's GRAIN changes it. START AT
-INSTEAD swaps here too; chosen while the heating has begun, the time in words says what SET will do: "Heating has
-begun, so Start at's time changes nothing now: the heating carries on." SET keeps the new timing with the step, and
+INSTEAD swaps here too; chosen while the heating has begun, the time in words says what SET will do: "Heating
+has begun, so Start at changes nothing now." SET keeps the new timing with the step, and
 the HLT stays in AUTO, heating or holding (BrewStart 1.3.0.post7's `change_settings`). ALL SETTINGS is there, as
 always.
 
@@ -131,8 +131,8 @@ sends only the settings changed, as `POST /step2/action/{id}` with `{"action": "
 {...}}`, as Brew Day sends `change_time`. A refusal is said under SAVE in BrewStart's own words and logged as failed.
 
 One change says what SAVE will do, under the setting, before it is pressed. (Start at while BrewStart heats changes
-nothing in the heating, which carries on; Brew Day's box says so: "Heating has begun, so Start at's time changes
-nothing now: the heating carries on.") A new vessel, while it heats or holds: "BrewStart is heating the
+nothing in the heating, which carries on; Brew Day's box says so: "Heating has begun, so Start
+at changes nothing now.") A new vessel, while it heats or holds: "BrewStart is heating the
 HLT: SAVE asks before the heating moves." That is the one change that asks, once, as SAVE is pressed, naming what
 happens: "Heating moves from the HLT to the Boil Kettle: the HLT's element stops and the Boil Kettle's starts.", with
 MOVE THE HEATING and KEEP THE HLT. Neither is the default and focus goes to the question's words. MOVE THE HEATING saves
@@ -149,10 +149,10 @@ on the HLT, so at the heating start BrewStart handed over, and the Mash Tun's pu
 - At its heating start BrewStart sets the HLT's target to its own temperature and its AUTO on, and stays the current
   step: its row says HEATING. LOG: BrewStart's "Time to heat - the water should be ready by Sat Nov 21, 07:00.", then
   "BrewStart heating, HLT target 132.4 °F".
-- With the water there, it holds it and asks, whichever its timing: "BrewStart: Hot at 132.4 °F. Move it to the Mash
-  Tun, connect the hoses, then NEXT.", with NEXT STEP, in the title bar; its row WAITING FOR YOU, with the same words
-  under its details, across the row. (Until 25 Nov the words were BrewStart's longer "Strike water hot and holding at
-  …"; the brewer found them too many.) The HLT pump may run while it heats and holds, as
+- With the water there, it holds it and asks, whichever its timing: "BrewStart: The water is at 132.4 °F. Move it to the
+  Mash Tun, connect the hoses, then press NEXT.", with NEXT STEP, in the title bar; its row WAITING FOR YOU, with the
+  same words under its details, across the row. (Until 25 Nov the words were BrewStart's longer "Strike water hot and
+  holding at …"; the brewer found them too many.) The HLT pump may run while it heats and holds, as
   core's HLT_PUMP_WITH_HEAT has it; BrewStart itself switches only the vessel's AUTO and target.
 - Nothing else starts until NEXT. NEXT switches the HLT's AUTO off, and MashIn on the Mash Tun begins with the water in
   the tun. Skipping BrewStart with NEXT STEP before then asks first, and says the tun is still empty.

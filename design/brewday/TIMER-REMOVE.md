@@ -25,7 +25,7 @@ time left. Nothing on the row says so, so he didn't find it.
   kept. The box no longer has REMOVE, as the row has it.
 - **+ TIMER moves up into the TIMERS heading,** beside SOUND, instead of a row of its own under the timers. A new
   timer's box still opens at the end of the list, where the timer will be. While another box is open, + TIMER is greyed
-  and says why: "One timer at a time: close the one that's open first."
+  and says why: "One timer at a time. Close the open one first."
 - **The row has two lines:** the name and its state ("of 15:00", "PAUSED · of 15:00", "ready") over the time, REMOVE and
   START or PAUSE. 95 px tall instead of 70.
 - **A timer that has run out:** OK across its row. After OK it's ready, with REMOVE

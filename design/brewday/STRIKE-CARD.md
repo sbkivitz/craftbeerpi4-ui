@@ -53,9 +53,9 @@ pre-heat "158.6 °F, then malt"; RAISE STRIKE's "HLT 161.0 → 162.9 °F"; NEXT 
 161.0 °F?". BrewStart's row there gives its own temperature, the strike ("165.0 °F · ready by 7:00 AM Sat · HLT 17.7
 gal"), as it heats nothing.
 
-**UNLOAD, greyed while the strike water is on its way**, gives what the HLT heats to: "Craftbeerpi Goldilocks Pale Ale
-is running: Heat strike water, waiting to have the HLT at 161.0 °F by 7:00 AM. Stop it first." and, while it heats,
-"…: Heat strike water, heating the water to 161.0 °F. Stop it first." (v5: 132.2 °F). The same figure is in BrewStart's
+**UNLOAD, greyed while the strike water is on its way**, gives what the HLT heats to: "Recipe running: Heat
+strike water, waiting to have the HLT at 161.0 °F by 7:00 AM. STOP it first." and, while it heats,
+"…: Heat strike water, heating the water to 161.0 °F. STOP it first." (v5: 132.2 °F). The same figure is in BrewStart's
 plan in LOG ("60.6 °F to 161.0 °F takes about 46 min") and its box's line while it heats ("Heating the HLT's water to
 161.0 °F.").
 
@@ -77,8 +77,8 @@ shows.
 - A missing figure, the first one only, quiet: "Needs the strike: set it on Brew Steps.", "Needs the HLT water: …",
   "Needs more HLT water: …", "Needs the mash water: …", "Needs the grain weight: …", "Needs MashIn's temperature: …",
   "Needs the mash tun's control interval at 2 or 5 s: set it on the Hardware page."
-- Holding water hotter than the HLT would heat to after LOWER, the button is greyed and says why: "The water is already
-  at 132.1 °F, and the HLT can't cool it."
+- Holding water hotter than the HLT would heat to after LOWER, the button is greyed and says why: "The HLT is
+  already at 132.1 °F and can't cool."
 
 **MashIn's row**, a plain row: "130.6 °F, then malt · 8.26 gal" (no "mash water", no ratio, no "change"), the
 pre-heat as the core works it out (`dough_in_temperature`) from what the HLT heats to (Goldilocks: "158.6 °F, then malt
@@ -191,10 +191,11 @@ BrewStart's plan in LOG.
 - **MashIn's row:** "130.6 °F, then malt · 8.26 gal", "AFTER MALT ≈123 °F · up to 126 °F once the pump runs", "Stuck
   0.4 °F short of
   130.6 °F for 10 min.", ADD THE MALT NOW, "at 130.2 °F".
-- **The title bar while BrewStart holds the water:** "Hot at 132.2 °F. Move it to the Mash Tun, connect the hoses, then
-  NEXT."
-- **UNLOAD, greyed:** "… is running: Heat strike water, waiting to have the HLT at 132.2 °F by 7:00 AM. Stop it first.",
-  "… Heat strike water, heating the water to 132.2 °F. …", in the older shape "… Strike water, heating to 132.2 °F. …".
+- **The title bar while BrewStart holds the water:** "The water is at 132.2 °F. Move it to the Mash Tun, connect the
+  hoses, then press NEXT."
+- **UNLOAD, greyed:** "Recipe running: Heat strike water, waiting to have the HLT at 132.2 °F by 7:00 AM. STOP it
+  first.", "… Heat strike water, heating the water to 132.2 °F. …", in the older shape "… Strike water, heating to
+  132.2 °F. …".
 - **The strike water step on the HLT:** "132.2 °F", "Heats the water to 132.2 °F" (no question of its own).
 - **A new one's water from a past brew:** WATER FROM "Rye Pale Ale, brewed Sat 7 Nov, the last brew that recorded it.
   This recipe's mash figures lack the volume before the boil or the grain's weight."
