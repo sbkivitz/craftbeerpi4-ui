@@ -86,6 +86,8 @@ const RECIPE_NAME = RECIPE.name;
    (msgHTML, its escaping e); a message of one line is drawn as it always was. On one line, in the event line and what
    a screen reader hears, the lines run on (msgFlat) */
 const msgLines = t => String(t).split("\n");
+/* in the title bar a number keeps its unit on its line where a message wraps: "168 °F", "60 min", "7:00 AM" */
+const keepUnits = t => String(t).replace(/(\d) (?=(?:°[FC]|%|gal|qt|L|oz|lb|g|min|AM|PM)(?![A-Za-z]))/g, "$1\u00a0");
 const msgFlat = t => String(t).replace(/\n/g, " ");
 const msgHTML = (t, cls, e = x => x) => { const [lead, ...items] = msgLines(t); return items.length ? `${e(lead)}<ul class="${cls}">${items.map(i => `<li>${e(i)}</li>`).join("")}</ul>` : e(lead); };
 /* MashIn's question as the mash tun reaches its temperature, in CraftBeerPi's words: the imported recipe's
@@ -1230,7 +1232,7 @@ const SCENES = {
     return s;
   },
   "now2-import": () => n2Heat(n2Run(N2_GO + 100, {ready: null, date: null}), N2_GO + 2),
-  /* the three list questions the title bar centres as it does a one-line message (listFit), two of them with others
+  /* the three list questions the title bar centres where it does a one-line message (barFit), two of them with others
      waiting behind them: #list-mashin MashIn's malt question, #list-sparge the sparge water ready, #list-boil Ready to boil?,
      and #list-book the Recipe Book's one-time notice */
   "list-mashin": () => SCENES["card-asked"](),
@@ -1946,20 +1948,24 @@ function spdPc() { const d = new Date(st.sim.pc + "T00:00:00Z"); return `${tcase
 const spdSay = () => `A new speed restarts CraftBeerPi's clock from this computer's time, ${spdPc()}.`;
 const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
 /* the date line and SPEED (a, c) or the speeds' row (b), left of the time; drawn again only where they change, keeping
-   the focus in them, as the time changes every second. The date's words are drawn twice: .cdz, unseen, holds their
-   room beside the time; .cdl is the date itself, there or above the time (clockRoom) */
+   the focus in them, as the time changes every second. .cdl is the date itself, beside the time or above it
+   (clockRoom). The clock keeps one width all day and every day, so a message's place doesn't move: .cdz, unseen, holds
+   the room of the widest date beside the time (every weekday, day and month stacked in place, the widest of each
+   counting), and on a monitor .ctz, unseen too, the room of the widest time, 12:59, after the time */
+const CDZ_WIDE = [DOW, Array.from({length: 31}, (_, i) => i + 1), MON3].map(a => `<span class="zs">${a.map(v => `<span>${v}</span>`).join("")}</span>`).join(" ");
+const CT_WIDE = (p => p.ap ? `${p.hm}\u2009<span class="ap">${p.ap}</span>` : p.hm)(todParts(12 * 3600 + 59 * 60));
 function spdClock(el, ct) {
   const sim = st.sim, n = sim ? sim.scale : 1, d = clockDay(st.t), phone = matchMedia("(max-width:700px)").matches, real = clockReal();
   const lost = st.link === "lost", P = st.spdPend, fast = n === 1 ? "" : `, running ${n} times as fast`;
   const words = `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MON3[d.getUTCMonth()]}`, when = `${DOW_SAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON_SAY[d.getUTCMonth()]}`;
   const said = real ? `CraftBeerPi's clock, ${when}` : `CraftBeerPi's clock, not the real time: ${when}, ${tod(st.t)}`;
-  const date = `<span class="cdr"><span class="cdz" aria-hidden="true">${words}</span><span class="cdl" aria-hidden="true">${words}</span><span class="sr">${said}</span></span>`;
+  const date = `<span class="cdr"><span class="cdz" aria-hidden="true">${CDZ_WIDE}</span><span class="cdl" aria-hidden="true">${words}</span><span class="sr">${said}</span></span>`;
   const big = SIMTAG === "c" && !phone;
   const sp = !sim ? "" : SIMTAG === "b" && !phone
     ? `<span class="spdrow" role="group" aria-label="Simulator speed${fast}">${spdList().map(v => `<button type="button" data-cmd="spd:set:${v}" aria-pressed="${v === (P || n)}" title="${esc(spdSay())}"${lost || (P && v !== P) ? ` aria-disabled="true" data-why="${lost ? PAUSED : WAIT}"` : ""}>${v}×</button>`).join("")}</span>`
     : b(`spd${big ? " spdc" : ""}`, `<span class="spdw">SIMULATOR</span><span class="spdn"><span class="spdd">· </span>${n}×</span>${big ? "" : CHEV}`, big ? "settings" : "", {cmd: "spd:open", expanded: !!st.spdOpen, controls: "spd-box", label: `Simulator settings, ${n}×${fast}. Open them`, why: lost ? PAUSED : ""}).replace("<button ", '<button aria-haspopup="dialog" ');
   const cs = date + sp;
-  if (el.dataset.sim !== "spd") { el.innerHTML = '<span class="ct"></span><span class="cs"></span>'; el.dataset.sim = "spd"; el._ct = el._cs = null; }
+  if (el.dataset.sim !== "spd") { el.innerHTML = `<span class="ct"></span><span class="ctz" aria-hidden="true">${CT_WIDE}</span><span class="cs"></span>`; el.dataset.sim = "spd"; el._ct = el._cs = null; }
   if (el._ct !== ct) { el.querySelector(".ct").innerHTML = ct; el._ct = ct; }
   if (real !== !el.hasAttribute("data-real")) {
     if (real) { el.removeAttribute("data-real"); el.querySelector(".ct").removeAttribute("aria-hidden"); }
@@ -1973,8 +1979,8 @@ function spdClock(el, ct) {
   }
 }
 /* the date beside the time while its room (.cdr) holds its words (.cdz), above the time once something longer in the
-   title bar has taken the room (data-over); the time's width (--ctw) lines the date up with it there. Measured whenever
-   the room, the words or the time change size */
+   title bar has taken the room (data-over), or the bar has made room (data-cdate, barFit); the time's width (--ctw) lines
+   the date up with it there. Measured whenever the room, the words or the time change size */
 let clockRO = null;
 function clockRoom() {
   const el = $("#clock"), r = el && el.querySelector(".cdr"), z = el && el.querySelector(".cdz"), t = el && el.querySelector(".ct");
@@ -5295,7 +5301,7 @@ function bannerHTML() {
   const ph = phOffer(x), act = ph ? phActsHTML(x, ph) : acts.map(y => b(y.sec ? "act sec" : "act", busy && (acts.length === 1 || busy === y.dir || busy === y.cmd) ? "SENDING…" : y.label, y.hold && !busy ? "hold to start" : "", {cmd: y.cmd, why: busy ? WAIT : "", hold: y.hold})).join("");
   /* the title in capitals, but a unit's own spelling kept: "CHECK MASH pH". A message of several lines has its title
      and its lead on one line (.mh), the lead wrapping under itself, then its items as a bulleted list */
-  const title = `<b>${esc(x.title).replace(/\bpH\b/g, '<span class="nc">pH</span>')}${x.more ? ` · ${x.more} more waiting` : ""}</b>`, [lead, ...items] = msgLines(x.text.replace("{age}", `<span id="ban-age">${st.age}</span>`));
+  const title = `<b>${esc(x.title).replace(/\bpH\b/g, '<span class="nc">pH</span>')}${x.more ? ` · ${x.more} more waiting` : ""}</b>`, [lead, ...items] = msgLines(keepUnits(x.text).replace("{age}", `<span id="ban-age">${st.age}</span>`));
   const words = items.length ? `<span class="mh">${title}<span class="ld">${lead}</span></span><ul class="bl">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : title + lead;
   return `${x.tone === "prompt" ? ICON.bell : ICON.warn}<span class="msg">${words}</span>${act}`;
 }
@@ -5950,20 +5956,29 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
-/* a list in the title bar keeps the brewery's name beside it while every line fits on one line there; where one would
-   wrap, the name steps aside (data-wide on the bar, brew-day.css) so the list keeps its lines and the bar its height.
-   Decided each time with the name in place, so it never sticks */
-function listFit() {
-  const bn = $("#banner"), tb = bn && bn.closest(".topbar");
-  if (!tb) return;
-  tb.removeAttribute("data-wide");
-  if (!bn.hasAttribute("data-list") || !matchMedia("(min-width:1180px)").matches) return;
-  const wraps = [...bn.querySelectorAll(".ld, li")].some(e => { const lh = parseFloat(getComputedStyle(e).lineHeight); return lh > 0 && e.getBoundingClientRect().height > lh * 1.5; });
-  if (wraps) tb.setAttribute("data-wide", "");
+/* a message's place in the title bar: between the brewery's name and the connection, the same for every message, one
+   line or a list. Where it is narrower than MSG_ROOM, room for a list's lines (the sparge water's, 849 px, is the widest),
+   CraftBeerPi's date goes above the time (data-cdate); then, on a simulator, SIMULATOR on a small line over the speed
+   (data-csim); if that still isn't enough, the name steps aside while a message shows (data-aside), and every message
+   is centred between the bar's left edge and the connection (brew-day.css).
+   Decided from the bar's own parts, with all three undone first, each time the bar is drawn or resized, never from the
+   message */
+const MSG_ROOM = 860;
+function barFit() {
+  const tb = document.querySelector("[data-layout=b] .topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link");
+  if (!tb || !br || !ln) return;
+  ["data-cdate", "data-csim", "data-aside"].forEach(a => tb.removeAttribute(a));
+  if (!matchMedia("(min-width:1180px)").matches) return;
+  const gap = parseFloat(getComputedStyle(tb).columnGap) || 16, room = () => ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap;
+  if (room() >= MSG_ROOM) return;
+  tb.setAttribute("data-cdate", "");
+  if (room() >= MSG_ROOM) return;
+  if (tb.querySelector("#clock .spd:not(.spdc)")) { tb.setAttribute("data-csim", ""); if (room() >= MSG_ROOM) return; }
+  tb.setAttribute("data-aside", "");
 }
 function bxFit() {
   const root = document.documentElement.style, bh = $(".brewhouse");
-  listFit();
+  barFit();
   root.setProperty("--bx", "0px");
   if (!st || !st.banner || !st.banner.text.includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
   const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
@@ -5991,8 +6006,10 @@ function renderAll() {
      words a narrow column */
   bn.toggleAttribute("data-long", !!(st.banner && (st.banner.act || st.banner.acts) && (st.banner.text.length > LONG_Q || st.banner.text.includes("\n") || phx || (st.banner.acts || []).some(a => a.cmd === "b:heatnow"))));
   bn.toggleAttribute("data-ph", !!phx);
-  /* a message sent as a list: drawn as a lead and its items, centred as every message is (listFit) */
+  /* a message sent as a list: drawn as a lead and its items, centred where every message is (barFit); data-msg, any
+     message rather than NO ALARMS, which the brewery's name steps aside for where the bar is narrow */
   bn.toggleAttribute("data-list", !!(st.banner && st.banner.text.includes("\n")));
+  bn.toggleAttribute("data-msg", !!st.banner);
   bn.innerHTML = bannerHTML();
   requestAnimationFrame(bxFit);
   if (bf) bn.querySelector(`[data-cmd="${bf}"]`)?.focus({preventScroll: true});

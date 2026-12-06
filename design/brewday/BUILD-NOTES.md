@@ -9335,7 +9335,7 @@ passed time valid and plain, the row's hint, the box's HEAT NOW held, the too-so
 ELEMENT row with Start at or no time, the no-power question with HEAT NOW), `hsw_presses` 96 (ADD AS STEP 1's hint);
 `unload_presses` 68 as before. All pass, with no page errors. The rest of the suites are for the bench's full run.
 
-## Title-bar lists centred (5 Dec): ready to build
+## Title-bar lists centred (5 Dec): replaced by "One place for every message (6 Dec)" below
 
 A message sent as a list sits centred in the title bar, in the same place as a one-line message, with or without
 "· 2 more waiting". Round 3 had the brewery's name step aside for every list and set the list against the left edge;
@@ -9393,6 +9393,67 @@ two lines, so START was taller than STOP and NEXT STEP.
 #dce9f7 on the blue button, 4.1:1. It is now white, 5.08:1. The greyed button's line is unchanged.
 
 **brewday-extra.css:** the strike card's blue button's small line `#fff`.
+## One place for every message (6 Dec): ready to build
+
+Replaces "Title-bar lists centred (5 Dec)". The design check on post99 found lists still off centre: at 1366 the name
+stepped aside for a list and the list sat 127 px left of a one-line message; at 1600 and 1440 lists sat up to 41 px
+right. Even one-line messages moved up to 36 px at 1920, with their length. The cause: the title bar's parts shrank to
+make room for whatever the message said (the name onto two lines, the date above the time), so the space a message is
+centred in changed with every message. The drawing did the same, and the old check measured each list against that
+moving space, so it passed.
+
+**The rule:** on a monitor or laptop (1180 px and wider), nothing in the title bar changes size for a message.
+
+- The brewery's name, the connection, ALL OFF and the clock keep their sizes; none of them shrinks (`flex: none`).
+- The connection keeps room for "No connection" (`min-width: 7.75em`), so a lost connection doesn't move a message.
+- The clock keeps room for its widest time, 12:59 PM (an unseen copy, `.ctz`, after the time), and its widest date
+  (every weekday, day and month stacked unseen in `.cdz`), so 10:00 and midnight don't move a message either. The time
+  stays against the date; the spare room is after it.
+- A message, one line or a list, is centred between the name and the connection. A long one wraps inside that space.
+
+Where that space is narrower than 860 px (the sparge list needs 849), the bar makes room in steps. It decides from its
+own parts and the screen's width only, the same for every message, each time it is drawn or resized (`barFit`):
+
+1. CraftBeerPi's date goes above the time, always (`data-cdate` on `.topbar`).
+2. On a simulator, SIMULATOR goes on a small line over the speed, as on a phone (`data-csim`).
+3. If that's still not enough, the name steps aside while any message shows (`data-aside`; `data-msg` on the banner).
+   Every message is then centred between the bar's left edge and the connection. With no message the name is back,
+   and NO ALARMS sits between it and the connection.
+
+What the brewer sees: at 1920 the bar is as today. At 1600 and narrower the date always sits above the time (it already
+did whenever a long message took its room), and the name steps aside for every message, not only lists.
+
+Also in this commit:
+
+- In the title bar a number keeps its unit on its line ("168 °F", "60 min", "7:00 AM"; `keepUnits`). At 1180 on a
+  simulator the sparge question had split "168" from "°F".
+- Narrower than 1180 px, a list's lead goes under its title, at the message's full width, where less than 16em is left
+  beside the title. On a phone the lead had been squeezed into a column of a word or two (post99, picture 051). On a
+  monitor nothing changes.
+- With the mouse over RAISE STRIKE, LOWER STRIKE or ADD THE MALT NOW, the small line stays white: 4.55:1 on the hover
+  blue (it went grey, 2.5:1, under the general rule that greys a button's small line on hover). The current step's
+  BrewStart and mash water rows take a slightly darker hover blue, `#21609c` (was `#23629f`), so their amber hint is
+  4.58:1 (was 4.44:1).
+- The boil kettle's power stays on screen at 1180 x 820 on a simulator at "Ready to boil?" and at BrewScribe's before-boil
+  question (5 px below it in the drawing before; 8 px on post98).
+
+Checked: the hop alert, the four lists, BrewScribe's and BrewStart's long questions, a lost connection, and the clock at
+9:59 and 10:00 all centred within 2 px of each other, the bar's parts unmoved, at 1920, 1600, 1440, 1366, 1280 and 1180,
+on a CraftBeerPi and on a simulator (today's build fails 94 of these 217 checks). A long brewery name was checked too.
+Every button's small line with the mouse over it, in every moment at 1920.
+
+Still open, outside the widths checked: from 1024 to 1179 px the message sits in the title bar beside the name, so a
+list there is narrow and tall (about 290 px at 1024). It was like that before; the steps above apply from 1180 px.
+
+**screen.js / brewday.css:** drop `listFit` and `data-wide`. Add `barFit` where `listFit` was called: undo the three
+attributes, measure the room as the connection's left minus the name's right minus two gaps, then add `data-cdate`,
+`data-csim` (only on a simulator) and `data-aside` in turn until the room is 860 px or more. Set `data-msg` on the banner
+while a message shows. In CSS at 1180 px and wider: the name, connection, ALL OFF and clock `flex: none`; the
+connection's `min-width`; `.ctz` and the stacked `.cdz`; the date-above rule for `data-cdate`; the phone's compact
+SIMULATOR rules for `data-csim`; the name hidden by `.topbar[data-aside]:has(>.banner[data-msg]) .brand`. Add the
+no-break space between a number and its unit in the banner's text, `:not(.cuse)` in the hover rule, the
+hover blue `#21609c`, and below 1180 px the lead's `flex: 1 1 16em` with `flex-wrap: wrap` on its row.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

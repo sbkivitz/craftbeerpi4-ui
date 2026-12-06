@@ -54,11 +54,16 @@ html.bare .mock{display:none}
 .clock[data-sim=tag]{display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .clock .cd{order:-1;display:inline-block;padding:4px 7px 3px;border:1px solid #3c7fcc;border-radius:4px;background:#0d2b48;font:600 15px/1 var(--cond);letter-spacing:.08em;color:#9bcbff;white-space:nowrap}
 .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* on a monitor or laptop only the alarm or prompt gives way to a long message in the title bar (it wraps): ALL OFF keeps
-   its shape and the clock its digits. Narrower, both still give way, so the prompt doesn't grow taller still. The
-   clock gives way first, down to SPEED and the time: the date's room goes before anything else does */
-@media (min-width:1180px){.alloff{flex:none}}
+/* on a monitor or laptop the title bar's parts keep their size whatever a message says: the brewery's name, the
+   connection (with room for "No connection"), ALL OFF and the clock (with room for its widest time, .ctz). So every
+   message, one line or a list, is centred in one place, and a long one wraps inside it. Where that place is narrower
+   than a list needs (barFit, brew-day.js), the bar makes room in steps, decided from its own parts and never from the
+   message: CraftBeerPi's date goes above the time (data-cdate); on a simulator, SIMULATOR goes on a small line over the
+   speed, as on a phone (data-csim); if that isn't enough, the brewery's name steps aside while a message shows
+   (data-aside, below). Narrower than 1180 px these steps don't apply: the clock still gives way first, down to SPEED
+   and the time, and on a phone or a small tablet a message has a row of its own */
 .clock{flex:0 100000 auto;min-width:min-content}
+@media (min-width:1180px){.alloff,.clock,.link{flex:none}.link{min-width:7.75em}[data-layout=b] .topbar .brand{flex:none}}
 /* a simulator's clock (SIMTAG a, b, c): SIMULATOR · 60×, a button in the title bar's button look (ALL OFF's steel edge,
    at 1px), left of the date and the time, all on one line. It opens SIMULATOR SETTINGS below (.spdbox); ?simtag=b puts the speeds
    there in a row, the one it runs at pressed; ?simtag=c makes SPEED two lines as tall as ALL OFF, the bar 16px taller */
@@ -74,13 +79,23 @@ html.bare .mock{display:none}
    speed other than 1×), the time and the date are in italics and Note Amber. On a phone, under the time */
 .clock[data-sim=spd]{display:grid;grid-template-columns:auto minmax(0,max-content) auto;align-items:center;justify-content:end}
 .clock[data-sim=spd] .cs{display:contents}
-.clock[data-sim=spd] .ct{grid-area:1/3}
+.clock[data-sim=spd] .ct{grid-area:1/3;justify-self:start}
+.clock .ctz{display:none}
+@media (min-width:1180px){.clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}.topbar[data-cdate] .clock .cdz{display:none}
+  .topbar[data-csim] .clock .spd:not(.spdc){min-height:44px;padding:0 6px}
+  .topbar[data-csim] .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
+  .topbar[data-csim] .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
+  .topbar[data-csim] .clock .spd:not(.spdc) .spdd{display:none}
+  .topbar[data-csim] .clock .spd:not(.spdc) .spdn{grid-area:n}
+  .topbar[data-csim] .clock .spd:not(.spdc) .chev{grid-area:c}}
 .clock[data-sim=spd] :is(.spd,.spdrow){grid-area:1/1;margin-right:12px}
 .clock .cdr{grid-area:1/2;position:relative;padding-right:12px}
 .clock .cdz{display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
+.clock .cdz .zs{display:inline-grid}
+.clock .cdz .zs>span{grid-area:1/1}
 .clock :is(.cdl,.cdz){font:600 16px/1 var(--cond);letter-spacing:.08em;color:var(--text-2);white-space:nowrap}
 .clock .cdl{position:absolute;top:-.5em;right:12px}
-@media (min-width:701px){.clock[data-over] .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}}
+@media (min-width:701px){:is(.clock[data-over],.topbar[data-cdate] .clock) .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}}
 .clock[data-real=no] :is(.ct,.cdl,.cdz){font-style:italic;color:#ffd9a0}
 .clock .spd{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border:1px solid #7d8fa2;border-radius:var(--r);background:var(--panel-2);color:var(--text);font:700 16px/1 var(--cond);letter-spacing:.06em;white-space:nowrap}
 .clock .spd .lb{display:inline-flex;align-items:center;gap:6px}
@@ -146,10 +161,12 @@ html.bare .mock{display:none}
 .banner .msg .bl{margin:4px 0 0;padding:0 0 0 22px;list-style:disc}
 .banner .msg .bl li+li{margin-top:2px}
 /* its title and its lead on one line: the title as for any message, then, after a gap, the lead in the words' own
-   weight, wrapping under itself */
+   weight, wrapping under itself. Narrower than 1180 px (a tablet or a phone), where less than 16em is left beside the
+   title, the lead goes under it at the message's full width rather than into a column of a word or two */
 .banner .msg .mh{display:flex;align-items:baseline;column-gap:12px}
 .banner .msg .mh b{flex:0 1 auto}
 .banner .msg .mh .ld{flex:1 1 0}
+@media (max-width:1179px){.banner .msg .mh{flex-wrap:wrap;row-gap:2px}.banner .msg .mh .ld{flex:1 1 16em}}
 .banner .act{position:relative;overflow:hidden;flex:none;min-height:48px;padding:0 20px;border:0;border-radius:var(--r);background:#f4f6f8;color:#10161c;font:700 18px/1 var(--cond);letter-spacing:.06em}
 /* an answer that puts heat on (START THE BOIL) is held, as START is, and says so under its name */
 .banner .act small{position:relative;display:block;margin-top:3px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
@@ -244,9 +261,9 @@ html.bare .mock{display:none}
 .seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover,.tgtbtn:not([aria-disabled=true]):hover,.cmdbtn:not([aria-disabled=true]):hover{background:#253545}
 /* under the pointer, a button's second line, and a timer's state, turn Soft Steel: Dim Steel on the hover slate is 4.46:1.
    A pressed choice, the target's amber "no target", the blue main actions of the timer editor and BrewStart's box, the
-   strike water's USE (blue, or amber while it waits for the grain), OK on a timer that has run out, that timer's amber
-   state and a greyed button keep their own colours */
-.seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover small,.tgtbtn:not(.notgt):not([aria-disabled=true]):hover small,.cmdbtn:not([aria-pressed=true]):not([aria-disabled=true]):not(.tgo):not(.tok):not(.swuse):not(.bsgo):not(.phgo):hover small,.trow:not([data-state=done]) .tsel:not([aria-disabled=true]):hover .ts{color:var(--text-2)}
+   strike water's USE (blue, or amber while it waits for the grain), the strike card's blue RAISE STRIKE, LOWER STRIKE and
+   ADD THE MALT NOW, OK on a timer that has run out, that timer's amber state and a greyed button keep their own colours */
+.seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover small,.tgtbtn:not(.notgt):not([aria-disabled=true]):hover small,.cmdbtn:not([aria-pressed=true]):not([aria-disabled=true]):not(.tgo):not(.tok):not(.swuse):not(.bsgo):not(.phgo):not(.cuse):hover small,.trow:not([data-state=done]) .tsel:not([aria-disabled=true]):hover .ts{color:var(--text-2)}
 .tgtbtn,.cmdbtn{border:1px solid var(--edge);border-radius:var(--r)}
 .seg button[aria-disabled=true],.tgtbtn[aria-disabled=true],.cmdbtn[aria-disabled=true]{color:var(--text-3)}
 .note{margin:0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
@@ -559,7 +576,7 @@ li.step[aria-current=step] .s{white-space:normal}
 .stepb,.bsnew{display:block}
 button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .step.bs:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#253545}
-.step.bs[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#23629f}
+.step.bs[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#21609c}
 .step.bs[aria-disabled=true],.bsadd[aria-disabled=true]{cursor:not-allowed}
 .steps :is(.step.bs,.bsadd):focus-visible{outline-offset:-3px}
 .step .bsh{display:block;margin-top:3px;font:500 clamp(12px,calc(3.9 * var(--pu)),14px)/1 var(--cond);letter-spacing:.04em;color:var(--text-3)}
@@ -669,7 +686,7 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 /* the MashIn row as the way to the mash water's box, as BrewStart's row is (mwRowHTML), and the box itself in
    BrewStart's box's look (mwHTML) */
 .step.mwrow:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#253545}
-.step.mwrow[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#23629f}
+.step.mwrow[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#21609c}
 .step.mwrow[aria-disabled=true]{cursor:not-allowed}
 .steps .step.mwrow:focus-visible{outline-offset:-3px}
 .step.mwrow .s{min-width:64px}
@@ -1301,11 +1318,11 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 /* desktop: one fixed screen; taller by --bx only when a list in the title bar doesn't fit even with the drawing at its
    floor (bxFit, brew-day.js) */
 @media (min-width:1180px){.app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}}
-/* a message sent as a list (data-list) stays centred, as every message does. On a monitor, only where its lines would
-   wrap beside the brewery's name (data-wide, listFit), the name steps aside while it shows, still there for a screen
-   reader, and the message takes its width; the connection, ALL OFF and the clock keep their places at the right. The
-   name is back when the message goes */
-@media (min-width:1180px){[data-layout=b] .topbar[data-wide]:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
+/* where the bar is too narrow for a list beside the brewery's name even with the date above the time (data-aside,
+   barFit), the name steps aside while any message shows (data-msg), one line or a list, still there for a screen reader;
+   every message is then centred between the bar's left edge and the connection. The connection, ALL OFF and the clock
+   keep their places. With no message the name is back, and NO ALARMS sits between it and the connection */
+@media (min-width:1180px){[data-layout=b] .topbar[data-aside]:has(>.banner[data-msg]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
 /* while a timer's editor is open, the step list (by hand, the recipe book and its two links) makes way for it, rather
    than shrinking to a sliced row, and so does the strike water box, unless it is the box open (data-pb). The header
    still says which step runs, and alerts still come in the title bar. All back when it closes */
