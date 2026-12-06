@@ -2524,7 +2524,7 @@ function bsGo() {
   const r = st.recipe, s = RECIPE.steps[0];
   if (!r || !s || s.type !== "BrewStart") return {};
   if (pbFresh()) return bsAhead(s) ? {hint: s.start ? `heats from ${todS(s.start)}` : `ready by ${todS(s.ready)}`, now: "start"} : {hint: "heats immediately"};
-  return r.cur === 0 && bsWaits() ? {now: "heat"} : {};
+  return r.cur === 0 && (bsWaits() || bsIdle()) ? {now: "heat"} : {};
 }
 /* START NOW, or HEAT NOW once started, across the column under START, STOP and NEXT STEP. Both switch the element on,
    so both are held for one second, as START is (The Held Heat Rule), and under them, until one has been held in this
@@ -2544,7 +2544,7 @@ function bsNowHTML(G, pC, pS, sOff) {
    POST /step2/action/{id}), which heats as if its time had come, the time kept (bsGoHot) */
 function bsHeatNowCmd() {
   const r = st.recipe, s = r && RECIPE.steps[r.cur];
-  if (!s || s.type !== "BrewStart" || !bsWaits() || st.pend.bs) return;
+  if (!s || s.type !== "BrewStart" || !(bsWaits() || bsIdle()) || st.pend.bs) return;
   send("bs", "heatnow", `${s.n}: heat now`, () => bsGoHot(s));
 }
 /* NEXT STEP's question. Skipping BrewStart as the strike water step before it holds the water (while it waits or heats)
@@ -4350,11 +4350,13 @@ function bsLateWords(at, t, by) {
   const late = t - at, h = Math.round(late / 3600), m = Math.round(late / 60);
   return `It's ${tod(t)}, ${late >= 5400 ? `${h} hours` : `${m} minute${m === 1 ? "" : "s"}`} after the ${by} you set, so the heating didn't start by itself. Hold HEAT NOW to heat the water.`;
 }
-const bsLateBanner = (n, text) => ({tone: "prompt", title: n, text, acts: [{label: "HEAT NOW", cmd: "b:heatnow", dir: "heatnow", hold: true}], late: true});
+const bsLateBanner = (n, text) => ({tone: "prompt", title: n, text, acts: [{label: "HEAT NOW", cmd: "b:heatnow", dir: "heatnow", hold: true}, {label: "OK", cmd: "b:ok", dir: "ok", sec: true}], late: true});
 /* HEAT NOW, in the recipe column while BrewStart waits for its time, or on its question (late, or no element power):
-   BrewStart's HeatNow heats the HLT at once (bsHeat), its time kept, and says so in its words (notify_heat_now) */
+   BrewStart's HeatNow heats the HLT at once (bsHeat) and forgets its time, which no longer applies, so the row says
+   it heats when the step starts; it says so in its words (notify_heat_now) */
 function bsGoHot(s) {
   st.recipe.bsNow = false;
+  Object.assign(s, {ready: null, start: null, date: null});
   soon(() => logEvent(`${s.n}: Heating the ${KNAME[s.k]} to ${bsTo(s).toFixed(1)} °F now, as you asked.`, "from CraftBeerPi", ""));
   bsHeat(s);
 }
@@ -4424,6 +4426,9 @@ function swMovedIn(s) {
    once. A recipe without BrewStart has + BrewStart above its first step, which opens the box for a new one. On one
    screen the box takes the step list's room, as the pre-brew check's box does; where the page scrolls it sits where
    the list is */
+/* BrewStart running but not heating and asking nothing, as after OK on its late question: HEAT NOW in the recipe
+   column is then the way to heat */
+const bsIdle = () => { const r = st.recipe, s = r && RECIPE.steps[r.cur]; return !!s && s.type === "BrewStart" && r.state === "running" && !r.bsHeat && !(st.banner && st.banner.title === s.n); };
 const bsWaits = () => { const r = st.recipe, s = r && RECIPE.steps[r.cur]; return !!s && s.type === "BrewStart" && r.state === "running" && typeof r.wait === "string" && r.wait.startsWith("STARTS "); };
 /* BrewStart before its heating has begun: on a recipe not begun, and while it waits. Its row then gives its day, and
    USE waiting for the grain opens its box (after that, the strike water box's GRAIN) */

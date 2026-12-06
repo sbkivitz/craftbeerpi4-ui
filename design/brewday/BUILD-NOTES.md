@@ -9147,7 +9147,7 @@ approved. Every other line keeps its title.
 **screen.js:** where LOG writes a notification as "<title>: <text>", write the text alone when it starts with
 "<title> ". Nothing else changes.
 
-## Start now, simpler (5 Dec): ready to build for the brewer's test
+## Start now, simpler (5 Dec): approved, ready to build
 
 The brewer turned down the START NOW | SET A TIME switch ("too many layers… SIMPLE AND OBVIOUS") and said what he wants:
 "I want BrewStart to keep working as-is but to default to current time unless I set a time in the future for start at
@@ -9220,8 +9220,8 @@ with the switch, stays on the branch `start-now` for reference. Figures are Test
   On time, LOG only: "Heating now. The water will be ready by 7:00 AM." The box's too-soon HEAT NOW logs the same
   words.
 - After CraftBeerPi was off, hours past the time, with nobody pressing anything: a question, "It's 11:20 AM, 4 hours
-  after the 7:00 AM you set, so the heating didn't start by itself. Hold HEAT NOW to heat the water." Its only button
-  is HEAT NOW, held. Answered, LOG says "Heat strike water answered: Heat now", BrewStart's "Heating the HLT to
+  after the 7:00 AM you set, so the heating didn't start by itself. Hold HEAT NOW to heat the water." Its buttons are HEAT NOW, held, and OK. OK only closes it: nothing heats, and
+HEAT NOW stays in the recipe column. Answered, LOG says "Heat strike water answered: Heat now", BrewStart's "Heating the HLT to
   132.0 °F now, as you asked.", then the heating line.
 - Ready by with no element power, at START: "Ready by needs the HLT element's power to plan the heating. Give it with
   ALL SETTINGS, or hold HEAT NOW to heat the water now." Its buttons are ALL SETTINGS and HEAT NOW, held. SET's
@@ -9259,7 +9259,10 @@ with the switch, stays on the branch `start-now` for reference. Figures are Test
 - "A time in the future", which decides the row, the box's words, START's hint, START NOW and the ELEMENT row:
   StartTime on its day later than CraftBeerPi's clock. Its day is StartDate with Mode Date; before START, Today is
   today and Tomorrow is tomorrow on CraftBeerPi's clock, as BrewStart counts them from START.
-- The late question is BrewStart's notification whose action is Heat now (its `action_heat_now`): that button is held.
+- The late question is BrewStart's notification with Heat now (its `action_heat_now`), held, and OK.
+- HEAT NOW in the recipe column shows while BrewStart waits for its time, and whenever it is running, not heating and
+  asking nothing (after OK on the late question).
+- After HEAT NOW BrewStart forgets its time for this brew (as post18 does): the row loses "ready by 7:00 AM".
 
 **What screen.js must change**
 
@@ -9297,7 +9300,7 @@ with the switch, stays on the branch `start-now` for reference. Figures are Test
 **The hold.** The Held Heat Rule now lists START NOW and HEAT NOW (DESIGN.md). START NOW and START are held for one
 second, as are HEAT NOW in the column, the box and the title bar, and HEAT NOW AND GO.
 
-**Left open for the review**
+**Left open** (the brewer approved the trial on 5 Dec as built)
 
 - START's hint with Ready by is "ready by 7:00 AM", not "heats from 6:17 AM": before START no plan exists to give the
   heating start. For the same reason START NOW shows for a Ready by too soon to wait for, where START would heat now
@@ -9308,10 +9311,8 @@ second, as are HEAT NOW in the column, the box and the title bar, and HEAT NOW A
 - How late counts as "late" after a restart is BrewStart's; the mockup draws 4 hours.
 - The on-time words for a Ready by too soon ("Heating now. The water will be ready by 7:00 AM.") were written here;
   post18's own may differ.
-- HeatNow keeps the time, so after HEAT NOW the row still says "ready by 7:00 AM" while it heats, and BrewStart says
-  its existing "Heating the HLT to 132.0 °F now, as you asked."
-- HEAT NOW in the column shows only while BrewStart waits for a planned time. During the late and no-power questions
-  HEAT NOW is in the title bar only.
+- BrewStart still says its existing "Heating the HLT to 132.0 °F now, as you asked." after HEAT NOW.
+- During the late and no-power questions HEAT NOW is in the title bar only; after OK it is in the column.
 
 **Moments**, on brew morning with the recipe's strike, each also with `?recipe=goldilocks`: `#now2-blank` (loaded
 with no time), `#now2-box` (its box), `#now2-pastbox` (loaded at 7:30 AM with Ready by 7:00 AM: the box),
