@@ -2532,7 +2532,7 @@ function recipeHTML() {
 function bsGo() {
   const r = st.recipe, s = RECIPE.steps[0];
   if (!r || !s || s.type !== "BrewStart") return {};
-  if (pbFresh()) return bsAhead(s) ? {hint: s.start ? `heats from ${todS(s.start)}` : `ready by ${todS(s.ready)}`, now: "start"} : {hint: "heats immediately"};
+  if (pbFresh()) return bsAhead(s) ? {hint: "hold to start", now: "start"} : {hint: "hold to start"};
   return r.cur === 0 && (bsWaits() || bsIdle()) ? {now: "heat"} : {};
 }
 /* START NOW, or HEAT NOW once started, across the column under START, STOP and NEXT STEP. Both switch the element on,

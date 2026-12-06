@@ -9355,6 +9355,44 @@ built that way (post97, post98), MashIn's malt question, the sparge water ready 
 bar is drawn when any `.ld` or `li` in the message is taller than 1.5 lines with the name in place; clear it first each
 time, and again on resize.
 
+## Design-check fixes (5 Dec): ready to build
+
+Three faults the design check found walking a brew on post98, at 1920, 1366 and a phone.
+
+**1. A step's name ran into its state.** At 1366 and on phones, "Saccharification" ran into "WAITING FOR YOU" (and
+into "STARTS 5:53 AM"). The drawing did the same: the name's column could shrink below its longest word while the state
+kept to one line.
+
+- The name's column is never narrower than the name's longest word: the row's columns are
+  `36px minmax(min-content, 1fr) auto`.
+- On the current step, the state goes over two lines at its spaces where the name and the state don't both fit:
+  `white-space: normal` on its `.s`, with a clock time (`.wt`, "5:53 AM") kept in one piece. Where both fit, the state
+  stays on one line, as before. So "WAITING FOR YOU" goes over two lines beside "Saccharification" at 1366 and on a
+  phone; the timer "23:41 LEFT" stays on one line.
+- BrewStart's and the strike water step's rows (`button.step`) get the same columns; their state and small hint keep
+  their own fitting (`bsFit`), unchanged.
+- Checked: every row, in 8 moments, with the recipe's names, "Saccharification" and "Verzuckerungsrast", with the current
+  step running, WAITING FOR YOU, HEATING and STARTS 5:53 AM, at 1920, 1366, 390 and 360: no name touches its state and
+  no state leaves its row. A one-word name as wide as 13 capital Ws still fits beside the timer at 360.
+
+**screen.js / brewday-extra.css:** the same two rules on the recipe column's plain step rows. Nothing to measure.
+
+**2. START, STOP and NEXT STEP were uneven.** Before the brew starts, START's small line "heats immediately" went over
+two lines, so START was taller than STOP and NEXT STEP.
+
+- START's small line is "hold to start" in every case, as HEAT NOW's and the title bar's held buttons say. When the
+  water will be hot is on step 1's row ("heats when the step starts", "ready by 7:00 AM", "start at 5:30 AM"), and
+  START NOW, where it shows, still says "heats immediately", so nothing is lost.
+- Checked: the three the same height, each small line on one line, with START alone and with START NOW, at 1920,
+  1440, 1280, 1180, 390 and 360.
+
+**screen.js:** START's small line is always "hold to start"; drop the "heats immediately", "ready by …" and
+"heats from …" choices for it.
+
+**3. RAISE STRIKE's small line was too faint.** "HLT 152.0 → 160.5 °F" under RAISE STRIKE (and LOWER STRIKE) was
+#dce9f7 on the blue button, 4.1:1. It is now white, 5.08:1. The greyed button's line is unchanged.
+
+**brewday-extra.css:** the strike card's blue button's small line `#fff`.
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was
