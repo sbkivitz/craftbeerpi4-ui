@@ -106,6 +106,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", 
    bulleted list (msgHTML, its escaping e); a message of one line is drawn as it always was. On one line, in the event
    line and what a screen reader hears, the lines run on (msgFlat) */
 const msgLines = t => String(t).split("\n");
+/* in the title bar a number keeps its unit on its line where a message wraps: "168 °F", "60 min", "7:00 AM" */
+const keepUnits = t => String(t).replace(/(\d) (?=(?:°[FC]|%|gal|qt|L|oz|lb|g|min|AM|PM)(?![A-Za-z]))/g, "$1\u00a0");
 const msgFlat = t => String(t).replace(/\n/g, " ");
 const msgHTML = (t, cls, e = x => x) => { const [lead, ...items] = msgLines(t); return items.length ? `${e(lead)}<ul class="${cls}">${items.map(i => `<li>${e(i)}</li>`).join("")}</ul>` : e(lead); };
 const f1 = n => n == null ? "– –" : n.toFixed(1);
@@ -550,11 +552,14 @@ const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="
    simulator the SIMULATOR button, "SIMULATOR · 60×", which opens the simulator's settings (spdDraw), stands left of them,
    there at 1× too, so the speed can always be changed. A clock at another speed on a CraftBeerPi that isn't a simulator has its speed on the date line.
    Where the clock isn't the real time (clockNow's real), the time and the date are in italics and Note Amber
-   (data-real), and a screen reader hears "CraftBeerPi's clock, not the real time: …" with the date and the time. The
-   date's words are drawn twice: .cdz, unseen, holds their room beside the time; .cdl is the date itself, there or
-   above the time (clockRoom). On a phone the date and the button, SIMULATOR on a small line over the speed, go under the time. Until CraftBeerPi has said where its
+   (data-real), and a screen reader hears "CraftBeerPi's clock, not the real time: …" with the date and the time. .cdl is
+   the date itself, beside the time or above it (clockRoom). The clock keeps one width all day and every day, so a
+   message's place doesn't move: .cdz, unseen, holds the room of the widest date beside the time (every weekday, day and
+   month stacked in place, the widest of each counting), and on a monitor .ctz, unseen too, the room of the widest time,
+   12:59, after the time. On a phone the date and the button, SIMULATOR on a small line over the speed, go under the time. Until CraftBeerPi has said where its
    clock is, the time's dashes alone. Drawn again only where they change, keeping the focus in them, as the time
    changes every second */
+const CDZ_WIDE = [DOW, Array.from({length: 31}, (_, i) => i + 1), MON3].map(a => `<span class="zs">${a.map(v => `<span>${v}</span>`).join("")}</span>`).join(" ");
 function clockSet() {
   const el = $("#clock");
   if (!el) return;
@@ -566,15 +571,16 @@ function clockSet() {
     return;
   }
   const {day, scale: n, real} = c, fast = n === 1 ? "" : `, running ${n} times as fast`;
-  const words = [`${DOW[day.w]} ${day.d} ${MON3[day.m]}`, !sim && n !== 1 ? `${n}× SPEED` : ""].filter(Boolean).join(" · ");
+  const speed = !sim && n !== 1 ? `${n}× SPEED` : "", words = [`${DOW[day.w]} ${day.d} ${MON3[day.m]}`, speed].filter(Boolean).join(" · ");
   const when = `${DOW_SAY[day.w]} ${day.d} ${MON_SAY[day.m]}`;
   const said = (real ? `CraftBeerPi's clock, ${when}` : `CraftBeerPi's clock, not the real time: ${when}, ${todS(hhmm(c.t))}`) + (sim ? "" : fast);
-  const date = `<span class="cdr"><span class="cdz" aria-hidden="true">${words}</span><span class="cdl" aria-hidden="true">${words}</span><span class="sr">${said}</span></span>`;
+  const date = `<span class="cdr"><span class="cdz" aria-hidden="true">${[CDZ_WIDE, speed].filter(Boolean).join(" · ")}</span><span class="cdl" aria-hidden="true">${words}</span><span class="sr">${said}</span></span>`;
   const sp = sim ? b("spd", `<span class="spdw">SIMULATOR</span><span class="spdn"><span class="spdd">· </span>${n}×</span>${CHEV}`, "", {cmd: "spd:open", expanded: !!st.spdOpen, controls: "spd-box",
     label: `Simulator settings, ${n}×${fast}. Open them`, why: st.link === "lost" ? PAUSED : ""}).replace("<button ", '<button aria-haspopup="dialog" ') : "";
-  const ct = clockHTML(hhmm(c.t)), cs = date + sp;
-  if (el.dataset.sim !== "spd") { el.innerHTML = '<span class="ct"></span><span class="cs"></span>'; el.dataset.sim = "spd"; el._ct = el._cs = null; }
+  const ct = clockHTML(hhmm(c.t)), cs = date + sp, ctz = clockHTML("12:59");
+  if (el.dataset.sim !== "spd") { el.innerHTML = '<span class="ct"></span><span class="ctz" aria-hidden="true"></span><span class="cs"></span>'; el.dataset.sim = "spd"; el._ct = el._cs = el._ctz = null; }
   if (el._ct !== ct) { el.querySelector(".ct").innerHTML = ct; el._ct = ct; }
+  if (el._ctz !== ctz) { el.querySelector(".ctz").innerHTML = ctz; el._ctz = ctz; }
   if (real !== !el.hasAttribute("data-real")) {
     if (real) { el.removeAttribute("data-real"); el.querySelector(".ct").removeAttribute("aria-hidden"); }
     else { el.dataset.real = "no"; el.querySelector(".ct").setAttribute("aria-hidden", "true"); }
@@ -587,8 +593,9 @@ function clockSet() {
   }
 }
 /* the date beside the time while its room (.cdr) holds its words (.cdz), above the time once something longer in the
-   title bar has taken the room (data-over: the clock gives way first, brewday.css); the time's width (--ctw) lines the
-   date up with it there. Measured whenever the room, the words or the time change size */
+   title bar has taken the room (data-over: the clock gives way first, brewday.css), or the bar has made room (data-cdate,
+   barFit); the time's width (--ctw) lines the date up with it there. Measured whenever the room, the words or the time
+   change size */
 let clockRO = null;
 function clockRoom() {
   const el = root && $("#clock"), r = el && el.querySelector(".cdr"), z = el && el.querySelector(".cdz"), t = el && el.querySelector(".ct");
@@ -3336,7 +3343,7 @@ function bannerHTML() {
   /* the title in capitals, but a unit's own spelling kept: "CHECK MASH pH". A message of several lines has its title
      and its lead on one line (.mh), the lead wrapping under itself, then its items as a bulleted list */
   const title = `<b>${esc(x.title).replace(/\bpH\b/g, '<span class="nc">pH</span>')}${x.more ? ` · ${x.more} more waiting` : ""}</b>`;
-  const [lead, ...items] = msgLines(esc(x.text).replace("{age}", `<span id="ban-age">${st.age}</span>`));
+  const [lead, ...items] = msgLines(keepUnits(esc(x.text)).replace("{age}", `<span id="ban-age">${st.age}</span>`));
   const words = items.length ? `<span class="mh">${title}<span class="ld">${lead}</span></span><ul class="bl">${items.map(i => `<li>${i}</li>`).join("")}</ul>` : title + lead;
   return `${x.tone === "prompt" ? ICON.bell : x.tone === "connecting" ? ICON.wait : ICON.warn}<span class="msg">${words}</span>${act}`;
 }
@@ -4041,21 +4048,29 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
-/* a list in the title bar keeps the brewery's name beside it while every line fits on one line there; where one would
-   wrap, the name steps aside (data-wide on the bar, brewday.css) so the list keeps its lines and the bar its height.
-   Decided each time with the name in place, so it never sticks */
-function listFit() {
-  const bn = $("#banner"), tb = bn && bn.closest(".topbar");
-  if (!tb) return;
-  tb.removeAttribute("data-wide");
-  if (!bn.hasAttribute("data-list") || !matchMedia("(min-width:1180px)").matches) return;
-  const wraps = [...bn.querySelectorAll(".ld, li")].some(e => { const lh = parseFloat(getComputedStyle(e).lineHeight); return lh > 0 && e.getBoundingClientRect().height > lh * 1.5; });
-  if (wraps) tb.setAttribute("data-wide", "");
+/* a message's place in the title bar: between the brewery's name and the connection, the same for every message, one
+   line or a list. Where it is narrower than MSG_ROOM, room for a list's lines (the sparge water's, 849 px, is the widest),
+   CraftBeerPi's date goes above the time (data-cdate); then, on a simulator, SIMULATOR on a small line over the speed
+   (data-csim); if that still isn't enough, the name steps aside while a message shows (data-aside), and every message
+   is centred between the bar's left edge and the connection (brewday.css). Decided from the bar's own parts, with all
+   three undone first, each time the bar is drawn or resized, never from the message */
+const MSG_ROOM = 860;
+function barFit() {
+  const bn = $("#banner"), tb = bn && bn.closest(".topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link");
+  if (!tb || !br || !ln) return;
+  ["data-cdate", "data-csim", "data-aside"].forEach(a => tb.removeAttribute(a));
+  if (!matchMedia("(min-width:1180px)").matches) return;
+  const gap = parseFloat(getComputedStyle(tb).columnGap) || 16, room = () => ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap;
+  if (room() >= MSG_ROOM) return;
+  tb.setAttribute("data-cdate", "");
+  if (room() >= MSG_ROOM) return;
+  if (tb.querySelector("#clock .spd:not(.spdc)")) { tb.setAttribute("data-csim", ""); if (room() >= MSG_ROOM) return; }
+  tb.setAttribute("data-aside", "");
 }
 function bxFit() {
   if (!root || !st) return;
   const style = document.documentElement.style, bh = $(".brewhouse");
-  listFit();
+  barFit();
   style.setProperty("--bx", "0px");
   if (!st.banner || !String(st.banner.text || "").includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
   const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
@@ -4090,8 +4105,10 @@ function renderAll() {
     /* BrewStart's questions with HEAT NOW (late, or no element power) too, whose held button, or two, would leave
        their words a narrow column */
     || (st.banner.acts || []).some(a => a.heatnow))));
-  // a message sent as a list: drawn as a lead and its items, centred as every message is (listFit)
+  /* a message sent as a list: drawn as a lead and its items, centred where every message is (barFit); data-msg, any
+     message rather than NO ALARMS, which the brewery's name steps aside for where the bar is narrow */
   bn.toggleAttribute("data-list", !!(st.banner && String(st.banner.text || "").includes("\n")));
+  bn.toggleAttribute("data-msg", !!st.banner);
   bn.toggleAttribute("data-ph", !!phx);
   morph(bn, bannerHTML());
   requestAnimationFrame(bxFit);

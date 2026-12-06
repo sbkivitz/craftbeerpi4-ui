@@ -38,13 +38,20 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 /* AM or PM after the digits (The Twelve-Hour Rule): half their size, in their weight and colour, on their baseline */
 :where(html.bd-page) .clock .ap{font-size:.5em;letter-spacing:.04em}
 :where(html.bd-page) .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* on a monitor or laptop only the alarm or prompt gives way to a long message in the title bar (it wraps): ALL OFF keeps
-   its shape and the clock its digits. Narrower, both still give way, so the prompt doesn't grow taller still. The
-   clock gives way first, down to SIMULATOR and the time: the date's room goes before anything else does */
-@media (min-width:1180px){
-:where(html.bd-page) .alloff{flex:none}
-}
+/* on a monitor or laptop the title bar's parts keep their size whatever a message says: the brewery's name, the
+   connection (with room for "No connection"), ALL OFF and the clock (with room for its widest time, .ctz). So every
+   message, one line or a list, is centred in one place, and a long one wraps inside it. Where that place is narrower
+   than a list needs (barFit, screen.js), the bar makes room in steps, decided from its own parts and never from the
+   message: CraftBeerPi's date goes above the time (data-cdate); on a simulator, SIMULATOR goes on a small line over the
+   speed, as on a phone (data-csim); if that isn't enough, the brewery's name steps aside while a message shows
+   (data-aside). Narrower than 1180 px these steps don't apply: the clock still gives way first, down to SIMULATOR and
+   the time, and on a phone or a small tablet a message has a row of its own */
 :where(html.bd-page) .clock{flex:0 100000 auto;min-width:min-content}
+@media (min-width:1180px){
+:where(html.bd-page) .alloff,:where(html.bd-page) .clock,:where(html.bd-page) .link{flex:none}
+:where(html.bd-page) .link{min-width:7.75em}
+:where(html.bd-page)[data-layout=b] .topbar .brand{flex:none}
+}
 /* the simulator's settings' place: under the title bar at its right; the bar is its anchor only while it is open, so nothing else
    in the bar is painted differently */
 :where(html.bd-page) .topbar:has(>.spdbox:not([hidden])){position:relative}
@@ -59,14 +66,27 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
    phone, under the time */
 :where(html.bd-page) .clock[data-sim=spd]{display:grid;grid-template-columns:auto minmax(0,max-content) auto;align-items:center;justify-content:end}
 :where(html.bd-page) .clock[data-sim=spd] .cs{display:contents}
-:where(html.bd-page) .clock[data-sim=spd] .ct{grid-area:1/3}
+:where(html.bd-page) .clock[data-sim=spd] .ct{grid-area:1/3;justify-self:start}
+:where(html.bd-page) .clock .ctz{display:none}
+@media (min-width:1180px){
+:where(html.bd-page) .clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}
+:where(html.bd-page) .topbar[data-cdate] .clock .cdz{display:none}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc){min-height:44px;padding:0 6px}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .spdd{display:none}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .spdn{grid-area:n}
+:where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .chev{grid-area:c}
+}
 :where(html.bd-page) .clock[data-sim=spd] .spd{grid-area:1/1;margin-right:12px}
 :where(html.bd-page) .clock .cdr{grid-area:1/2;position:relative;padding-right:12px}
 :where(html.bd-page) .clock .cdz{display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
+:where(html.bd-page) .clock .cdz .zs{display:inline-grid}
+:where(html.bd-page) .clock .cdz .zs>span{grid-area:1/1}
 :where(html.bd-page) .clock :is(.cdl,.cdz){font:600 16px/1 var(--cond);letter-spacing:.08em;color:var(--text-2);white-space:nowrap}
 :where(html.bd-page) .clock .cdl{position:absolute;top:-.5em;right:12px}
 @media (min-width:701px){
-:where(html.bd-page) .clock[data-over] .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}
+:where(html.bd-page) :is(.clock[data-over],.topbar[data-cdate] .clock) .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}
 }
 :where(html.bd-page) .clock[data-real=no] :is(.ct,.cdl,.cdz){font-style:italic;color:#ffd9a0}
 :where(html.bd-page) .clock .spd{display:inline-flex;align-items:center;min-height:34px;padding:0 10px;border:1px solid #7d8fa2;border-radius:var(--r);background:var(--panel-2);color:var(--text);font:700 16px/1 var(--cond);letter-spacing:.06em;white-space:nowrap}
@@ -122,6 +142,10 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .banner .msg .mh{display:flex;align-items:baseline;column-gap:12px}
 :where(html.bd-page) .banner .msg .mh b{flex:0 1 auto}
 :where(html.bd-page) .banner .msg .mh .ld{flex:1 1 0}
+@media (max-width:1179px){
+:where(html.bd-page) .banner .msg .mh{flex-wrap:wrap;row-gap:2px}
+:where(html.bd-page) .banner .msg .mh .ld{flex:1 1 16em}
+}
 :where(html.bd-page) .banner .act{position:relative;overflow:hidden;flex:none;min-height:48px;padding:0 20px;border:0;border-radius:var(--r);background:#f4f6f8;color:#10161c;font:700 18px/1 var(--cond);letter-spacing:.06em}
 :where(html.bd-page) .banner .act small{position:relative;display:block;margin-top:3px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
 :where(html.bd-page) .event{position:relative;font:500 18px/1.2 var(--cond);letter-spacing:.02em;min-width:0}
@@ -202,7 +226,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .seg small,:where(html.bd-page) .tgtbtn small,:where(html.bd-page) .cmdbtn small{position:relative;display:block;margin-top:5px;font:500 clamp(12px,calc(3.9 * var(--pu)),14px)/1.1 var(--cond);letter-spacing:.04em;color:var(--text-3)}
 :where(html.bd-page) .seg button[aria-pressed=true] small{color:#c9d6e2}
 :where(html.bd-page) .seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover,:where(html.bd-page) .tgtbtn:not([aria-disabled=true]):hover,:where(html.bd-page) .cmdbtn:not([aria-disabled=true]):hover{background:#253545}
-:where(html.bd-page) .seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover small,:where(html.bd-page) .tgtbtn:not(.notgt):not([aria-disabled=true]):hover small,:where(html.bd-page) .cmdbtn:not([aria-pressed=true]):not([aria-disabled=true]):not(.tgo):not(.tok):not(.swuse):not(.bsgo):not(.phgo):hover small,:where(html.bd-page) .trow:not([data-state=done]) .tsel:not([aria-disabled=true]):hover .ts{color:var(--text-2)}
+:where(html.bd-page) .seg button:not([aria-pressed=true]):not([aria-disabled=true]):hover small,:where(html.bd-page) .tgtbtn:not(.notgt):not([aria-disabled=true]):hover small,:where(html.bd-page) .cmdbtn:not([aria-pressed=true]):not([aria-disabled=true]):not(.tgo):not(.tok):not(.swuse):not(.bsgo):not(.phgo):not(.cuse):hover small,:where(html.bd-page) .trow:not([data-state=done]) .tsel:not([aria-disabled=true]):hover .ts{color:var(--text-2)}
 :where(html.bd-page) .tgtbtn,:where(html.bd-page) .cmdbtn{border:1px solid var(--edge);border-radius:var(--r)}
 :where(html.bd-page) .seg button[aria-disabled=true],:where(html.bd-page) .tgtbtn[aria-disabled=true],:where(html.bd-page) .cmdbtn[aria-disabled=true]{color:var(--text-3)}
 :where(html.bd-page) .note{margin:0;font:500 15px/1.35 var(--sans);color:#ffd9a0}
@@ -448,7 +472,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .stepb,:where(html.bd-page) .bsnew{display:block}
 :where(html.bd-page) button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :where(html.bd-page) .step.bs:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#253545}
-:where(html.bd-page) .step.bs[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#23629f}
+:where(html.bd-page) .step.bs[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#21609c}
 :where(html.bd-page) .step.bs[aria-disabled=true],:where(html.bd-page) .bsadd[aria-disabled=true]{cursor:not-allowed}
 :where(html.bd-page) .steps :is(.step.bs,:where(html.bd-page) .bsadd):focus-visible{outline-offset:-3px}
 :where(html.bd-page) .step .bsh{display:block;margin-top:3px;font:500 clamp(12px,calc(3.9 * var(--pu)),14px)/1 var(--cond);letter-spacing:.04em;color:var(--text-3)}
@@ -551,7 +575,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 /* the MashIn row as the way to the mash water's box, as BrewStart's row is (mwRowHTML), and the box itself in
    BrewStart's box's look (mwHTML) */
 :where(html.bd-page) .step.mwrow:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#253545}
-:where(html.bd-page) .step.mwrow[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#23629f}
+:where(html.bd-page) .step.mwrow[aria-current=step]:not([aria-disabled=true]):hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),#21609c}
 :where(html.bd-page) .step.mwrow[aria-disabled=true]{cursor:not-allowed}
 :where(html.bd-page) .steps .step.mwrow:focus-visible{outline-offset:-3px}
 :where(html.bd-page) .step.mwrow .s{min-width:64px}
@@ -1076,7 +1100,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}
 }
 @media (min-width:1180px){
-:where(html.bd-page)[data-layout=b] .topbar[data-wide]:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+:where(html.bd-page)[data-layout=b] .topbar[data-aside]:has(>.banner[data-msg]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 }
 @media (min-width:1180px){
 :where(html.bd-page) .recipe[data-tedit] :is(.steps,:where(html.bd-page) .book,:where(html.bd-page) .handlinks){display:none}
