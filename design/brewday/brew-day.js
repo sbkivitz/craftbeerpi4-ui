@@ -1230,6 +1230,15 @@ const SCENES = {
     return s;
   },
   "now2-import": () => n2Heat(n2Run(N2_GO + 100, {ready: null, date: null}), N2_GO + 2),
+  /* the three list questions the title bar centres as it does a one-line message (listFit), two of them with others
+     waiting behind them: #list-mashin MashIn's malt question, #list-sparge the sparge water ready, #list-boil Ready to boil?,
+     and #list-book the Recipe Book's one-time notice */
+  "list-mashin": () => SCENES["card-asked"](),
+  "list-sparge": () => { const s = SCENES["sparge-ready"](); s.banner.more = 2; return s; },
+  "list-boil": () => { const s = SCENES["boil-hold"](); s.banner.more = 2; return s; },
+  /* #list-book: CraftBeerPi's one-time Recipe Book notice, a list with OK */
+  "list-book": () => Object.assign(SCENES.mash(), {banner: {tone: "prompt", cbpi: true, title: "Recipe Book", act: "OK", cmd: "b:ok",
+    text: "9 recipes changed.\nIn 9, BrewStart heats as soon as its step starts.\nIn 8, MashIn now says \"The mash tun is at temperature. Add the malt.\"\nThe book as it was is saved as recipes-before-start-now-2026-12-04."}}),
   /* the vessels' own figures from the Hardware page (VESSELS.md), none of which anything needs. #bs-over: the HLT holds
      20 gal, given on the Hardware page, and BrewStart's water is 25.4 gal, as Test Recipe v5 fills it in: a line under the
      water in BrewStart's box says so. #sw-hw: FORECAST with the Mash Tun's and the HLT's empty weight and material
@@ -5941,8 +5950,20 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
+/* a list in the title bar keeps the brewery's name beside it while every line fits on one line there; where one would
+   wrap, the name steps aside (data-wide on the bar, brew-day.css) so the list keeps its lines and the bar its height.
+   Decided each time with the name in place, so it never sticks */
+function listFit() {
+  const bn = $("#banner"), tb = bn && bn.closest(".topbar");
+  if (!tb) return;
+  tb.removeAttribute("data-wide");
+  if (!bn.hasAttribute("data-list") || !matchMedia("(min-width:1180px)").matches) return;
+  const wraps = [...bn.querySelectorAll(".ld, li")].some(e => { const lh = parseFloat(getComputedStyle(e).lineHeight); return lh > 0 && e.getBoundingClientRect().height > lh * 1.5; });
+  if (wraps) tb.setAttribute("data-wide", "");
+}
 function bxFit() {
   const root = document.documentElement.style, bh = $(".brewhouse");
+  listFit();
   root.setProperty("--bx", "0px");
   if (!st || !st.banner || !st.banner.text.includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
   const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
@@ -5970,8 +5991,7 @@ function renderAll() {
      words a narrow column */
   bn.toggleAttribute("data-long", !!(st.banner && (st.banner.act || st.banner.acts) && (st.banner.text.length > LONG_Q || st.banner.text.includes("\n") || phx || (st.banner.acts || []).some(a => a.cmd === "b:heatnow"))));
   bn.toggleAttribute("data-ph", !!phx);
-  /* a message sent as a list: on a monitor the brewery's name steps aside while it shows, so the title bar has its
-     width (brew-day.css) */
+  /* a message sent as a list: drawn as a lead and its items, centred as every message is (listFit) */
   bn.toggleAttribute("data-list", !!(st.banner && st.banner.text.includes("\n")));
   bn.innerHTML = bannerHTML();
   requestAnimationFrame(bxFit);

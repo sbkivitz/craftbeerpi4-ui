@@ -9335,6 +9335,26 @@ passed time valid and plain, the row's hint, the box's HEAT NOW held, the too-so
 ELEMENT row with Start at or no time, the no-power question with HEAT NOW), `hsw_presses` 96 (ADD AS STEP 1's hint);
 `unload_presses` 68 as before. All pass, with no page errors. The rest of the suites are for the bench's full run.
 
+## Title-bar lists centred (5 Dec): ready to build
+
+A message sent as a list sits centred in the title bar, in the same place as a one-line message, with or without
+"· 2 more waiting". Round 3 had the brewery's name step aside for every list and set the list against the left edge;
+built that way (post97, post98), MashIn's malt question, the sparge water ready and Ready to boil? sat far left.
+
+- The list keeps `margin: 0 auto`, as every message has.
+- The name steps aside only where a line of the list would wrap beside it (`data-wide` on `.topbar`), so the title bar
+  keeps round 3's height and the boil kettle's power stays on screen. Decided with the name in place each time the
+  bar is drawn or resized (`listFit` in brew-day.js): at 1920, 1600 and 1440 the name stays; at 1366 and below it
+  steps aside for the longer lists. Under 1180 px nothing changes.
+- New moments: `#list-mashin`, `#list-sparge` and `#list-boil` (the last two with 2 more waiting), and `#list-book`
+  (the Recipe Book's one-time notice).
+- Checked: each list's centre within 1.5 px of a one-line message's at 1920, 1600, 1440, 1366, 1280 and 1180 (today's
+  build is about 340 px left at 1920), and the boil power on screen at #list-boil.
+
+**screen.js:** drop the rule that sets a list against the left edge; hide the name only with `data-wide`, set after the
+bar is drawn when any `.ld` or `li` in the message is taller than 1.5 lines with the name in place; clear it first each
+time, and again on resize.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

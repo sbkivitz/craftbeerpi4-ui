@@ -1296,10 +1296,11 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 /* desktop: one fixed screen; taller by --bx only when a list in the title bar doesn't fit even with the drawing at its
    floor (bxFit, brew-day.js) */
 @media (min-width:1180px){.app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}}
-/* a message sent as a list (data-list): on a monitor the brewery's name steps aside while it shows, still there for a
-   screen reader, and the title bar starts where the name was; the connection, ALL OFF and the clock keep their places
-   at the right. The name is back when the message goes */
-@media (min-width:1180px){[data-layout=b] .topbar:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}[data-layout=b] .topbar .banner[data-list]{margin-left:0}}
+/* a message sent as a list (data-list) stays centred, as every message does. On a monitor, only where its lines would
+   wrap beside the brewery's name (data-wide, listFit), the name steps aside while it shows, still there for a screen
+   reader, and the message takes its width; the connection, ALL OFF and the clock keep their places at the right. The
+   name is back when the message goes */
+@media (min-width:1180px){[data-layout=b] .topbar[data-wide]:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
 /* while a timer's editor is open, the step list (by hand, the recipe book and its two links) makes way for it, rather
    than shrinking to a sliced row, and so does the strike water box, unless it is the box open (data-pb). The header
    still says which step runs, and alerts still come in the title bar. All back when it closes */
