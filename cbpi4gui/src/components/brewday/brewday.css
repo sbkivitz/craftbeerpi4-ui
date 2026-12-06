@@ -411,7 +411,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .steps{flex:1;min-height:0;overflow:auto;margin:0;padding:0 2px 0 0;list-style:none;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
 :where(html.bd-page) .ver{order:9;display:flex;flex-wrap:wrap;column-gap:14px;margin:auto 0 0;font:500 12px/1.3 var(--cond);letter-spacing:.02em;color:var(--text-3)}
 :where(html.bd-page) .ver span{white-space:nowrap}
-:where(html.bd-page) .step{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:3px;align-items:center;padding:8px 12px 8px 6px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),var(--panel-2)}
+:where(html.bd-page) .step{display:grid;grid-template-columns:36px minmax(min-content,1fr) auto;column-gap:12px;row-gap:3px;align-items:center;padding:8px 12px 8px 6px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),var(--panel-2)}
 :where(html.bd-page) .todo{display:inline-block;width:16px;height:16px;border:2px solid #6b7c8d;border-radius:50%;vertical-align:middle}
 :where(html.bd-page) .step .n{grid-row:1/3;font:700 26px/1 var(--cond);text-align:center;color:var(--text-2)}
 :where(html.bd-page) .step .t{grid-column:2;align-self:baseline;font:600 20px/1.1 var(--cond);letter-spacing:.02em}
@@ -426,6 +426,8 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 }
 :where(html.bd-page) .step .s{grid-column:3;grid-row:1;align-self:baseline;margin-top:-8px;font:600 15px/1 var(--cond);letter-spacing:.06em;color:var(--text-3);text-align:right;white-space:nowrap}
 :where(html.bd-page) .wfy{color:#ffd27a}
+:where(html.bd-page) li.step[aria-current=step] .s{white-space:normal}
+:where(html.bd-page) .step .s .wt{white-space:nowrap}
 :where(html.bd-page) .step.done .t,:where(html.bd-page) .step.done .p,:where(html.bd-page) .step.done .n{color:var(--text-3)}
 :where(html.bd-page) .step.done .s{color:var(--run)}
 :where(html.bd-page) .step[aria-current=step]{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transparent 48px),var(--active);border-color:#3c7fcc}
@@ -542,7 +544,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .cchk.quiet .cw{color:var(--text-2)}
 :where(html.bd-page) .cchk.off .cw,:where(html.bd-page) .cchk.off .cw b{color:#ffd9a0}
 :where(html.bd-page) .sline .cuse{min-height:48px;padding:0 16px;background:var(--select);border-color:var(--select);color:#fff;font-size:18px}
-:where(html.bd-page) .sline .cuse small{color:#dce9f7}
+:where(html.bd-page) .sline .cuse small{color:#fff}
 :where(html.bd-page) .sline .cuse:not([aria-disabled=true]):hover{background:#3477c8}
 :where(html.bd-page) .sline .cuse[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge);color:var(--text-3)}
 :where(html.bd-page) .sline .cuse[aria-disabled=true] small{color:var(--text-3)}

@@ -1160,8 +1160,8 @@ function recipeHTML() {
   const pS = st.pend["r:start"], pX = st.pend["r:stop"], pN = st.pend["r:next"], pC = st.pend["r:check"], pU = st.pend["r:unload"], pB = st.pend.bs;
   /* while UNLOADING… or BrewStart's SETTING… waits, the recipe's own commands wait with it, greyed */
   const sOff = off || (pU || pB ? WAIT : "");
-  /* with Heat strike water as step 1, START's hint says what it does with its time, and START NOW or HEAT NOW sits
-     under the three (bsGo). While START NOW's check or start waits, START NOW says so and START is greyed */
+  /* with Heat strike water as step 1, START NOW or HEAT NOW sits under the three (bsGo). While START NOW's check or
+     start waits, START NOW says so and START is greyed */
   const G = bsGo(), nowing = !!st.pbNow && !!(pC || pS), sWhy = sOff || (nowing ? WAIT : "");
   const start = pC && !nowing ? `<button type="button" class="lamp" data-state="pending" data-cmd="noop" aria-disabled="true" data-why="${PB_WAIT}"><span class="st">CHECKING…</span><span class="nm">before it starts</span></button>`
     : pS && !nowing ? `<button type="button" class="lamp" data-state="pending" data-cmd="noop" aria-disabled="true" data-why="${WAIT}"><span class="st">STARTING…</span><span class="nm">recipe</span></button>`
@@ -1187,9 +1187,8 @@ function recipeHTML() {
     ${st.bsOpen ? bsHTML() : `<p class="note">${esc(st.notes.r || "")}</p>`}
     <ol class="steps" aria-label="Recipe steps">${bsAddHTML()}${S.map(stepHTML).join("")}</ol>${M.TIMERS ? timersHTML() : ""}`;
 }
-/* Heat strike water as step 1 on a recipe not begun: START's hint says what START does with its time, from the step's
-   own settings, as only BrewStart's plan knows Ready by's heating start, once started: "ready by 7:00 AM", "heats from
-   5:30 AM" with Start at, and with no time to come "heats immediately". With a time to come, START NOW starts the brew
+/* Heat strike water as step 1 on a recipe not begun: START's small line is "hold to start" in every case, so START,
+   STOP and NEXT STEP stay one height; when the water will be hot is on step 1's row. With a time to come, START NOW starts the brew
    with that time dropped for this brew, so the water heats now. Once started, while BrewStart waits for its time, or
    runs neither heating nor asking anything (bsIdle), HEAT NOW in the same place heats it now, so there is always a way
    to heat. START NOW and HEAT NOW only where CraftBeerPi and BrewStart can do them (bsStartsNow, bsHeatsOnAsk).
@@ -1197,7 +1196,7 @@ function recipeHTML() {
 function bsGo() {
   const r = st.recipe, s = M.RECIPE.steps[0];
   if (!r || !s || s.type !== "BrewStart") return {};
-  if (pbFresh()) return bsAhead(s) ? {hint: bsKind(s) === "start" ? `heats from ${todS(bsTime(s))}` : `ready by ${todS(bsTime(s))}`, now: bsStartsNow() ? "start" : ""} : {hint: "heats immediately"};
+  if (pbFresh()) return bsAhead(s) ? {hint: "hold to start", now: bsStartsNow() ? "start" : ""} : {hint: "hold to start"};
   return r.cur === 0 && (bsWaits() || bsIdle()) && bsHeatsOnAsk() ? {now: "heat"} : {};
 }
 /* START NOW, or HEAT NOW once started, across the column under START, STOP and NEXT STEP. Both switch the element on,
