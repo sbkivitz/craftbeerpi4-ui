@@ -46,7 +46,7 @@
 //   reader for every screen, where the mockup has its own timeOfDay, boxText and readTime.
 import { GROUPS, KINDS, TYPES, START } from "./catalog";
 import { call, why as callWhy } from "../brewday/api";
-import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, inWords, kettleRoles, hermsLogics, ROLES, declares, unitText, hltWater } from "../brewday/live";
+import { stepModel, bookLine as dayBookLine, cfg as cfgOf, parseLeft, recipeWater, waterLacks, pastWater, brewWords, beerSmithFigures, typedFigures, inWords, durWords, kettleRoles, hermsLogics, ROLES, declares, unitText, hltWater } from "../brewday/live";
 import { settingsClockFormat, formatTimeOfDay, formatDayTime, parseTypedTime, halfOfDay, NBSP, TWELVE_HOUR } from "../util/timefmt";
 import { clearKeyboard } from "../util/keyboard";
 import { MASH_WATER, waterRatio, ratioWarning, leastWater, hltFill, leastFrom, volText, ratioText } from "../util/mashwater";
@@ -184,14 +184,16 @@ function atWords(ep) {
   return ` at ${formatDayTime(d, {day: week ? "weekday" : "date", format: clockFmt()})}`;
 }
 /* a step as Brew Day's recipe column lists it (live.js stepModel): its name, its temperature and minutes, a note, the
-   boil's additions; a BrewStart gives the water's temperature, when it's ready by or starts heating and how much water
-   the HLT holds, named as the HLT's (hltWater): the strike and sparge water together, with the weekday where its day is
-   a date ("ready by 7:00 AM Sat", "start at 5:30 AM Sat"); on Brew Steps (live), still to come, "no time set" in amber
-   where it has no time, as Brew Day's row says it: it can't start without one (ph, the same words with the amber in
-   place); the dough-in MashIn its pre-heat (pre), where it has one over its rest, as Brew Day's row says it; the strike
-   water step what the HLT heats the water to (hot), where that is under its strike, to 0.1, and for a screen reader how
-   far under (sr) */
-const NO_TIME = "no time set";
+   boil's additions; a BrewStart gives the water's temperature, when it heats (when the step starts, with no time or one
+   that has passed on a step not begun, heatsAtStart; else when it's ready by or starts heating, with the weekday where
+   its day is a date: "ready by 7:00 AM Sat", "start at 5:30 AM Sat") and how much water the HLT holds, named as the
+   HLT's (hltWater): the strike and sparge water together; the dough-in MashIn its pre-heat (pre), where it has one over
+   its rest, as Brew Day's row says it; the strike water step what the HLT heats the water to (hot), where that is under
+   its strike, to 0.1, and for a screen reader how far under (sr) */
+const START_WORDS = "heats when the step starts";
+// what BrewStart's When says with no time: on Brew Steps, and in the Recipe Book, which keeps none
+const NO_TIME_LINE = "With no time, it heats as soon as the step starts.";
+const BOOK_LINE = `${NO_TIME_LINE} A time is set for each brew, on Brew Day or Brew Steps.`;
 // how far under the strike the HLT heats, for a screen reader, to 0.1 as the cut is: ", 4.0 °F under the recipe's strike"
 const underWords = hot => `, ${hot.d.toFixed(1)}${NB}${U()} under the ${hot.own ? "recipe's " : ""}strike`;
 function stepView(s, pre, live, hot) {
@@ -201,9 +203,8 @@ function stepView(s, pre, live, hot) {
   const h = hot ? hot.t : null, deg = x => h != null ? h.toFixed(1) : fmt(x), temp = h != null ? h : m.temp;
   if (s.type === "BrewStart") {
     const on = norm(p.Mode) === "Date" && ymd(p.StartDate) ? WEEK[new Date(`${ymd(p.StartDate)}T12:00:00`).getDay()] : "", at = m.ready || m.start;
-    const parts = [temp != null ? `${deg(temp)} ${U()}` : "", at ? `${m.ready ? "ready by" : "start at"} ${tod(at)}${on ? NBSP + on : ""}` : live ? NO_TIME : "", m.vol ? hltWater(fmt(m.vol), m.volU) : ""].filter(Boolean);
+    const parts = [temp != null ? `${deg(temp)} ${U()}` : "", heatsAtStart(s) || !at ? START_WORDS : `${m.ready ? "ready by" : "start at"} ${tod(at)}${on ? NBSP + on : ""}`, m.vol ? hltWater(fmt(m.vol), m.volU) : ""].filter(Boolean);
     v.p = parts.join(" · ");
-    if (!at && live) v.ph = parts.map(x => x === NO_TIME ? `<span class="amb">${x}</span>` : esc(x)).join(" · ");
   } else v.p = [temp != null ? `${s.type === "SpargeStep" ? "water " : ""}${deg(temp)} ${U()}` : "", m.min ? `${fmt(m.min)} min` : ""].filter(Boolean).join(" · ");
   if (m.note) v.note = m.note;
   // the malt is asked for at the pre-heat, so "158.6 °F, then malt" takes the place of "Add the malt when…"
@@ -342,6 +343,7 @@ function runningWhy() {
   // the temperature BrewStart heats to: the strike less its cut, where it heats the strike water
   const hot = s.type === "BrewStart" ? hltIn(strikeIn(L.steps, L.mash_numbers, null, true)) : null, to = hot && hot.si === s ? hot.t.toFixed(1) : fmt(num(p.Ready_Temp));
   const what = s.type !== "BrewStart" ? `${s.name}${L.left != null ? `, ${mmss(L.left)} left` : ""}`
+    : !hm(p.StartTime) || bsDoing(s) !== "waiting" ? `BrewStart is heating the ${nameOf(D.kettles, p.Heat_Kettle) || "water"} to ${to} ${U()}`
     : readyBy(p) ? `BrewStart is waiting to have the ${nameOf(D.kettles, p.Heat_Kettle) || "water"} at ${to} ${U()} by ${tod(hm(p.StartTime)) || norm(p.StartTime)}`
     : `BrewStart is waiting until ${tod(hm(p.StartTime)) || norm(p.StartTime)} to start heating the ${nameOf(D.kettles, p.Heat_Kettle) || "water"} to ${to} ${U()}`;
   return `${L.name || "The steps on Brew Day"} ${L.name ? "is" : "are"} running: ${what}. Stop it on Brew Day first.`;
@@ -436,9 +438,13 @@ function typeOf(type, label) {
 const labelsOf = type => [...new Set([...Object.keys(CAT.TYPES[type] || {}), ...((D.types[type] || {}).properties || []).filter(p => p && p.label).map(p => p.label)])];
 const volUnit = () => (D.unit === "C" ? "L" : "gal");
 const unitOf = (m, s) => m.unit === "deg" ? U() : m.unit === "vol" ? ((s.props || {}).Volume_Unit || volUnit()) : m.unit || "";
+// the choice a blank setting stands for (blankAs); a BrewStart's blank day, the noon rule's that SAVE gives a time (bsDay)
+const blankOf = (s, label, m) => s.type === "BrewStart" && label === "Mode" ? noonDay() : m.blankAs;
 function shownValue(s, label, v) {
-  const t = typeOf(s.type, label), m = meta(s.type, label);
-  if (norm(v) === "") return m.blankAs ? `${(m.opts || {})[m.blankAs] || m.blankAs}, left blank` : m.blank || "blank";
+  const t = typeOf(s.type, label), m = meta(s.type, label), b = blankOf(s, label, m);
+  // a BrewStart with no time has no day, which is normal, so its day is said as shown, with no "left blank"
+  if (norm(v) === "" && s.type === "BrewStart" && label === "Mode") return (m.opts || {})[b] || b;
+  if (norm(v) === "") return b ? `${(m.opts || {})[b] || b}, left blank` : m.blank || "blank";
   if (t === "kettle") return nameOf(D.kettles, v) || "not found";
   if (t === "sensor") return nameOf(D.sensors, v) || "not found";
   if (t === "actor") return nameOf(D.actors, v) || "not found";
@@ -535,6 +541,60 @@ function moveTo(ed, s, g) {
   else { const L = live(ed), last = L[L.length - 1]; ed.doc.steps.splice(last ? ed.doc.steps.indexOf(last) + 1 : ed.doc.steps.length, 0, s); }
 }
 
+/* ---------- BrewStart's time: none means it heats when the step starts ---------- */
+/* the day for a BrewStart's time where it has none: TOMORROW from noon by CraftBeerPi's clock (the night before), TODAY
+   before, as Brew Day's box takes it (bsNoon) */
+const noonDay = () => { const now = cbNow(); return now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today"; };
+/* a BrewStart's day goes with its time. With no time it has none, as Brew Day, an import, LOAD and the Recipe Book leave
+   it; the page shows the noon rule's (bsDay), and SAVE on Brew Steps gives that day to a time typed (sendDay), as
+   BrewStart itself reads a blank day as Today */
+const bsDay = p => norm(p.Mode) || noonDay();
+function sendDay(p) {
+  if (!hm(p.StartTime)) Object.assign(p, {Mode: "", StartDate: ""});
+  else if (!norm(p.Mode)) p.Mode = noonDay();
+}
+/* a BrewStart's time on CraftBeerPi's clock: its day (iso), its time (t) and how far off it is from now (left, in
+   seconds). Today and Tomorrow count from today, as from a START pressed now; none without a time, without that clock,
+   or a date with DATE */
+function bsLeft(p) {
+  const t = hm(p.StartTime), mode = bsDay(p), cb = cbNow();
+  if (!t || !cb || (mode === "Date" && !ymd(p.StartDate))) return null;
+  const now = isoOf(cb), iso = mode === "Date" ? ymd(p.StartDate) : mode === "Tomorrow" ? dayAfter(now) : now;
+  return {iso, t, left: daySecs(iso, +t.slice(0, 2) * 3600 + +t.slice(3) * 60) - daySecs(now, cb.getHours() * 3600 + cb.getMinutes() * 60 + cb.getSeconds())};
+}
+/* BrewStart heats as soon as its step starts with no time, or, on a step not begun yet, with a time that has passed by
+   CraftBeerPi's clock (Today and Tomorrow count from a START pressed now): only a time still to come waits
+   (BrewStart 1.3.0.post18). On a running or finished BrewStart a time has come or is still to come */
+function heatsAtStart(s) {
+  const p = s.props || {};
+  if (!hm(p.StartTime)) return true;
+  if (s.status === "A" || s.status === "D") return false;
+  const w = bsLeft(p);
+  return !!w && w.left <= 0;
+}
+// the settings only a time still to come uses: the element's watts for Ready by, which plans the heating from them, and
+// the notice before heating starts
+const TIMED = ["Heater_Watts", "NotifyBefore"];
+const usesTime = (s, label) => !heatsAtStart(s) && (label !== "Heater_Watts" || readyBy(s.props));
+/* a running BrewStart waiting with Ready by, given a new time it can't heat the water by: what it plans for heating
+   (its ready time less its heating start, which its status line gives: "heating from 5:40 PM"), and a new time no
+   further off than that and a minute. BrewStart then starts heating at once (change_settings), as START does for a time
+   too soon, and SAVE asks first (heatNowOf) */
+function bsLead(s, o) {
+  const pl = plannedOf({...s, props: o.props}), m = /heating from\s+[^·]*?(\d{1,2}):(\d{2})(?:\s?([AP]M))?\s*·/i.exec(norm(s.state_text));
+  if (!pl || !m) return null;
+  const h = +m[1] % (m[3] ? 12 : 24) + (/pm/i.test(m[3] || "") ? 12 : 0), heat = h * 3600 + +m[2] * 60, ready = +pl.t.slice(0, 2) * 3600 + +pl.t.slice(3) * 60;
+  return heat > ready ? ready + 86400 - heat : ready - heat;
+}
+function tooSoon(ed, s) {
+  const o = origOf(ed, s);
+  if (!o || !liveBs(s) || bsDoing(s) !== "waiting" || !hm(s.props.StartTime) || !readyBy(s.props) || !readyBy(o.props)) return null;
+  const now = bsLeft(s.props), lead = bsLead(s, o);
+  if (!now || now.left <= 0 || lead == null || !(lead > 0 && now.left <= lead + 60) || !whenChanged(s, o)) return null;
+  return {need: durWords(lead).replace(/ /g, NBSP), at: tod(now.t), away: durWords(now.left).replace(/ /g, NBSP)};
+}
+// whether a BrewStart's When settings differ from what CraftBeerPi has: Ready by or Start at, the day, the date, the time
+const whenChanged = (s, o) => !["Timing", "Mode", "StartDate", "StartTime"].every(k => same((s.props || {})[k], (o.props || {})[k]));
 /* ---------- BrewStart: filled in from the rig, and its time in words ---------- */
 /* the newest BrewStart there is: on Brew Day's steps, or in the newest recipe in the book that has one. Its HLT, element
    and Campden choice are the rig's, which a new BrewStart takes; never its water, which was that recipe's */
@@ -580,20 +640,19 @@ function recipeNumbers() {
   const r = book(st.ed ? st.ed.file : st.open);
   return r ? (r.basic || {}).mash_numbers : null;
 }
-/* a new BrewStart: Ready by, with the HLT, its element and the Campden choice of the newest BrewStart, the water this
-   recipe needs and the least the HLT keeps over its element and coil (hltFill), else the water of the newest past
-   brew that recorded it (labelled with that brew), else none, saying so, and as its strike temperature the recipe's
-   strike, else the temperature of its mash in.
-   The time is left for the brewer: it is the one thing only he knows. On Brew Steps SAVE waits for it, and the day is
-   Tomorrow from noon by CraftBeerPi's clock (the night before), Today before; every way of adding one waits for that
-   clock (bsWhy). In the Recipe Book a recipe's BrewStart may keep its time blank until the night before, and its day is
-   Tomorrow, as the book keeps a BrewStart's day */
+/* a new BrewStart: Ready by, with no time, so it heats as soon as the step starts, and a time typed is the time the
+   water is hot by; with the HLT, its element and the Campden choice of the newest BrewStart, the water this recipe needs
+   and the least the HLT keeps over its element and coil (hltFill), else the water of the newest past brew that recorded
+   it (labelled with that brew), else none, saying so, and as its strike temperature the recipe's strike, else the
+   temperature of its mash in. The element is filled in though only a time still to come uses it, so a time typed needs
+   nothing more. It has no day either, as the day goes with the time (bsDay); every way of adding one waits for
+   CraftBeerPi's clock (bsWhy), which the noon rule's day is shown by */
 function brewStartProps(ed) {
   const L = ed ? live(ed) : [], src = newestBrewStart(), q = src ? src.s.props || {} : {}, mi = L.find(s => s.type === "MashInStep");
-  const numbers = recipeNumbers(), w = recipeWater(numbers, C("GRAIN_ABSORPTION"), D.unit), unit = volUnit(), now = cbNow();
+  const numbers = recipeNumbers(), w = recipeWater(numbers, C("GRAIN_ABSORPTION"), D.unit), unit = volUnit();
   const past = !w && st.past && st.past !== "wait" ? st.past : null;
   const kettle = q.Heat_Kettle || hltOf(L), least = w ? leastWater((D.kettleData || []).find(x => x && x.id === kettle) || null, D.unit, w.unit) : null;
-  const props = {Timing: "Ready by", Mode: st.page !== "steps" ? "Tomorrow" : now && hhmmOf(now) >= "12:00" ? "Tomorrow" : "Today", StartDate: "", StartTime: "",
+  const props = {Timing: "Ready by", Mode: "", StartDate: "", StartTime: "",
     Heat_Kettle: kettle, Ready_Temp: recipeStrike(numbers) ?? (mi && num(mi.props.Temp) != null ? mi.props.Temp : q.Ready_Temp ?? ""),
     Volume: w ? hltFill(w, least) : past ? Math.round(past.vol * 10) / 10 : "", Volume_Unit: w ? w.unit : past ? past.unit : unit, Grain_Temp: "", Heater_Watts: q.Heater_Watts ?? "",
     Campden_Reminder: q.Campden_Reminder || "No", NotifyBefore: ""};
@@ -933,19 +992,32 @@ function plannedOf(s) {
   if (mode !== (norm(p.Mode) || "Today") || time !== norm(p.StartTime) || date !== norm(p.StartDate)) return null;
   return {iso: at.slice(0, 10), t: at.slice(11, 16)};
 }
-/* when a BrewStart's time comes, as the plugin works it out: Today and Tomorrow count from when START is pressed, by
-   CraftBeerPi's clock; on a running step, whose START has been pressed, the moment BrewStart worked out then
-   (plannedOf), or from now for When settings changed here, as SAVE has BrewStart work them out. Then how far off it is
-   from now, by that clock: the water hot by then (Ready by), or heating starting then (Start at). Left out until that
-   clock is known */
+/* what a BrewStart's time means, in the words of Brew Day's box, under its When settings, on CraftBeerPi's clock. With no
+   time, or one that has passed when START is pressed (Today and Tomorrow count from it), it heats as soon as the step
+   starts, and how to have it later is said; a time still to come is said in words, with how long that is from now, and
+   on a running step, whose START has been pressed, as the moment BrewStart worked out then (plannedOf), or from now for
+   When settings changed here, as SAVE has BrewStart work them out. On a BrewStart waiting for its time, a change that
+   would have it heat at once (no time, a time that has passed, or a ready time too soon for its heating) says so: SAVE
+   asks first. In the Recipe Book, which keeps no time, it says so, and where a time is set. Left out until that clock
+   is known, for a time */
 function whenHTML(ed, s) {
-  const p = s.props || {}, mode = norm(p.Mode) || "Today", ready = readyBy(p), cb = cbNow(), pl = plannedOf(s), t = pl ? pl.t : hm(p.StartTime);
-  if (!cb || !t || (mode === "Date" && !ymd(p.StartDate))) return "";
+  if (st.page !== "steps") return BOOK_LINE;
+  const p = s.props || {}, ready = readyBy(p), cb = cbNow(), o = origOf(ed, s);
+  const waits = liveBs(s) && bsDoing(s) === "waiting" && !!o && !!hm((o.props || {}).StartTime) && whenChanged(s, o);
+  if (!hm(p.StartTime)) return waits ? `<span class="late">With no time, BrewStart heats now. SAVE asks first.</span>` : NO_TIME_LINE;
+  const pl = plannedOf(s), mode = bsDay(p), t = pl ? pl.t : hm(p.StartTime);
+  if (!cb || (!pl && mode === "Date" && !ymd(p.StartDate))) return "";
   const now = isoOf(cb), iso = pl ? pl.iso : mode === "Date" ? ymd(p.StartDate) : mode === "Tomorrow" ? dayAfter(now) : now;
   const day = new Date(`${iso}T12:00:00`), dw = `${WEEK[day.getDay()]} ${day.getDate()} ${MON[day.getMonth()]}`, tt = tod(t);
   const rel = iso === now ? "today" : iso === dayAfter(now) ? "tomorrow" : "";
   const left = daySecs(iso, +t.slice(0, 2) * 3600 + +t.slice(3) * 60) - daySecs(now, cb.getHours() * 3600 + cb.getMinutes() * 60 + cb.getSeconds());
-  if (left <= 0) return `<span class="late">${tt} ${rel || dw} has passed. For tomorrow morning, choose TOMORROW.</span>`;
+  if (left <= 0) {
+    if (waits) return `<span class="late">${tt} ${rel || dw} has passed, so BrewStart heats now. SAVE asks first.</span>`;
+    if (isRunning(s)) return "";
+    return `${tt} ${rel || dw} has passed, so it heats as soon as the step starts. ${ready ? "Choose TOMORROW to have it ready tomorrow." : `Choose TOMORROW to start heating at ${tt} tomorrow.`}`;
+  }
+  const soon = tooSoon(ed, s);
+  if (soon) return `<span class="late">${soon.at} is ${soon.away} away, and heating needs ${soon.need}, so BrewStart heats now. SAVE asks first.</span>`;
   const when = `<b>${tt}</b>${rel ? ` ${rel},` : ""} ${dw}: ${awayWords(left)}.`;
   const what = ready ? `the ${esc(nameOf(D.kettles, p.Heat_Kettle) || "HLT")}'s water is hot by ${when}` : `heating starts at ${when}`;
   return mode === "Date" || isRunning(s) ? `${what[0].toUpperCase()}${what.slice(1)}` : `With START pressed today, ${what}`;
@@ -970,19 +1042,21 @@ function cbClockHTML() {
   return `<div class="cbbar"><p class="cbclk"><span class="seen" aria-hidden="true">${esc(seen)}</span><span class="sr">${esc(said)}</span></p></div>`;
 }
 /* what a BrewStart still needs before it can be saved, for a setting (said under it) or for the whole step (said by
-   SAVE): the time on Brew Steps, as BrewStart can't start without one (in the Recipe Book a recipe's time can stay blank
-   until the night before, as an import leaves it); the vessel, which both timings heat, where its row shows; the
-   element's watts for Ready by, which works out from them when to heat. A time typed that can't be read is said once its
-   box is left, not while it is being typed */
+   SAVE): a time it can read, where one is typed (with none it heats as soon as the step starts); a date with DATE, where
+   there's a time; the vessel, which both timings heat, where its row shows; the element's watts for Ready by with a time
+   still to come, which works out from them when to start heating (usesTime). A time typed that can't be read is said
+   once its box is left, not while it is being typed */
 function needOf(s, label) {
   if (s.type !== "BrewStart" || s._removed) return "";
-  const p = s.props || {}, ready = readyBy(p);
-  if (label === "StartTime" && !hm(p.StartTime)) return !norm(s._tt ?? p.StartTime) ? (st.page === "steps" ? "Needed: without a time, BrewStart can't start." : "") : s._typing ? ""
+  const p = s.props || {};
+  // the Recipe Book keeps no time, and shows none (shows): nothing there waits on one
+  if (st.page !== "steps" && (label === "StartTime" || label === "StartDate")) return "";
+  if (label === "StartTime" && !hm(p.StartTime)) return !norm(s._tt ?? p.StartTime) || s._typing ? ""
     : twelve() ? "That isn't a time: type it as 7, 7:30 or 730, and tap AM or PM." : "That isn't a time: type it as 7, 7:30 or 19:30.";
   if (label === "Ready_Temp") return num(p.Ready_Temp) == null ? "Needed: how hot to heat the water." : "";
-  if (label === "StartDate" && p.Mode === "Date" && !ymd(p.StartDate)) return "Needed with DATE.";
+  if (label === "StartDate" && hm(p.StartTime) && p.Mode === "Date" && !ymd(p.StartDate)) return "Needed with DATE.";
   if (label === "Heat_Kettle" && shows(s, "Heat_Kettle") && !norm(p.Heat_Kettle)) return "Needed: the vessel to heat.";
-  if (label === "Heater_Watts" && ready && num(p.Heater_Watts) == null) return "Needed for Ready by: it works out when to start heating from the element's watts.";
+  if (label === "Heater_Watts" && usesTime(s, "Heater_Watts") && num(p.Heater_Watts) == null) return "Needed for Ready by: it works out when to start heating from the element's watts.";
   return "";
 }
 /* on Brew Steps, a step that has begun since a new or moved step was put above it, on another screen: CraftBeerPi
@@ -1044,8 +1118,11 @@ function bsSaveSays(ed, s, label) {
   return "";
 }
 // whether a setting shows: as the plugin's form shows it (its show_if, where CraftBeerPi sends one), any one of the
-// conditions being enough; else the catalogue's copy of it, where a blank setting counts as the choice it stands for
+// conditions being enough; else the catalogue's copy of it, where a blank setting counts as the choice it stands for.
+// The Recipe Book keeps no time, so there BrewStart's When has no settings: its line says it heats as soon as the step
+// starts
 function shows(s, label) {
+  if (s.type === "BrewStart" && st.page !== "steps" && ["Timing", "Mode", "StartDate", "StartTime"].includes(label)) return false;
   const p = propOf(s.type, label), r = p && p.show_if;
   const holds = rule => Object.entries(rule).every(([k, allowed]) => (Array.isArray(allowed) ? allowed : [allowed]).some(v => norm(v) === norm((s.props || {})[k])));
   if (Array.isArray(r)) { const rs = r.filter(x => x && typeof x === "object" && !Array.isArray(x)); return !rs.length || rs.some(holds); }
@@ -1092,7 +1169,7 @@ function stepsListHTML(steps, o = {}) {
     else if (ch.tag) right += `<span class="tag${ch.tag === "removed" ? " gone" : ""}">${ch.tag === "new" ? "NEW" : ch.tag === "removed" ? "REMOVED" : ch.tag === "moved" ? "MOVED" : "CHANGED"}</span>`;
     const cur = !mv && o.cur && s._k && o.cur === s._k ? ' aria-current="true"' : "";
     const cls = `step${s.status === "D" && o.run ? " done" : ""}${ch.tag === "removed" ? " removed" : ""}${s === mv ? " moving" : ""}`;
-    const inner = `<span class="n">${i + 1}</span><span class="t">${esc(v.n)}</span>${v.ph ? `<span class="p">${v.ph}</span>` : v.p ? `<span class="p">${esc(v.p)}</span>` : ""}${v.note ? `<span class="p">${esc(v.note)}</span>` : ""}<span class="s">${right}</span>${v.adds ? `<span class="adds">${v.adds.map(a => `<span>${typeof a[0] === "number" ? `${fmt(a[0])} min` : esc(a[0])}</span><span>${esc(a[1])}</span><span>${esc(a[2])}</span>`).join("")}</span>` : ""}`;
+    const inner = `<span class="n">${i + 1}</span><span class="t">${esc(v.n)}</span>${v.p ? `<span class="p">${esc(v.p)}</span>` : ""}${v.note ? `<span class="p">${esc(v.note)}</span>` : ""}<span class="s">${right}</span>${v.adds ? `<span class="adds">${v.adds.map(a => `<span>${typeof a[0] === "number" ? `${fmt(a[0])} min` : esc(a[0])}</span><span>${esc(a[1])}</span><span>${esc(a[2])}</span>`).join("")}</span>` : ""}`;
     const go = s._k || "i" + i, before = mv && !s._removed ? slot(L.indexOf(s)) : "";
     if (mv) return `${before}<li id="c-${esc(go)}"><div class="${cls}">${inner}</div></li>`;
     return `<li id="c-${esc(go)}"><button type="button" class="${cls}" data-go="${esc(go)}"${cur} aria-label="Step ${i + 1}, ${esc(v.n)}${v.sr || v.p ? ", " + esc(v.sr || v.p) : ""}. Open its settings">${inner}</button></li>`;
@@ -1100,7 +1177,7 @@ function stepsListHTML(steps, o = {}) {
   const offers = o.bsadd && !mv && hasKind("BrewStart"), bw = offers ? bsWhy() : "", bsWait = bw ? ` aria-disabled="true" data-why="${esc(bw)}"` : "";
   const at = (ed ? firstFree(ed) : 0) + 1;
   // named for the step it adds; each part of its line kept whole, so it breaks only between them and never leaves "1" alone
-  const offer = offers ? `<li class="bsrow"><button type="button" class="bsadd" data-bsadd aria-label="Add ${STRIKE_STEP}: a BrewStart, hot by a set time, goes in as step ${at}"${bsWait}><span class="n" aria-hidden="true">+</span><b>${STRIKE_STEP}</b><span class="d">${["BrewStart", "hot by a set time", `goes in as step ${at}`].map(x => `<span class="nw">${x}</span>`).join(" · ")}</span></button></li>` : "";
+  const offer = offers ? `<li class="bsrow"><button type="button" class="bsadd" data-bsadd aria-label="Add ${STRIKE_STEP}: a BrewStart that ${START_WORDS}, goes in as step ${at}"${bsWait}><span class="n" aria-hidden="true">+</span><b>${STRIKE_STEP}</b><span class="d">${["BrewStart", START_WORDS, `goes in as step ${at}`].map(x => `<span class="nw">${x}</span>`).join(" · ")}</span></button></li>` : "";
   return `<ol class="steps${mv ? " moving" : ""}" id="steps" aria-label="Steps">${offer}${rows}</ol>`;
 }
 /* MOVE's bar, over the steps while one is moved: what moves, FIRST and LAST for the far moves that are the usual ones
@@ -1174,7 +1251,7 @@ function colStepsHTML() {
     <p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>`;
   const un = unloadRule(), pendU = st.pend.unload, pendB = st.pend.tobook;
   const ask = st.ask && (st.ask.kind === "unload" ? unloadAskHTML() : st.ask.kind === "tobook" ? toBookHTML() : !narrow() ? ""
-    : st.ask.kind === "leave" ? leaveHTML() : st.ask.kind === "vessel" && st.view !== "plate" ? vesselHTML() : "");
+    : st.ask.kind === "leave" ? leaveHTML() : st.ask.kind === "vessel" && st.view !== "plate" ? vesselHTML() : st.ask.kind === "heatnow" && st.view !== "plate" ? heatNowHTML() : "");
   const meta = L ? `<span class="on${b.state === "running" ? " run" : ""}">On Brew Day · ${statusWords(b).toLowerCase()}</span>` : `<span class="on">Not on Brew Day yet</span>`;
   return `<h2>${esc((L && L.name) || "Steps with no name")}</h2>
     <p class="rmeta">${meta}${n ? ` · <b>${n} ${n === 1 ? "change" : "changes"} not saved</b>` : ""}</p>
@@ -1204,10 +1281,13 @@ function unloadAskHTML() {
    doesn't say which copy that is, it saves them as a new recipe, named as they are */
 function toBookHTML() {
   const L = st.loaded, r = L && L.file ? book(L.file) : null, d = cbNow();
-  if (!knowsBook()) return `<div class="confirm" role="group" aria-labelledby="ask-t" id="ask"><p id="ask-t">Keep these steps in the Recipe Book, as a new recipe named <b>${esc(L.name || "Brew steps")}</b>?</p>
+  // a time set for this brew doesn't go into the book (CraftBeerPi's book_data blanks it), so the question says so
+  const set = (L ? L.steps : []).find(s => s.type === "BrewStart" && hm((s.props || {}).StartTime));
+  const keeps = set ? `<p>In the book, ${esc(nameIn(set))} ${START_WORDS}. ${readyBy(set.props) ? "Ready by" : "Start at"} ${esc(tod(hm(set.props.StartTime)))} is for this brew only.</p>` : "";
+  if (!knowsBook()) return `<div class="confirm" role="group" aria-labelledby="ask-t" id="ask"><p id="ask-t">Keep these steps in the Recipe Book, as a new recipe named <b>${esc(L.name || "Brew steps")}</b>?</p>${keeps}
     <div class="acts"><button type="button" class="yes" data-yes="asnew">Save as new</button><button type="button" data-no>Cancel</button></div></div>`;
   const name = L.name ? (d ? `${L.name}, ${d.getDate()} ${MON[d.getMonth()]}` : L.name) : "";
-  return `<div class="confirm" role="group" aria-labelledby="ask-t" id="ask"><p id="ask-t">Keep these steps in the Recipe Book. ${r ? `<b>Replace ${esc(r.name)}</b> there, the copy they were loaded from, saved ${dateWords(r.modified, true)}? Or save them as a new recipe:` : "Save them as a new recipe:"}</p>
+  return `<div class="confirm" role="group" aria-labelledby="ask-t" id="ask"><p id="ask-t">Keep these steps in the Recipe Book. ${r ? `<b>Replace ${esc(r.name)}</b> there, the copy they were loaded from, saved ${dateWords(r.modified, true)}? Or save them as a new recipe:` : "Save them as a new recipe:"}</p>${keeps}
     <input class="fld" id="tb-name" value="${esc(name)}" placeholder="Its name" aria-label="The new recipe's name"><p class="note" id="tb-note" role="status">${esc(st.notes.tb || "")}</p>
     <div class="acts">${r ? `<button type="button" class="yes" data-yes="replace">Replace the book's copy</button>` : ""}<button type="button"${r ? "" : ' class="yes"'} data-yes="asnew">Save as new</button></div>
     <div class="acts three"><button type="button" data-no>Cancel</button></div></div>`;
@@ -1366,7 +1446,7 @@ function cmpParts(s, pre, hot) {
     const rt = num(p.Ready_Temp), vol = num(p.Volume), tm = hm(p.StartTime);
     if (hot) out.push({k: "temp", t: `${hot.t.toFixed(1)}${NB}${U()}`, sr: underWords(hot)});
     else if (rt != null) out.push({k: "temp", t: `${fmt(rt)}${NB}${U()}`});
-    if (tm) out.push({k: "time", t: `${readyBy(p) ? "ready by" : "start at"} ${tod(tm)}`});
+    out.push({k: "time", t: heatsAtStart(s) || !tm ? START_WORDS : `${readyBy(p) ? "ready by" : "start at"} ${tod(tm)}`});
     if (vol != null && vol > 0) out.push({k: "vol", t: hltWater(fmt(vol), p.Volume_Unit === "L" ? "L" : "gal")});
     return out;
   }
@@ -1556,7 +1636,8 @@ function platesHTML() {
   if (ed.kinds) h += kindsHTML();
   if (st.page === "book") h += deletePlateHTML();
   const vessel = st.ask && st.ask.kind === "vessel" && (!narrow() || st.view === "plate") ? vesselHTML() : "";
-  return `${back}${st.ask && st.ask.kind === "leave" && !narrow() ? leaveHTML() : ""}${vessel}${saveNoteHTML()}<div class="plates" id="plates">${h}</div>`;
+  const hn = st.ask && st.ask.kind === "heatnow" && (!narrow() || st.view === "plate") ? heatNowHTML() : "";
+  return `${back}${st.ask && st.ask.kind === "leave" && !narrow() ? leaveHTML() : ""}${vessel}${hn}${saveNoteHTML()}<div class="plates" id="plates">${h}</div>`;
 }
 const pickCls = k => E() && E().pick === k ? " pick" : "";
 const landCls = k => st.land && st.land.k === k && Date.now() < st.land.until ? " land" : "";
@@ -1636,7 +1717,10 @@ function stepPlateHTML(ed, s, i) {
     const when = p.when ? `<p class="whenl" id="when-${k}">${whenHTML(ed, s)}</p>` : "";
     const fill = p.fill && s._fill && ch.tag === "new" ? `<p class="pnote fill">${esc(s._fill)}</p>` : "";
     const grain = figPart && s.type === "MashInStep", note = grain ? grainNote(ed, s, K) : p.note;
-    return `<div class="part">${p.h ? `<h3>${esc(p.h)}</h3>` : ""}${p.when ? cbClockHTML() : ""}${fill}${rows}${when}${note ? `<p class="foot"${grain ? ` id="gn-${k}"` : ""}>${esc(note)}</p>` : ""}</div>`;
+    // BrewStart's When says what CraftBeerPi's clock reads, on Brew Steps (cbClockHTML), and when it heats (whenHTML);
+    // with no time still to come it gives no notice, so the last part is the HLT's alone (hBare)
+    const ph = s.type === "BrewStart" && p.hBare && !usesTime(s, "NotifyBefore") ? p.hBare : p.h;
+    return `<div class="part">${ph ? `<h3>${esc(ph)}</h3>` : ""}${p.when && st.page === "steps" ? cbClockHTML() : ""}${fill}${rows}${when}${note ? `<p class="foot"${grain ? ` id="gn-${k}"` : ""}>${esc(note)}</p>` : ""}</div>`;
   }).join("");
   return `<section class="plate${lock ? " locked" : ""}${pickCls(s._k)}${landCls(s._k)}" id="p-${k}" data-k="${k}" aria-labelledby="h-${k}">${head}${dayBackHTML(s)}${lockNote}${blocked}${moving}${placed}${body}</section>`;
 }
@@ -1675,7 +1759,9 @@ function rowHTML(ed, s, label, locked) {
   const help = timed ? [mh, twelve() ? "Type it as 7, 7:30 or 730, and tap AM or PM." : "Type it as 7, 7:30 or 19:30."].filter(Boolean).join(" ") : mh;
   // the box is described by its help and the figures under it
   const desc = strike ? `wh-${k}-${label} sl-${k}` : rest ? `wh-${k}-${label} pre-${k}` : split ? `wh-${k}-${label} ws-${k}` : "";
-  return `<div class="row${changed ? " chg" : ""}" id="r-${k}-${label}" data-s="${k}" data-p="${label}"><div class="lb"><label class="nm" for="i-${k}-${label}" id="n-${k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
+  // a setting only a time still to come uses is there, hidden, while there's none: typing a time shows it in place
+  const hid = s.type === "BrewStart" && TIMED.includes(label) && !usesTime(s, label);
+  return `<div class="row${changed ? " chg" : ""}" id="r-${k}-${label}" data-s="${k}" data-p="${label}"${hid ? " hidden" : ""}><div class="lb"><label class="nm" for="i-${k}-${label}" id="n-${k}-${label}">${esc(m.n)}</label>${help ? `<p class="wh" id="wh-${k}-${label}">${esc(help)}</p>` : ""}<p class="ky">${esc(key)}</p></div>
     <div class="ct">${ctlHTML(s, label, v, locked, desc)}${rest ? preLineHTML(ed, s) : ""}${strike ? strikeLineHTML(ed, s, label) : ""}${split ? hltSplitHTML(ed, s) : ""}${stHTML(changed, ov, s._k, label, was, m.n)}<p class="why" id="need-${k}-${label}" role="status">${esc(needOf(s, label) || bsSaveSays(ed, s, label) || warnOf(s, label))}</p></div></div>`;
 }
 /* the kinds the page offers: the catalogue's that CraftBeerPi has, in its order, then any a plugin adds */
@@ -1692,11 +1778,12 @@ function ctlHTML(s, label, v, locked, desc = "") {
   }
   const t = typeOf(s.type, label), m = meta(s.type, label);
   if (Array.isArray(t)) {
-    // a blank setting shows the choice the step takes for it (blankAs): a BrewStart saved with no Timing is Ready by.
-    // A value saved that isn't among the choices any more (an older form's) shows as it is, chosen
-    const opts0 = m.opts ? Object.keys(m.opts) : t, cur = norm(v) === "" && m.blankAs ? m.blankAs : norm(v);
+    // a blank setting shows the choice the step takes for it (blankOf): a BrewStart saved with no Timing is Ready by, and
+    // one with no day the noon rule's. A value saved that isn't among the choices any more (an older form's) shows as it
+    // is, chosen. The group carries the value saved in data-v, blank for none
+    const opts0 = m.opts ? Object.keys(m.opts) : t, cur = norm(v) === "" ? blankOf(s, label, m) || "" : norm(v);
     const opts = cur !== "" && !opts0.includes(cur) ? [...opts0, cur] : opts0;
-    return `<div class="seg" role="radiogroup" aria-labelledby="n-${k}-${label}" id="${id}">${opts.map(x => `<button type="button" role="radio" aria-checked="${String(cur === x)}" data-set="${esc(x)}"${data}${locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : ""}>${esc((m.opts || {})[x] || x)}</button>`).join("")}</div>`;
+    return `<div class="seg" role="radiogroup" aria-labelledby="n-${k}-${label}" id="${id}" data-v="${esc(norm(v))}">${opts.map(x => `<button type="button" role="radio" aria-checked="${String(cur === x)}" data-set="${esc(x)}"${data}${locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : ""}>${esc((m.opts || {})[x] || x)}</button>`).join("")}</div>`;
   }
   if (t === "kettle" || t === "sensor" || t === "actor") {
     const list = t === "kettle" ? D.kettles : t === "sensor" ? D.sensors : D.actors;
@@ -1714,16 +1801,18 @@ function ctlHTML(s, label, v, locked, desc = "") {
    beside it, as a phone's number keys have no letters. A box with no time yet shows AM: BrewStart's water is nearly
    always for the morning. It has no example time in it, which would read as a time set; its help line says how to type
    one, and the box is described by that line and by what's needed under it. What can't be read stays in the box as
-   typed (_tt), and the step has no time until it can be read */
+   typed (_tt), and the step has no time until it can be read. CLEAR TIME, beside a time or what's typed, empties the
+   box: with no time the step heats as soon as it starts */
 function timeCtl(s, label, v, locked) {
   const k = esc(s._k), id = `i-${k}-${label}`, t = hm(v), half = t ? halfOfDay(t) : s._half || "am", tw = twelve();
   const shown = (t && formatTimeOfDay(t, {format: clockFmt(), ampm: false})) || norm(s._tt ?? v);
   const box = `<input class="fld tmbox" id="${id}" inputmode="numeric" autocomplete="off" maxlength="8" value="${esc(shown)}" data-s="${k}" data-p="${label}" aria-describedby="wh-${k}-${label} need-${k}-${label}"${locked ? " disabled" : ""}>`;
-  // the same box in a .tmf either way, so a change of CLOCK_FORMAT while it has the focus keeps it, and what's typed
-  if (!tw) return `<div class="tmf" role="group" aria-labelledby="n-${k}-${label}">${box}</div>`;
   const why = locked ? ' aria-disabled="true" data-why="Running now: CraftBeerPi doesn\'t change a step while it runs."' : "";
+  const clr = s.type === "BrewStart" && label === "StartTime" ? `<button type="button" class="lnk" id="ct-${k}" data-cleartime="${k}"${t || norm(s._tt) ? "" : " hidden"}${why}>Clear time</button>` : "";
+  // the same box in a .tmf either way, so a change of CLOCK_FORMAT while it has the focus keeps it, and what's typed
+  if (!tw) return `<div class="tmf" role="group" aria-labelledby="n-${k}-${label}">${box}${clr}</div>`;
   const b = h => `<button type="button" role="radio" aria-checked="${String(half === h)}" data-half="${h}" data-s="${k}" data-p="${label}"${why}>${h.toUpperCase()}</button>`;
-  return `<div class="tmf" role="group" aria-labelledby="n-${k}-${label}">${box}<div class="seg ampm" role="radiogroup" aria-label="AM or PM" id="${id}-half">${b("am")}${b("pm")}</div></div>`;
+  return `<div class="tmf" role="group" aria-labelledby="n-${k}-${label}">${box}<div class="seg ampm" role="radiogroup" aria-label="AM or PM" id="${id}-half">${b("am")}${b("pm")}</div>${clr}</div>`;
 }
 /* the boil's additions: one line each, minutes before the end and what to add; six at most, as the boil step has six
    reminders; and first wort */
@@ -1887,7 +1976,9 @@ function patchNode(o, n) {
   let want = null;
   if (o.tagName === "SELECT") { const opt = n.querySelector("option[selected]"); want = opt ? opt.getAttribute("value") || "" : ""; }
   for (const {name} of Array.from(o.attributes)) if (!n.hasAttribute(name) && name !== "style") o.removeAttribute(name);
-  for (const {name, value} of Array.from(n.attributes)) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+  // a press being held keeps its "holding" (the fill sweeping across it) while the page is drawn again under the finger
+  const held = !!hold && hold.el === o;
+  for (const {name, value} of Array.from(n.attributes)) { const v = held && name === "class" ? `${value} holding` : value; if (o.getAttribute(name) !== v) o.setAttribute(name, v); }
   if (o.tagName === "INPUT" && !focused) { const v = n.getAttribute("value") ?? ""; if (o.value !== v) o.value = v; }
   if (o.tagName === "TEXTAREA") { const v = n.textContent; if (!focused && o.value !== v) o.value = v; return; }
   patchChildren(o, n);
@@ -1906,6 +1997,9 @@ function render() {
   // the vessel question stands while SAVE would still move the heating as it says: UNDO, the vessel chosen back, or
   // CraftBeerPi's own change closes it
   if (st.ask && st.ask.kind === "vessel") { const ed = E(); if (st.page !== "steps" || !ed || !sameMove(st.ask, vesselMove(ed))) st.ask = null; }
+  // the question before heating now stands while SAVE would still do what it says (its words kept to the minute): UNDO
+  // or another time closes it
+  if (st.ask && st.ask.kind === "heatnow") { const ed = E(), hn = st.page === "steps" && ed ? heatNowOf(ed) : null; if (!sameHeat(st.ask, hn)) st.ask = null; else Object.assign(st.ask, {say: hn.say, at: hn.at}); }
   morph($("#tool"), toolHTML());
   morph($("#col"), colHTML());
   morph($("#work"), workHTML());
@@ -1952,6 +2046,8 @@ function spy() {
   const pane = $("#pane"), top = wide() ? pane.getBoundingClientRect().top : 80, plates = $$("#plates > .plate");
   let cur = plates.length ? plates[0].dataset.k : null;
   for (const p of plates) if (p.getBoundingClientRect().top - top < 140) cur = p.dataset.k;
+  // the question before heating now sits over the plates: the step it asks about stays marked
+  if (st.ask && st.ask.kind === "heatnow") cur = st.ask.k;
   if (cur) setCur(cur);
 }
 function land(k) {
@@ -1960,9 +2056,9 @@ function land(k) {
   if (el) { el.classList.remove("land"); void el.offsetWidth; el.classList.add("land"); }
   later(() => { if (st.land && st.land.k === k) { st.land = null; const p = $(`#p-${CSS.escape(k)}`); if (p) p.classList.remove("land"); } }, 1300);
 }
-/* a new BrewStart opens at its When settings with its time box ready: the time is the one thing only the brewer knows.
-   Where the tool row sticks (701 to 1179 px), When opens below it. The column (or, one thing at a time, the way back)
-   still says where it went */
+/* a BrewStart opens at its When settings, the focus in its time box: the time is the one thing only the brewer knows,
+   and CLEAR TIME is beside one. Where the tool row sticks (701 to 1179 px), When opens below it. The column (or, one
+   thing at a time, the way back) still says where it went */
 function showWhen(k) {
   jump(k);
   const t = $(`#r-${CSS.escape(k)}-Timing`), part = t && t.closest(".part"), f = $(`#i-${CSS.escape(k)}-StartTime`);
@@ -2001,6 +2097,20 @@ function keepWhenInView(k) {
   if (r && r.top < top - 1 && r.bottom > top + 1) sc.scrollTop += r.bottom - top;
 }
 const onKeyboard = () => { const f = sr && sr.activeElement; if (st && f && f.classList && f.classList.contains("tmbox") && f.dataset.s) keepWhenInView(f.dataset.s); };
+/* the focus on a setting's control: a switch's lit choice, else its box; after UNDO, whose button goes with the change,
+   after CLEAR TIME, and after the question before heating now, whose buttons go with it. Brought into view only where
+   it is out of it; BrewStart's time box with what's said under it, above a phone's save bar (keepWhenInView) */
+function focusCtl(k, label) {
+  requestAnimationFrame(() => {
+    if (!st || !sr) return;
+    const c = $(`#i-${CSS.escape(k)}-${label}`), f = !c ? null : c.matches("button, input, select, textarea") ? c : $('[role=radio][aria-checked="true"]', c) || $("button, input, select, textarea", c);
+    if (!f) return;
+    f.focus({preventScroll: true});
+    if (label === "StartTime") return keepWhenInView(k);
+    const r = f.getBoundingClientRect();
+    if (r.top < coverTop() || r.bottom > window.innerHeight) f.scrollIntoView({block: "center"});
+  });
+}
 function jump(k) {
   const ed = E();
   if (!ed) return;
@@ -2353,8 +2463,8 @@ async function doUnload() {
   log(`Unloading ${n}`, `failed: ${callWhy(res)}`, "bad");
   sayAt("col", null, `Not unloaded: ${callWhy(res)}.`);
 }
-/* asked: the question SAVE asked first, answered (the vessel question's MOVE THE HEATING); SAVE goes on only while it
-   still says what SAVE would do */
+/* asked: the question SAVE asked first, answered (the vessel question's MOVE THE HEATING, the held HEAT NOW); SAVE goes
+   on only while it still says what SAVE would do */
 function save(then, asked) {
   const ed = E();
   if (!ed || !changes(ed) || st.pend.save) return;
@@ -2365,10 +2475,56 @@ function save(then, asked) {
   // waiting for a BrewStart's setting, SAVE goes to it, where its "Needed" line says why; anything else is said under SAVE
   if (need) { render(); return goToNeed(ed) || sayAt("save", null, need); }
   if (st.page === "steps") {
+    // a waiting BrewStart that would heat at once: SAVE asks first, naming what happens and why now
+    const hn = heatNowOf(ed);
+    if (hn && !sameHeat(asked, hn)) { st.hnNote = ""; st.ask = {kind: "heatnow", ...hn, then}; render(); return focusHeatNow(); }
+    if (hn) { const was = then; then = () => { focusCtl(hn.k, "StartTime"); if (was) was(); }; }
     const v = vesselMove(ed);
     if (v && !sameMove(asked, v)) { st.ask = {kind: "vessel", ...v, then}; render(); return focusVessel(); }
   }
   return st.page === "steps" ? saveSteps(then) : saveBook(then);
+}
+/* what SAVE would have a running BrewStart do at once while it waits for its time: heat the HLT now. No time in place
+   of its time (CLEAR TIME), a time that has passed, or with Ready by a new time too soon for its heating (tooSoon). SAVE
+   asks first, as heat only comes on with a held press (Brew Day's Held Heat Rule): what it heats, and why now (say).
+   For a time too soon BrewStart also says why once it heats (its notify_ready_late). With no time it says nothing of
+   its own, as at START: the plate says it heats (bsRunNote). Not once it heats or holds the water, which a new time
+   doesn't change */
+function heatNowOf(ed) {
+  for (const s of live(ed)) {
+    const o = origOf(ed, s);
+    if (!liveBs(s) || !o || !hm((o.props || {}).StartTime) || bsDoing(s) !== "waiting" || !whenChanged(s, o)) continue;
+    const at = tod(hm(o.props.StartTime)), by = readyBy(o.props) ? "by" : "at", kettle = nameOf(D.kettles, s.props.Heat_Kettle) || "HLT", w = bsLeft(s.props);
+    if (!hm(s.props.StartTime) || (w && w.left <= 0)) return {k: s._k, at, by, say: `BrewStart heats the ${kettle} now, not ${by} ${at}.`};
+    const soon = tooSoon(ed, s);
+    if (soon) return {k: s._k, at, by, soon: true, say: `BrewStart heats the ${kettle} now: it needs ${soon.need.replace(/\u00a0/g, " ")}, and ${soon.at} is ${soon.away.replace(/\u00a0/g, " ")} away.`};
+  }
+  return null;
+}
+// the question before heating now still says what SAVE would do: the same step, for the same reason
+const sameHeat = (a, hn) => !!a && !!hn && a.kind === "heatnow" && a.k === hn.k && !!a.soon === !!hn.soon;
+/* the question, in Brew Day's words for its HEAT NOW: what happens and why now. HEAT NOW is held for a second, with
+   "hold to start" under it, as every press that switches heat on is; KEEP is a tap. Neither has the focus, which goes to
+   the words, and a press let go too early is said under them */
+function heatNowHTML() {
+  const a = st.ask;
+  return `<div class="confirm" role="group" aria-labelledby="hn-t" id="ask"><p id="hn-t" tabindex="-1">${esc(a.say)}</p>
+    <div class="acts"><button type="button" class="yes hold" data-hold="heatnow"><span class="fill"></span><span class="lb">HEAT NOW</span><small>hold to start</small></button><button type="button" data-yes="keeptime">KEEP ${esc(a.at.toUpperCase())}</button></div>
+    <p class="note" id="hn-note" aria-live="polite">${esc(st.hnNote || "")}</p></div>`;
+}
+// the question in view, the focus on its words rather than on an answer
+const focusHeatNow = () => requestAnimationFrame(() => { const a = $("#ask"), p = $("#hn-t"); if (a) a.scrollIntoView({block: "nearest"}); if (p) { p.focus({preventScroll: true}); say(p.textContent); } });
+/* KEEP puts Ready by or Start at, the day and the time back as saved, says BrewStart keeps waiting, and saves anything
+   else changed, as SAVE was pressed */
+function keepTime() {
+  const a = st.ask, ed = E(), s = a && stepByKey(a.k), o = s && origOf(ed, s);
+  st.ask = null;
+  if (!a || !ed) return render();
+  if (s && o) { for (const x of ["Timing", "Mode", "StartDate", "StartTime"]) s.props[x] = (o.props || {})[x]; delete s._tt; delete s._typing; }
+  toast(`BrewStart keeps waiting: ${a.by === "by" ? "ready by" : "start at"} ${a.at}.`);
+  if (changes(ed)) { render(); return save(() => focusCtl(a.k, "StartTime")); }
+  render();
+  focusCtl(a.k, "StartTime");
 }
 /* a new vessel for a BrewStart heating (or holding) the water: the one change SAVE asks about first, once, naming what
    happens, as the heating moves from one element to another. Neither answer is the default; MOVE THE HEATING saves
@@ -2449,6 +2605,12 @@ async function saveBook(then) {
    nothing out of place. It stops at the first refusal: what was sent before it stands */
 async function saveSteps(then) {
   const ed = st.bs, L = st.loaded, name = (L && L.name) || "Brew Steps";
+  /* a BrewStart's day goes with its time (sendDay): a new one, or one whose time or day changed here. One whose When
+     settings are as CraftBeerPi has them keeps its day as it is, so a running BrewStart isn't sent a day it didn't have */
+  for (const s of live(ed)) {
+    const o = origOf(ed, s);
+    if (s.type === "BrewStart" && s.props && (!o || ["Mode", "StartDate", "StartTime"].some(k => !same(s.props[k], (o.props || {})[k])))) sendDay(s.props);
+  }
   const ops = [];
   /* a running BrewStart's changes go to it through its change_settings (liveBs), only the settings changed: CraftBeerPi
      refuses PUT on a running step */
@@ -2695,6 +2857,8 @@ function onClick(e) {
   const b = e.target.closest("button, a");
   if (!b || !sr.contains(b)) return;
   const ds = b.dataset;
+  // a held press acts once held (holdStart), never on a click
+  if ("hold" in ds) return;
   if (b.getAttribute("aria-disabled") === "true") {
     e.preventDefault();
     if (ds.load) return sayAt(ds.from, ds.load, ds.why);
@@ -2764,6 +2928,8 @@ function onClick(e) {
   if (ds.yes) {
     const a = st.ask || {};
     if (ds.yes === "vessel-move" || ds.yes === "vessel-keep") return vesselAnswer(ds.yes === "vessel-move");
+    // KEEP on the question before heating now; its HEAT NOW is held (held())
+    if (ds.yes === "keeptime") return keepTime();
     if (ds.yes === "load") return doLoad(a.file, a.from);
     if (ds.yes === "unload") return doUnload();
     if (ds.yes === "delete") return delRecipe();
@@ -2791,9 +2957,9 @@ function onClick(e) {
       return requestAnimationFrame(() => jump(k));
     }
     if (st.page === "steps") ensureBs();
-    // on Brew Steps, a BrewStart still to come with no time opens at its time box, as + Heat strike water does
+    // on Brew Steps, a BrewStart still to come or running opens at When, the focus in its time box
     const gs = st.page === "steps" ? stepByKey(ds.go) : null;
-    if (gs && gs.type === "BrewStart" && !gs._removed && !hm((gs.props || {}).StartTime) && (!gs.status || gs.status === "I")) return showWhen(ds.go);
+    if (gs && gs.type === "BrewStart" && !gs._removed && (!gs.status || gs.status === "I" || gs.status === "A")) return showWhen(ds.go);
     return jump(ds.go);
   }
   if ("close" in ds) return closeEdit();
@@ -2855,6 +3021,14 @@ function onClick(e) {
     return render();
   }
   if (ds.unremove) { const s = stepByKey(ds.unremove); delete s._removed; return render(); }
+  // CLEAR TIME: no time, so the step heats as soon as it starts; a change like any other, which SAVE sends and UNDO
+  // puts back. The focus goes to the emptied box, as the button goes with the time
+  if (ds.cleartime) {
+    const k = ds.cleartime, s = stepByKey(k);
+    if (!s) return;
+    setProp(k, "StartTime", ""); delete s._tt; delete s._typing;
+    render(); return focusCtl(k, "StartTime");
+  }
   // AM or PM: the time moves to that half of the day, and a time typed next without one is read in it
   if (ds.half) {
     const s = stepByKey(ds.s);
@@ -2869,6 +3043,8 @@ function onClick(e) {
     return keepWhenInView(ds.s);
   }
   if (ds.set !== undefined && b.closest(".seg")) {
+    // BrewStart's lit day, where it has none, is the day it takes already (bsDay): a tap on it changes nothing
+    if (ds.p === "Mode" && b.getAttribute("aria-checked") === "true") return;
     setProp(ds.s, ds.p, ds.set); const id = b.closest(".seg").id; render(); const nb = $(`#${CSS.escape(id)} [data-set="${CSS.escape(ds.set)}"]`); if (nb) nb.focus({preventScroll: true});
     /* READY BY or START AT, TODAY, TOMORROW or DATE change the time in words: it stays in view */
     const sk = ds.s && ds.s !== "r" ? stepByKey(ds.s) : null;
@@ -2881,7 +3057,8 @@ function onClick(e) {
     const ed = E(), k = ds.undo, label = ds.p;
     if (k === "r") ed.doc[label] = ed.orig[label];
     else { const s = stepByKey(k), o = origOf(ed, s); delete s._tt; delete s._typing; if (label === "name") s.name = o.name; else if (label === "type") { s.type = o.type; s.props = clone(o.props); } else s.props[label] = (o.props || {})[label]; }
-    return render();
+    render();
+    return focusCtl(k, label);
   }
   if ("undoall" in ds) { st.figTxt = null; const ed = E(); ed.doc = clone(ed.orig); ed.kinds = false; ed.mv = null; st.elsewhere = false; log(st.page === "steps" ? "Brew Steps: changes put back" : `${ed.doc.name}: changes put back`, "done", "ok"); return render(); }
   if ("save" in ds) return save();
@@ -2998,12 +3175,17 @@ function onFocusOut(e) {
 function onKey(e) {
   const t = (e.composedPath && e.composedPath()[0]) || e.target;
   if (!t || (t !== document.body && t !== document.documentElement && !sr.contains(t) && t !== host)) return;
+  // HEAT NOW held with Space or Enter, as by pointer
+  const hl = t.closest ? t.closest("[data-hold]") : null;
+  if (hl && (e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) { holdKey = true; holdStart(hl); } return; }
   if (t.tagName === "TEXTAREA" && e.key === "Enter" && !e.isComposing) e.preventDefault();
   if (e.key === "Escape") {
+    holdEnd(false);
     if (t.id === "q" && st.q) { st.q = ""; t.value = ""; return render(); }
     if (E() && E().mv) { E().mv = null; return render(); }
     if (picking()) { st.cmp = null; if (narrow()) st.view = "recipe"; return render(); }
-    if (st.ask) { st.ask = null; st.leaveTo = null; render(); }
+    // the question before heating now closes, sending nothing, the focus back in the time box
+    if (st.ask) { const a = st.ask; st.ask = null; st.leaveTo = null; render(); if (a.kind === "heatnow") focusCtl(a.k, "StartTime"); }
     if (st.imp.ask) { st.imp.ask = null; render(); }
   }
   if (t.getAttribute && t.getAttribute("role") === "radio" && /^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
@@ -3012,6 +3194,49 @@ function onKey(e) {
     nx.focus(); nx.click();
   }
 }
+/* ---------- press and hold: heat only comes on with a held press (Brew Day's Held Heat Rule) ----------
+   one second, by pointer or with Space or Enter, Element Orange sweeping across the button as it's held. Letting go
+   early starts nothing, and the question says so. After a pointer hold that acted, the click that ends the press would
+   land on whatever is under the finger once the question has gone, so it is dropped */
+const HOLD_MS = 1000;
+let hold = null, holdKey = false, swallow = false;
+function holdStart(el) {
+  if (hold) return;
+  el.classList.add("holding");
+  hold = {el, key: holdKey, timer: setTimeout(() => {
+    if (!hold) return;
+    const what = hold.el.dataset.hold;
+    swallow = !hold.key; el.classList.remove("holding"); hold = null;
+    held(what);
+  }, HOLD_MS)};
+}
+function holdEnd(early) {
+  if (!hold) return;
+  const el = hold.el;
+  clearTimeout(hold.timer); el.classList.remove("holding"); hold = null;
+  const n = early && st && sr ? $("#hn-note") : null;
+  if (n) { st.hnNote = "Keep holding for one second. Heat only comes on with a held press."; n.textContent = st.hnNote; }
+}
+// HEAT NOW held: SAVE goes on with the question it answers
+function held(what) {
+  if (!st || what !== "heatnow" || !st.ask || st.ask.kind !== "heatnow") return;
+  const a = st.ask;
+  st.ask = null;
+  save(a.then, a);
+}
+function onPointerDown(e) {
+  const el = e.target.closest ? e.target.closest("[data-hold]") : null;
+  if (!el || e.button !== 0) return;
+  // no focus on a pointer press: the focus ring is for the keyboard
+  e.preventDefault();
+  try { el.setPointerCapture(e.pointerId); } catch (_) { /* a pointer already gone */ }
+  holdKey = false; holdStart(el);
+}
+function onPointerUp() { holdEnd(true); if (swallow) setTimeout(() => { swallow = false; }, 0); }
+const onPointerCancel = () => holdEnd(false);
+function onSwallow(e) { if (swallow) { e.stopPropagation(); e.preventDefault(); } }
+function onContext(e) { if (e.target.closest && e.target.closest("[data-hold]")) e.preventDefault(); }
+function onKeyUp(e) { if (holdKey && (e.key === " " || e.key === "Enter")) { e.preventDefault(); holdKey = false; holdEnd(true); } }
 /* a file dropped on the drop area is sent as CHOOSE FILE sends one */
 const dropOf = e => e.target && e.target.closest && e.target.closest("#drop");
 function onDragOver(e) { const d = dropOf(e); if (!d) return; e.preventDefault(); d.classList.add("over"); }
@@ -3045,12 +3270,18 @@ export function createRecipes(el, o = {}) {
   </main><div class="savebar" id="savebar" hidden></div><input type="file" id="file-input" accept=".xml,.json,.sqlite" hidden>`;
   fileIn = $("#file-input");
   const on = (t, k, f, x) => { t.addEventListener(k, f, x); off.push(() => t.removeEventListener(k, f, x)); };
+  on(sr, "click", onSwallow, true);
   on(sr, "click", onClick);
   on(sr, "input", onInput);
   on(sr, "change", onChange);
   on(sr, "focusin", onFocusIn);
   on(sr, "focusout", onFocusOut);
   on(document, "keydown", onKey);
+  on(document, "keyup", onKeyUp);
+  on(sr, "pointerdown", onPointerDown);
+  on(document, "pointerup", onPointerUp);
+  on(document, "pointercancel", onPointerCancel);
+  on(sr, "contextmenu", onContext);
   on(sr, "dragover", onDragOver);
   on(sr, "dragleave", onDragLeave);
   on(sr, "drop", onDrop);

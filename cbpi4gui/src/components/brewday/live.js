@@ -194,14 +194,15 @@ export const hltWater = (vol, unit) => `HLT\u00a0${vol}\u00a0${unit}`;
    strike_water_step), and the name a BrewStart added on Brew Day takes. BrewStart titles its notifications with its
    step's name, so they say it too */
 export const HSW = "Heat strike water";
-/* Ready by works out when to start heating from the element's power (BrewStart's Heater_Watts). Without it Brew Day says
-   what is missing and where to give it, in its own words in place of BrewStart's, knowing them by the code BrewStart
-   sends with them (no_watts, 1.3.0.post16): saved, the title bar's warning; started, BrewStart's question, its button ALL
-   SETTINGS, which opens Brew Steps at the step, not NEXT STEP, which would move on with the water cold; in its box, the
-   line under the rows. No kettle or Hardware field holds an element's power on a real rig, so only the step's own Element
-   power, which ALL SETTINGS opens (design/brewday "Strike follow-ups", 4) */
+/* Ready by with a time to come works out when to start heating from the element's power (BrewStart's Heater_Watts):
+   the only timing that plans. Without it Brew Day says what is missing and where to give it, in its own words in place
+   of BrewStart's, knowing them by the code BrewStart sends with them (no_watts, 1.3.0.post16): saved, the title bar's
+   warning; started, BrewStart's question, its buttons ALL SETTINGS, which opens Brew Steps at the step, and HEAT NOW,
+   held, which heats the water now (1.3.0.post18); never NEXT STEP, which would move on with the water cold; in its box,
+   the line under the rows. No kettle or Hardware field holds an element's power on a real rig, so only the step's own
+   Element power, which ALL SETTINGS opens (design/brewday "Strike follow-ups", 4) */
 export const BS_NOWATTS_SAVED = "Saved. Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS.";
-export const BS_NOWATTS_ASK = "Ready by needs the element's power to plan the heating. Give it with ALL SETTINGS. BrewStart plans again once it's saved.";
+export const BS_NOWATTS_ASK = "Ready by needs the HLT element's power to plan the heating. Give it with ALL SETTINGS, or hold HEAT NOW to heat the water now.";
 export const bsNoWattsWhere = (kn) => `Ready by needs the ${kn}'s element power. Give it with ALL SETTINGS for this step.`;
 
 /* BrewStart's question while it holds the strike water, for either timing, in BrewStart's own words (1.3.0.post9):
@@ -399,6 +400,9 @@ export function model(snap) {
     // Brew Steps changes a running BrewStart's settings through its change_settings (1.3.0.post6); BrewStart's box says
     // so where it can't swap Ready by and Start at itself
     BSSETS: declares(snap.stepTypes, "BrewStart", "change_settings"),
+    // BrewStart's HeatNow as an action anyone can send (1.3.0.post18): HEAT NOW in the recipe column while it waits, and
+    // on Brew Day's question for the element's power. An older one has neither
+    BSHEATNOW: declares(snap.stepTypes, "BrewStart", "HeatNow"),
     // the recipe's name as CraftBeerPi has it, blank for steps that have none (given); name stands in for it on screen
     RECIPE: { name: (snap.basic && snap.basic.name) || "Brew steps", given: String((snap.basic && snap.basic.name) || ""), steps },
     BOOK: snap.book || [],

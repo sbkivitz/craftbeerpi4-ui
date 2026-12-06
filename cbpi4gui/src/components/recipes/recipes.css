@@ -91,6 +91,17 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 .confirm button:hover{background:var(--hover)}
 .confirm .yes{background:var(--answer);color:var(--answer-ink);border-color:var(--answer)}
 .confirm .yes:hover{background:#fff}
+/* a question whose words take the focus, as neither answer is the default: the words are read out, not framed */
+.confirm p[tabindex="-1"]:focus{outline:none}
+/* HEAT NOW in a question: held for one second, as heat only comes on with a held press (Brew Day's Held Heat Rule).
+   Element Orange sweeps across it as it's held, with "hold to start" under its name */
+.confirm .hold{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.confirm .hold .lb,.confirm .hold small{position:relative}
+.confirm .hold small{font:500 13px/1.1 var(--cond);letter-spacing:.04em;text-transform:none;color:#3a4652}
+.hold .fill{position:absolute;inset:0;background:rgb(255 123 28/.32);transform:scaleX(0);transform-origin:left center;pointer-events:none}
+.hold.holding .fill{transform:scaleX(1);transition:transform 1s linear}
+/* the line under a question's answers, empty until it has something to say */
+.confirm .note:empty{margin-top:-10px}
 .confirm .fld{background:var(--face)}
 .pane .confirm{max-width:760px}
 .pane{grid-area:pane;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-top:8px}
@@ -194,6 +205,10 @@ button.step:hover{background:linear-gradient(90deg,rgb(0 0 0/.26) 0 48px,transpa
 .tmf{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;justify-self:start}
 .fld.tmbox{width:112px;padding:0 14px;font:600 22px/1 var(--cond);font-variant-numeric:tabular-nums}
 .tmf .seg{grid-auto-columns:minmax(64px,auto);justify-self:auto}
+/* CLEAR TIME beside the time, on the box's middle; it, and a setting only a time still to come uses, go while there's
+   none */
+.tmf .lnk{margin-block:0;align-self:center}
+.row[hidden],.tmf .lnk[hidden]{display:none}
 .row{display:grid;grid-template-columns:minmax(0,var(--row-l)) minmax(260px,var(--row-c));column-gap:32px;align-items:start;padding:14px 10px;border-top:1px solid var(--line);border-radius:4px}
 .part h3+.row,.phd+.part>.row:first-child{border-top-color:transparent}
 .row .nm{display:block;margin:0;font:600 20px/1.15 var(--cond);letter-spacing:.02em;color:var(--text)}

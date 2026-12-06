@@ -274,6 +274,11 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .rctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 :where(html.bd-page) .rctl .lamp{min-height:66px}
 :where(html.bd-page) .rctl .cmdbtn{min-height:66px}
+/* START NOW, or HEAT NOW once started: a held lamp across the column under START, STOP and NEXT STEP, its word and
+   its hint on one line; under it, until one is held in the session, why it is held */
+:where(html.bd-page) .rnow{display:grid;gap:6px;margin-top:-4px}
+:where(html.bd-page) .rnow .lamp{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:2px;min-height:52px;padding:15px 10px 7px}
+:where(html.bd-page) .rnowh{margin:0;font:500 15px/1.35 var(--sans);color:var(--text-2)}
 :where(html.bd-page) .confirm{display:grid;gap:10px;padding:12px;border:2px solid var(--prompt);border-radius:var(--r);background:var(--prompt-bg)}
 :where(html.bd-page) .confirm p{margin:0;font:500 17px/1.35 var(--sans);color:#fff1d2}
 :where(html.bd-page) .confirm div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -297,8 +302,9 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .cpv.near .mk{color:var(--text-2)}
 :where(html.bd-page) .pbc .pbl p{font-size:16px;line-height:1.4}
 :where(html.bd-page) .pbc .pbl .ok p{color:#e2d6bd}
-:where(html.bd-page) .pbc .yes{position:relative;overflow:hidden}
-:where(html.bd-page) .pbc .yes small{position:relative;display:block;margin-top:4px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
+/* START in the check's box, and HEAT NOW AND GO in BrewStart's box, held: the fill sweeps across, "hold to start" under */
+:where(html.bd-page) .pbc .yes,:where(html.bd-page) .bsask .yes{position:relative;overflow:hidden}
+:where(html.bd-page) .pbc .yes small,:where(html.bd-page) .bsask .yes small{position:relative;display:block;margin-top:4px;font:500 13px/1.1 var(--cond);letter-spacing:.04em;color:#3a4652}
 :where(html.bd-page) .pbc button[aria-disabled=true]{cursor:not-allowed;color:var(--text-3)}
 :where(html.bd-page) .pbc .yes[aria-disabled=true]{background:var(--panel-2);border-color:var(--edge)}
 :where(html.bd-page) .cpbtn{min-height:54px}

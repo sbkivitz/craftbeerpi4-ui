@@ -1590,7 +1590,8 @@ const offBanner = () => ({tone: "prompt", lidOff: true, title: OFF_Q.title, text
 export { LID_Q, OFF_Q, offBanner };
 /* BrewStart's question after START without the element's power, in Brew Day's words: its button ALL SETTINGS, which
    opens Brew Steps at the step, not NEXT STEP */
-const bsNoWattsBanner = x => ({tone: "prompt", title: x.n, text: BS_NOWATTS_ASK, act: "ALL SETTINGS", cmd: "bs:watts", nowatts: true});
+const bsNoWattsBanner = x => ({tone: "prompt", title: x.n, text: BS_NOWATTS_ASK, nowatts: true,
+  acts: [{label: "ALL SETTINGS", cmd: "bs:watts"}, {label: "HEAT NOW", cmd: "b:heatnow", dir: "heatnow", hold: true, heatnow: true}]});
 export { bsNoWattsBanner, SW_OLD, SW_NOBS, MASHIN_ASK, MALT_ASK };
 /* the brew-day morning's moments run on from the night before, so the clock and the graphs carry on past midnight */
 const DAY2 = 24 * 3600;

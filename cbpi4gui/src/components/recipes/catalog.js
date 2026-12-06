@@ -74,17 +74,18 @@ const CATALOG = (() => {
       ActorStep: {n: "Run a switch", g: "any", h: "Runs a switch for a number of minutes, then switches it off.",
         parts: [{rows: ["Actor", "Timer"]}],
         p: {Actor: {n: "Switch", blank: "None chosen"}, Timer: {n: "Minutes", unit: "min"}}},
-      BrewStart: {n: "BrewStart", g: "before", h: "Heats the HLT's water, hot by a set time or starting at one, and holds it until you press NEXT.",
+      BrewStart: {n: "BrewStart", g: "before", h: "Heats the HLT's water as soon as the step starts, or by a time you set, and holds it until you press NEXT.",
         parts: [{h: "When", rows: ["Timing", "Mode", "StartDate", "StartTime"], when: true},
           {h: "The water", rows: ["Ready_Temp", "Volume", "Volume_Unit", "Grain_Temp", "Campden_Reminder"], fill: true},
-          {h: "The HLT and the notice", rows: ["Heat_Kettle", "Heater_Watts", "NotifyBefore"]}],
+          // with no time still to come there is no notice to give, so the part is the HLT's alone (hBare)
+          {h: "The HLT and the notice", hBare: "The HLT", rows: ["Heat_Kettle", "Heater_Watts", "NotifyBefore"]}],
         /* settings an older BrewStart still declares that nothing reads any more: never shown, never written. AutoNext
            went with BrewStart 1.3.0.post7, as nothing but NEXT moves BrewStart on */
         drop: ["AutoNext"],
         p: {Timing: {n: "Timing", h: "Ready by: hot by the time, heating starting as early as it needs to. Start at: heating starts at the time. Either way the water is held until you press NEXT.", opts: {"Ready by": "READY BY", "Start at": "START AT"}, blankAs: "Ready by"},
           Mode: {n: "Day", h: "Today and Tomorrow count from when START is pressed.", opts: {Today: "TODAY", Tomorrow: "TOMORROW", Date: "DATE"}, blankAs: "Today"},
           StartDate: {n: "Date"},
-          StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts.", hBook: "Blank: set it for each brew, on Brew Day or Brew Steps."},
+          StartTime: {n: "Time", h: "Ready by: when the water must be hot. Start at: when heating starts.", blank: "no time"},
           Heat_Kettle: {n: "Vessel", h: "The vessel with the element, holding all the strike and sparge water.", blank: "None chosen"},
           Ready_Temp: {n: "Strike temperature", unit: "deg", h: "How hot the water is heated, and held until you press NEXT.",
             /* as the strike water step's strike, where the HLT heats under it; the figures under the box say how far,
@@ -97,7 +98,8 @@ const CATALOG = (() => {
           NotifyBefore: {n: "Notice before", unit: "min", h: "A notification this long before heating starts. Blank: 15. 0: none.", blank: "15"},
           Campden_Reminder: {n: "Campden reminder", h: "Yes: saving the step shows the Campden dose for the HLT water.", opts: {Yes: "YES", No: "NO"}, blankAs: "No"}},
         /* which settings show, as the plugin's own form shows them (its show_if): any one of the conditions is enough.
-           Both timings heat the water, so every heating setting shows for either; the date only for a Date */
+           The date only for a Date. The element and the notice show only with a time still to come (usesTime in
+           page.js), which a form's fixed conditions can't say */
         show: {StartDate: [{Mode: ["Date"]}]}}
     },
     /* what each of a step's settings is, as CraftBeerPi declares it (its type and choices), for every kind above */

@@ -61,8 +61,9 @@ export const api = {
   power: (actorId, power) => post(`/actor/${id(actorId)}/set_power`, { power }),
   // The recipe's steps go with START (their ids, in order): CraftBeerPi 4.7.7.post46 starts only if those are still the
   // loaded steps and none of them runs, else answers 409 {error: "recipe_changed" or "already_running", name, steps}.
-  // An older CraftBeerPi ignores them.
-  start: (steps) => post("/step2/start", Array.isArray(steps) ? { steps } : undefined),
+  // An older CraftBeerPi ignores them. heatNow: START NOW (core 4.7.7.post111) drops step 1 BrewStart's time for this
+  // brew and starts, as one command; refused with 409 no_brewstart_first or brewstart_too_old and a detail.
+  start: (steps, heatNow = false) => post("/step2/start", Array.isArray(steps) || heatNow ? { ...(Array.isArray(steps) ? { steps } : {}), ...(heatNow ? { heat_now: true } : {}) } : undefined),
   // The pre-brew check (core 4.7.7.post45): probes, clock and reminders, changing nothing. An older CraftBeerPi answers
   // 405. Given 30 s, so an answer that comes after the screen has stopped waiting for it (5 s) still fills the box in
   precheck: () => call("GET", "/step2/precheck", undefined, 30000),
