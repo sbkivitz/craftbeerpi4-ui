@@ -1074,8 +1074,7 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}
 }
 @media (min-width:1180px){
-:where(html.bd-page)[data-layout=b] .topbar:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-:where(html.bd-page)[data-layout=b] .topbar .banner[data-list]{margin-left:0}
+:where(html.bd-page)[data-layout=b] .topbar[data-wide]:has(>.banner[data-list]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 }
 @media (min-width:1180px){
 :where(html.bd-page) .recipe[data-tedit] :is(.steps,:where(html.bd-page) .book,:where(html.bd-page) .handlinks){display:none}

@@ -4042,9 +4042,21 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
+/* a list in the title bar keeps the brewery's name beside it while every line fits on one line there; where one would
+   wrap, the name steps aside (data-wide on the bar, brewday.css) so the list keeps its lines and the bar its height.
+   Decided each time with the name in place, so it never sticks */
+function listFit() {
+  const bn = $("#banner"), tb = bn && bn.closest(".topbar");
+  if (!tb) return;
+  tb.removeAttribute("data-wide");
+  if (!bn.hasAttribute("data-list") || !matchMedia("(min-width:1180px)").matches) return;
+  const wraps = [...bn.querySelectorAll(".ld, li")].some(e => { const lh = parseFloat(getComputedStyle(e).lineHeight); return lh > 0 && e.getBoundingClientRect().height > lh * 1.5; });
+  if (wraps) tb.setAttribute("data-wide", "");
+}
 function bxFit() {
   if (!root || !st) return;
   const style = document.documentElement.style, bh = $(".brewhouse");
+  listFit();
   style.setProperty("--bx", "0px");
   if (!st.banner || !String(st.banner.text || "").includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
   const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
@@ -4079,8 +4091,7 @@ function renderAll() {
     /* BrewStart's questions with HEAT NOW (late, or no element power) too, whose held button, or two, would leave
        their words a narrow column */
     || (st.banner.acts || []).some(a => a.heatnow))));
-  /* a message sent as a list: on a monitor the brewery's name steps aside while it shows, so the title bar has its width
-     (brewday.css) */
+  // a message sent as a list: drawn as a lead and its items, centred as every message is (listFit)
   bn.toggleAttribute("data-list", !!(st.banner && String(st.banner.text || "").includes("\n")));
   bn.toggleAttribute("data-ph", !!phx);
   morph(bn, bannerHTML());
