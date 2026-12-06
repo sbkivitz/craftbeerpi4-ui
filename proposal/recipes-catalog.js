@@ -77,10 +77,11 @@ window.CBPI_STEP_CATALOG = (() => {
       ActorStep: {n: "Run a switch", g: "any", h: "Runs a switch for a number of minutes, then switches it off.",
         parts: [{rows: ["Actor", "Timer"]}],
         p: {Actor: {n: "Switch", blank: "None chosen"}, Timer: {n: "Minutes", unit: "min"}}},
-      BrewStart: {n: "BrewStart", g: "before", h: "Heats the HLT's water at a set time, holding it until you press NEXT.",
+      BrewStart: {n: "BrewStart", g: "before", h: "Heats the HLT's water, at its set time if any, holding it until NEXT.",
         parts: [{h: "When", rows: ["Timing", "Mode", "StartDate", "StartTime"], when: true},
           {h: "The water", rows: ["Ready_Temp", "Volume", "Volume_Unit", "Grain_Temp", "Campden_Reminder"], fill: true},
-          {h: "The HLT and the notice", rows: ["Heat_Kettle", "Heater_Watts", "NotifyBefore"]}],
+          // with no time still to come there is no notice to give, so the part is the HLT's alone (hBare)
+          {h: "The HLT and the notice", hBare: "The HLT", rows: ["Heat_Kettle", "Heater_Watts", "NotifyBefore"]}],
         /* settings an older BrewStart still declares that nothing reads any more: never shown, never written. AutoNext
            went with BrewStart 1.3.0.post7, as nothing but NEXT moves BrewStart on */
         drop: ["AutoNext"],
@@ -88,9 +89,8 @@ window.CBPI_STEP_CATALOG = (() => {
         p: {Timing: {n: "Timing", means: [["Ready by", "hot by the time, starting as early as it needs"], ["Start at", "heating starts at the time"]], opts: {"Ready by": "READY BY", "Start at": "START AT"}, blankAs: "Ready by"},
           Mode: {n: "Day", means: [["Today", "the day you press START"], ["Tomorrow", "the day after"], ["Date", "the date you pick"]], opts: {Today: "TODAY", Tomorrow: "TOMORROW", Date: "DATE"}, blankAs: "Today"},
           StartDate: {n: "Date"},
-          /* its line follows Timing (hBy: the setting, then a line for each of its values); in the Recipe Book a time
-             can stay blank (meansBook), as Brew Steps needs it */
-          StartTime: {n: "Time", hBy: ["Timing", {"Ready by": "When the water must be hot.", "Start at": "When heating starts."}], meansBook: [["Blank", "set it each brew, on Brew Day or Brew Steps"]]},
+          // its line follows Timing (hBy: the setting, then a line for each of its values)
+          StartTime: {n: "Time", hBy: ["Timing", {"Ready by": "When the water must be hot.", "Start at": "When heating starts."}], blank: "no time"},
           Heat_Kettle: {n: "Vessel", h: "The vessel with the element and all the water.", blank: "None chosen"},
           Ready_Temp: {n: "Strike temperature", unit: "deg", h: "How hot the water is heated.",
             /* as the strike water step's strike, where the HLT heats under it; the figures under the box say how far,
@@ -103,7 +103,8 @@ window.CBPI_STEP_CATALOG = (() => {
           NotifyBefore: {n: "Notice before", unit: "min", h: "A notification this long before heating starts.", means: [["Blank", "15 min"], ["0", "none"]], blank: "15"},
           Campden_Reminder: {n: "Campden reminder", means: [["Yes", "SAVE shows the Campden dose for the HLT water"]], opts: {Yes: "YES", No: "NO"}, blankAs: "No"}},
         /* which settings show, as the plugin's own form shows them (its show_if): any one of the conditions is enough.
-           Both timings heat the water, so every heating setting shows for either; the date only for a Date */
+           The date only for a Date. The element and the notice show only with a time still to come (usesTime in
+           recipes.js), which a form's fixed conditions can't say */
         show: {StartDate: [{Mode: ["Date"]}]}}
     },
     /* what each of a step's settings is, as CraftBeerPi declares it (its type and choices), for every kind above */

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe pages: no time means it heats when the step starts</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #0f161d; color: #e8eef3; font: 17px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  h2 { margin: 32px 0 6px; font-size: 20px; font-weight: 600; }
+  h2 b { display: inline-block; min-width: 1.6em; color: #8b9cad; }
+  p { margin: 6px 0; color: #b6c3cf; }
+  img { display: block; max-width: 100%; height: auto; margin: 10px 0; border: 1px solid #2a3b4b; border-radius: 6px; }
+  .phone img { max-width: 380px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Recipe pages: no time means it heats when the step starts</h1>
+<p>You asked: "I want BrewStart to keep working as-is but to default to current time unless I set a time in the future
+for start at or ready by." Ready by, Start at, the day and the time stay as they were. Pink boxes mark what changed. The
+pictures are Goldilocks Pale Ale, on Brew Steps unless they say otherwise.</p>
+<h2><b>1</b>On Brew Steps, a time saved for this brew goes with one tap on CLEAR TIME, and SAVE sends it.</h2>
+<div><img src="pictures/review-time/1-clear-time.png" alt="On Brew Steps, a time saved for this brew goes with one tap on CLEAR TIME, and SAVE sends it."></div>
+<h2><b>2</b>No time is normal now: it was an error, and SAVE waited for a time.</h2>
+<div><img src="pictures/review-time/2-no-time.png" alt="No time is normal now: it was an error, and SAVE waited for a time."></div>
+<h2><b>3</b>The step&#x27;s row says what happens with no time, in the plain colour.</h2>
+<div><img src="pictures/review-time/3-row.png" alt="The step&#x27;s row says what happens with no time, in the plain colour."></div>
+<h2><b>4</b>A time that has passed is not an error: it heats when the step starts, and the line says how to have it tomorrow.</h2>
+<div><img src="pictures/review-time/4-passed.png" alt="A time that has passed is not an error: it heats when the step starts, and the line says how to have it tomorrow."></div>
+<h2><b>5</b>The Recipe Book keeps no time, so its When is one line, with nothing to set or drop.</h2>
+<div><img src="pictures/review-time/5-book.png" alt="The Recipe Book keeps no time, so its When is one line, with nothing to set or drop."></div>
+<h2><b>6</b>SAVE TO BOOK says the time stays with this brew.</h2>
+<div><img src="pictures/review-time/6-to-book.png" alt="SAVE TO BOOK says the time stays with this brew."></div>
+<h2><b>7</b>While BrewStart waits for its time, CLEAR TIME and SAVE ask before the HLT heats. HEAT NOW is held.</h2>
+<div><img src="pictures/review-time/7-heat-now.png" alt="While BrewStart waits for its time, CLEAR TIME and SAVE ask before the HLT heats. HEAT NOW is held."></div>
+<h2><b>8</b>On a phone, the same CLEAR TIME, with the line under it in view.</h2>
+<div class="phone"><img src="pictures/review-time/8-phone.png" alt="On a phone, the same CLEAR TIME, with the line under it in view."></div>
+</main>
+</body>
+</html>
