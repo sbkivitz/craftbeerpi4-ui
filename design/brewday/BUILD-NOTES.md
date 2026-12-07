@@ -9568,6 +9568,59 @@ with `max-width: var(--cap)` (left, width and transform as in brew-day.css); wit
 title-bar rule from 6 Dec at 1024; `.topbar[data-cdate] .clock .cdr{padding-right:0}`. Drop `data-aside` and its
 rule. The page height (`--bx`) keeps 1180. The words are the server's.
 
+## No volume under 0, the grain line gone after step 1, goal words clear of the step badges (7 Dec): ready to build
+
+Three faults found on the running screens, all three in this drawing too. Nothing the brewer reads changes except
+that a negative figure becomes 0, a stale line goes, and some graph words move off the badges they covered.
+
+**1. The HLT's volume never under 0 (`lvState`).** With less HLT water than strike water (a recipe with 17.6 gal of
+HLT water and 19.51 gal of strike water), the drawing showed `→ ≈ -1.9 GAL` and the phone `Water 17.6 → ≈ -1.9 gal ·
+strike water out`. Now `H1 = max(0, W − K)` and `H2 = max(0, H1 − sparge)`: the HLT shows `→ ≈ 0.0 GAL` during the
+move and is drawn empty after it; the same for the sparge water. The mash tun's figure, the MIN line and the strike
+water box's note that the HLT water is short (`swLowHTML`) are unchanged: none of them reads these two figures.
+
+**2. The grain line gone once step 1 is done (`grainLineHTML`).** It showed while the strike water phase was "plan"
+or "heat", and CraftBeerPi's phase can arrive a moment after the steps' status. So after Heat strike water was ✓ DONE
+and MashIn had started, "GRAIN Needs more HLT water" stayed under step 1. Now the line also goes when the strike water
+step's status is D, or MashIn's is anything but I (running, stopped or done), whatever the phase says. Brewing by hand
+(no strike water step), MashIn's status alone decides. Before the move, nothing changes.
+
+**3. Goal words clear of the step badges (`graphSVG`, graphs.js).** A graph's HEAT TO or REST words were placed by
+the PV line and the room above and below the goal line only, so they could sit on a step's number badge along the
+top (the badge at `x ± 8`, `yT` to `yT + 15`). Now:
+
+- The words' size is measured: `gTextW`, a canvas with `.g-gt`'s font (600 12px in the condensed face) plus 0.06em a
+  letter. Their box is their letters: from the baseline up 8.5 px (caps and figures), with 2.5 px to spare round a
+  badge (their 1.5 px outline and 1 px).
+- Words clear of every badge stay where they were.
+- Words in a badge's way try, in order: the other side of the goal line, where there's room; then, on either side,
+  moved along past the badges in their way (right, or left for words anchored at their end), while they still fit
+  in the graph. The first of those that also keeps clear of the PV line (2.5 px round its points) is used. Without
+  one, words whose letters only touch a badge, not crossing it, stay; else the first clear of the badges; else as
+  before.
+
+Measured on every moment, at the 10 min, 30 min and day spans, at 1920 x 1080, 1366 x 768 and 390 x 844 (249 goal
+words): on a badge 12 before, 0 now; crossed by the PV line 43 before, 41 now, none newly; all inside their graph.
+Words that moved shifted 7 to 69 px; the rest are where they were, give or take 1 px as the mockup's clock runs.
+
+**4. Fitting again once the fonts are in.** The drawing now runs `phFit()` and `bxFit()` (which runs `barFit()`) once
+`document.fonts.ready`, as it does on a resize. screen.js already runs `bxFit()` there (`onBx`); add `phFit()` to it
+to match.
+
+**screen.js:** in `lvState` (the levels), clamp `H1` and `H2` at 0. In `grainLineHTML`, return nothing also when the
+strike water step's status is D or MashIn's isn't I, from the steps' status as CraftBeerPi sends it, not from
+`st.sw.phase`. In `onBx` on `document.fonts.ready`, call `phFit()` too. **graphs.js:** `gTextW`, the `badges` list
+kept as the step badges are drawn, and the placement above, in place of `goalText`'s single position.
+
+Checked:
+- A new suite, `bugclass_presses`, over every moment at the three sizes: no volume under 0 as drawn, or with the HLT
+  water 1.9 gal under the strike water, or only 2 gal over it; no grain line once step 1 is done or MashIn has begun,
+  with the phase held at "heat"; no goal words on a badge or outside their graph at any span. It fails 9 of its 19
+  checks on the drawing before these changes and passes all 19 now. It also checks that the grain line still shows
+  before the move, and that goal words are drawn at all, so it can't pass by finding nothing.
+- The suites that touch the grain line, the strike water, the title bar and the graphs: strike 168, bs 294, hsw 96,
+  sw7 28, sw8 38, now2 122, bk 23, centre 721, none failing.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

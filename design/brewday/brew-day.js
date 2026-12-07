@@ -4112,10 +4112,11 @@ const gDeg = x => `${Math.round(x)}&nbsp;°F`;
    recipe's grain figure where it is the comparison, and MASH LANDS, where the mash would end up, against the rest, in
    Note Amber. The button says what it changes, in the row's and the faceplate's figure: RAISE or LOWER HLT TARGET
    152.0 → 160.5 °F, the HLT's target from the row's to its new one, the strike less its cut. It is offered only where
-   that changes. Quiet (Soft Steel), why there is no grain check */
+   that changes. Quiet (Soft Steel), why there is no grain check. Gone once the strike water step is done or MashIn has
+   begun, whatever the phase says: CraftBeerPi's phase can come a moment after the step's status */
 function grainLineHTML() {
-  const ph = swPhase();
-  if (!bssOn() || !ph || ph === "moved") return "";
+  const ph = swPhase(), {si, mi} = swSteps();
+  if (!bssOn() || !ph || ph === "moved" || (si >= 0 && stepStatus(si) === "D") || (mi >= 0 && stepStatus(mi) !== "I")) return "";
   const N = swIn(), K = bssK(N), C = grainCheck(N, K);
   let says = "", cls = " quiet", use = "", figs = "";
   if (C.st === "ok" && C.off) {
@@ -5687,7 +5688,9 @@ const lvF = g => (Math.round(g * 10) / 10).toFixed(1);
    has no BrewStart take its 15 gal once the recipe has begun, as the brewer's recipes all start with it. The point of
    the day this is (P, for the volumes read in BrewScribe, lvRead): -1, the recipe loaded and BrewStart not yet
    running; 0, BrewStart's water in the HLT; 1, the strike water on its way; 2, the mash; 3, the sparge water and the
-   wort on their way; 4, the runoff over; 5, boiling; 6, the boil over */
+   wort on their way; 4, the runoff over; 5, boiling; 6, the boil over. The HLT's figures never go under 0: with less
+   HLT water than the strike water (or than the strike and sparge water) it is empty after the move, and the strike
+   water box says the water is short (swLowHTML) */
 function lvState() {
   const S = RECIPE.steps, r = st.recipe;
   if (!r && !st.finished) return {};
@@ -5696,7 +5699,7 @@ function lvState() {
   const bs = at(s => s.type === "BrewStart"), mi = at(s => s.k === "mt" && /^mash ?in$/i.test(s.n)), ro = at(s => collectsWort(s)), bo = at(s => s.boil);
   const bsS = ss(bs), miS = ss(mi), boS = ss(bo), roS = ro < 0 ? (boS === "I" && !(r && r.held) ? "I" : "D") : ss(ro);
   if (bsS === "I") return lvRead({}, -1);
-  const W = st.sw && st.sw.vol || SW_VOL0, K = SW_FROM.forGrain + SW_FROM.dead, H1 = W - K, H2 = H1 - LV_SPARGE;
+  const W = st.sw && st.sw.vol || SW_VOL0, K = SW_FROM.forGrain + SW_FROM.dead, H1 = Math.max(0, W - K), H2 = Math.max(0, H1 - LV_SPARGE);
   const M = K + SW_FROM.grainLb * LV_GRAIN, L = {};
   if (bsS !== "D") {
     /* BrewStart holding the strike water hot asks for it to be moved (an older recipe's strike water step asks in its
@@ -9152,6 +9155,8 @@ new ResizeObserver(drawRig).observe($("#rig"));
    (phPoll) */
 new ResizeObserver(() => { phFit(); bxFit(); }).observe($("#banner"));
 addEventListener("resize", () => { phFit(); bxFit(); });
+/* and once the fonts are in, as the title bar's words change width with them */
+if (document.fonts) document.fonts.ready.then(() => { if (st) { phFit(); bxFit(); } });
 /* the faceplates' height (their type loading, a row of their own for the boil power's steps) changes what a list leaves */
 new ResizeObserver(() => bxFit()).observe($("#plates"));
 setInterval(phPoll, 1000);
