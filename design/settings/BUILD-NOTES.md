@@ -514,3 +514,22 @@ Checked: `test_ui_settings_identity.py` against the post99 build, 152 of 152 (it
 this change).
 
 Changed: `settings.css`, `settings.html`, `settings.js` and this file.
+
+## The title bar's copy: NO ALARMS where every notice sits, from 1024 px (6 Dec): nothing to build
+
+The copy follows design/brewday BUILD-NOTES, "Notices stay where NO ALARMS sits, and shorter words (6 Dec)". On this
+page, which shows no notice:
+
+- From 1024 px (not 1180) the bar's parts keep their size.
+- NO ALARMS is placed by `barFit` in `settings.js`, centred midway between the name and CONNECTED (`--ax`), the bar as
+  tall as it (`--bh`); the bar is its positioning box (`position: relative`). It sits where it sat before.
+- The date goes above the time where the space between the name and CONNECTED is under 650 px (it was 860): at 1366,
+  1280 and 1024, not at 1600 or 1920. Above the time, the date's slot keeps no gap, so CONNECTED and ALL OFF sit 12 px
+  further right there.
+
+Checked: the copy's title bar and Brew Day's, in the same state (no message, 14:32 on Fri 20 Nov, 24-hour clock),
+identical pixel for pixel at 1920 x 1080, 1920 x 950, 1600 x 900, 1366 x 768, 1024 x 768, 768 x 1024 and 390 x 844,
+with the standard name and a long one. Until the build follows, `test_ui_settings_identity.py` against post99 differs
+in the title bar at 1366 x 768 and 1024 x 768.
+
+Changed: `settings.css`, `settings.js` and this file.

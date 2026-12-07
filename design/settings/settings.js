@@ -664,17 +664,24 @@ function clockRoom() {
 $("#clock .cdz").innerHTML = [["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], Array.from({length: 31}, (_, i) => i + 1),
   ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]].map(a => `<span class="zs">${a.map(v => `<span>${v}</span>`).join("")}</span>`).join(" ");
 /* the frame's barFit (brew-day.js): where the space between the brewery's name and the connection is narrower than
-   MSG_ROOM, room for a list's lines, CraftBeerPi's date goes above the time (data-cdate). Decided from the bar's own
-   parts, undone first, each time the bar is drawn or resized. The frame's further steps (SIMULATOR on two lines, the
-   name aside while a message shows) don't come here: this page shows no message and no simulator */
-const MSG_ROOM = 860;
+   MSG_W, room for a list's lines, CraftBeerPi's date goes above the time (data-cdate); NO ALARMS sits midway between
+   the name and the connection (--ax), as every message does, the bar as tall as it (--bh). Decided from the bar's own
+   parts, undone first, each time the bar is drawn or resized. The frame's other steps (SIMULATOR on two lines, a
+   message growing past the space) don't come here: this page shows no message and no simulator */
+const MSG_W = 650, MSG_MAX = 760, MSG_COVER = 700;
 function barFit() {
-  const tb = $(".topbar"), br = tb && $(".brand", tb), ln = $("#link");
-  if (!tb || !br || !ln) return;
+  const tb = $(".topbar"), br = tb && $(".brand", tb), ln = $("#link"), off = $("#alloff"), bn = $("#banner");
+  if (!tb || !br || !ln || !off || !bn) return;
   tb.removeAttribute("data-cdate");
-  if (!matchMedia("(min-width:1180px)").matches) return;
-  const gap = parseFloat(getComputedStyle(tb).columnGap) || 16;
-  if (ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap < MSG_ROOM) tb.setAttribute("data-cdate", "");
+  ["--ax", "--cap", "--bh"].forEach(v => tb.style.removeProperty(v));
+  if (!matchMedia("(min-width:1024px)").matches) return;
+  const gap = parseFloat(getComputedStyle(tb).columnGap) || 16, room = () => ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap;
+  if (room() < MSG_W) tb.setAttribute("data-cdate", "");
+  const T = tb.getBoundingClientRect(), N = br.getBoundingClientRect(), L = ln.getBoundingClientRect(), O = off.getBoundingClientRect();
+  const ax = (N.right + L.left) / 2 - T.left, left = parseFloat(getComputedStyle(tb).paddingLeft), right = O.left - gap - T.left;
+  tb.style.setProperty("--ax", `${ax}px`);
+  tb.style.setProperty("--cap", `${Math.min(room() >= MSG_W ? Math.min(room(), MSG_MAX) : MSG_COVER, 2 * Math.max(0, Math.min(ax - left, right - ax)))}px`);
+  tb.style.setProperty("--bh", `${bn.getBoundingClientRect().height}px`);
 }
 addEventListener("resize", barFit);
 if (document.fonts) document.fonts.ready.then(barFit);

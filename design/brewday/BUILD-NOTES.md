@@ -9442,8 +9442,8 @@ Checked: the hop alert, the four lists, BrewScribe's and BrewStart's long questi
 on a CraftBeerPi and on a simulator (today's build fails 94 of these 217 checks). A long brewery name was checked too.
 Every button's small line with the mouse over it, in every moment at 1920.
 
-Still open, outside the widths checked: from 1024 to 1179 px the message sits in the title bar beside the name, so a
-list there is narrow and tall (about 290 px at 1024). It was like that before; the steps above apply from 1180 px.
+Closed by "Notices stay in one place, shorter words, and the HLT's target on step 1 (6 Dec)" below: from 1024 to 1179 px a list had sat narrow
+and tall beside the name.
 
 **screen.js / brewday.css:** drop `listFit` and `data-wide`. Add `barFit` where `listFit` was called: undo the three
 attributes, measure the room as the connection's left minus the name's right minus two gaps, then add `data-cdate`,
@@ -9453,6 +9453,120 @@ connection's `min-width`; `.ctz` and the stacked `.cdz`; the date-above rule for
 SIMULATOR rules for `data-csim`; the name hidden by `.topbar[data-aside]:has(>.banner[data-msg]) .brand`. Add the
 no-break space between a number and its unit in the banner's text, `:not(.cuse)` in the hover rule, the
 hover blue `#21609c`, and below 1180 px the lead's `flex: 1 1 16em` with `flex-wrap: wrap` on its row.
+
+## Notices stay in one place, shorter words, and the HLT's target on step 1 (6 Dec): ready to build
+
+Approved by the brewer on 6 Dec: keep the bulleted lists, but nothing jumps to the left, and a notice's button stays in
+the same place whenever possible; a notice may cover CONNECTED and grow equally both ways where it needs the room; and
+shorter words, approved as written below. This replaces the last step of "One place for every message (6 Dec)" above,
+where the brewery's name stepped aside and every notice moved left, by 120 to 160 px on any screen narrower than about
+1700 px, and each notice's width (so its button) followed its words.
+
+**1. One box for every notice.** From 1024 px wide:
+
+- Every notice, one line or a list, fills the same box, centred where NO ALARMS sits: midway between the brewery's name
+  and CONNECTED (`--ax`). NO ALARMS keeps its own width.
+- The box is as wide for every notice (`--cap`): the space between the name and CONNECTED, at most 760 px
+  (`MSG_MAX`). Where that space is under 650 px (`MSG_W`), 700 px (`MSG_COVER`, room for Ready to boil?'s lines and
+  its button). Never past the bar's left edge or ALL OFF, nor past CONNECTED while the connection is lost.
+- The buttons sit at the box's right end and top (`align-items: flex-start`, the icon 11 px down to line up with
+  them). So a notice's button is in the same place for every notice, whatever it says; a longer one only makes the
+  box taller below them.
+- Where the box is wider than the space, the name and CONNECTED fade out beneath it (`data-cover`, opacity 0, still
+  in place and still read by a screen reader) and come back when it goes. ALL OFF, the clock and "No connection" are
+  never covered.
+- The bar is as tall as the notice (`--bh`).
+- The bar's own steps stay, now decided at 650 px instead of 860: the date above the time (`data-cdate`), then a
+  two-line SIMULATOR (`data-csim`). `data-aside` is gone; `data-msg` now marks any notice, which takes the box.
+
+What the brewer sees on a CraftBeerPi: the date beside the time at 1920 and 1600, above it at 1440 and narrower. The
+name and CONNECTED stay at 1366 and wider; at 1280 and narrower a notice covers them while it shows. On a simulator
+the date is above the time from 1600, SIMULATOR is on two lines from 1440, and a notice covers the name and CONNECTED
+from 1366.
+
+**2. The same rules from 1024 px, not 1180.** From 1024 to 1179 px a list had sat squeezed beside the name. Under
+1024 px nothing changes: a notice has a row of its own.
+
+**3. The date above the time takes no room.** Where the date is above the time, its slot (`.cdr`) kept its 12 px gap,
+so at 1180 x 860 BrewScribe's "Record final volume and OG" took one more line with the date than without it
+(test_ui_readings_live). Now `.topbar[data-cdate] .clock .cdr` has no padding; the date sits where it did.
+
+**4. Shorter words (CraftBeerPi's server, not the screen).** Old → new, with the variants the server builds:
+
+- MashIn, the malt: "The mash tun is at temperature." • "Add the malt." • "Add to the mash: 5.00 g Gypsum, 3.00 g
+  Calcium Chloride." • "Press NEXT to start the rest. The wort pump stays off until you press Start pump." →
+  **The mash tun is at temperature.** • "Add the malt, 5.00 g Gypsum and 3.00 g Calcium Chloride." • "NEXT starts the
+  rest. The wort pump stays off until you start it." The salts join the malt's item, "A, B and C"; with none, "Add the
+  malt." The pump sentence only where the step leaves the pump off (Stop_Pump_At_Strike Yes).
+- The sparge water ready: "The sparge water is ready at 168 °F. Both pumps are off." • "Set the hoses or valves." •
+  "Start the pumps by hand." • "Press Sparge started. That switches the HLT's AUTO off." → **The sparge water is at 168
+  °F.** • "Set the hoses or valves, then start both pumps by hand." • "SPARGE STARTED turns the HLT's AUTO off." Where
+  only one pump is off, "start the HLT pump" or "start the wort pump"; none off, "start the pumps". Nothing to heat
+  the water: one line, "Set the hoses or valves, then start both pumps by hand." Where the step starts the sparge
+  timer: "SPARGE STARTED turns the HLT's AUTO off and starts the sparge timer."
+- Ready to boil: "Ready to boil?" • "Move the wort to the boil kettle first." • "The boil kettle stays off until you
+  press Start the boil, or Start on Brew Steps." • "Either one also switches off the wort pump and the HLT pump." •
+  "To go straight on next time, set CONFIRM_BEFORE_BOIL to No." → **Ready to boil?** • "Move the wort to the boil
+  kettle first." • "START THE BOIL heats the kettle and switches off both pumps." Where only one vessel has a pump,
+  "switches off the wort pump" or "the HLT pump"; none, "START THE BOIL heats the kettle." Dropped, as the brewer
+  agreed: Start on Brew Steps, and the CONFIRM_BEFORE_BOIL tip (the setting has its own help). The first-wort item,
+  where the core adds one, is unchanged.
+- An element left on by hand: "HLT is over its 150 °F target and still heating." • "HLT is set to MANUAL with its
+  element on, so nothing will stop it." • "Turn the element off, or set HLT to AUTO to hold 150 °F." → **HLT is past
+  its 150 °F target and still heating.** • "HLT is in MANUAL, so nothing stops it. Turn the element off, or set AUTO
+  to hold 150 °F." Near the boil: **Boil Kettle is near the boil and still heating.** • "Boil Kettle is in MANUAL, so
+  nothing stops it boiling. Turn the element off."
+- Unchanged: MashIn asking a second time, the Recipe Book's one-time notice, BrewStart's questions, and BrewScribe's
+  reminders (BrewScribe's own words).
+
+**5. Step 1 shows the HLT's target, not the uncut strike.** The grain check's button showed the recipe's strike before
+the HERMS cut as its headline (RAISE STRIKE 152.0 → 165.7 °F on 8012), with the HLT's real change in its small line
+(HLT 152.0 → 160.5 °F). The HLT never heats to 165.7 °F, so the headline misled. Now every figure on step 1 is what
+the HLT heats to, the figure on the step's row and the HLT faceplate's TARGET:
+
+- The button: **RAISE HLT TARGET 152.0 → 160.5 °F** (or LOWER), one line, no small line. Its accessible name: "Raise
+  the HLT target from 152.0 to 160.5 °F for 68 °F grain". It shows only where the HLT's target changes.
+- LOG after it: "HLT target 152.0 → 160.5 °F for 68 °F grain" (was "Strike 157.1 → 165.7 °F for 68 °F grain · HLT
+  160.5 °F").
+- Step 1's box: HLT HEATS TO first, with where it comes from as its note: "the recipe's 165.0 °F strike, less 4.4
+  °F", "the 140.0 °F strike set on Brew Steps, less 4.1 °F", or "adjusted for 68 °F grain". The STRIKE row is gone.
+  Without a cut, HLT HEATS TO with "from the recipe" or "set on Brew Steps". The same in + Heat strike water's box.
+- Unchanged: GRAIN and MASH LANDS, and how the check decides. The server still stores the uncut strike; only the
+  words change.
+
+**screen.js:** the grain line's button label, its small line dropped, its accessible name, and the LOG line as above;
+the box's first row as above (bsFigs, bsRows).
+
+Checked:
+- Every notice within 1 px of NO ALARMS's centre, and its right-hand button within 1 px of the hop alert's, at 1920,
+  1600, 1440, 1366, 1280, 1180, 1100 and 1024, on a CraftBeerPi and on a simulator, with a long name, a lost connection
+  and the clock at 9:59 and 10:00. The name and CONNECTED faded exactly when the notice covers them, and only then.
+  The title bar as tall with the date as with it taken out (the bench's own rule). The boil power on screen
+  (centre_presses, 721).
+- The words in the title bar and LOG, the lists' layout at 1280 and on phones (strike_presses), and the suites that
+  touch the title bar.
+- The Settings mockup's copy of the bar identical to this one, pixel for pixel, at its seven sizes.
+- Where the date is above the time, it sits clear of the digits (their boxes overlap by about 3 px, the letters
+  don't).
+
+Known: under 860 px tall the page is 860 px and scrolls. With a shorter notice the drawing is taller, and + TIMER and
+SOUND then sit one over the other, as they already do in a quiet moment at these heights. So at 1280 x 800 and
+1180 x 820, while the boil-is-near or element-left-on notice shows, SOUND can sit up to 27 px below the window (in a
+quiet moment at 1280 x 800 it is 12 to 18 px below). The heat and pump controls, the boil power and ALL OFF stay on
+screen.
+
+**screen.js / brewday.css:** replace `listFit`/the 6 Dec `barFit` with the new `barFit` (brew-day.js): undo
+`data-cdate`, `data-csim`, `data-cover` and `--ax`, `--cap`, `--bh`; from 1024 px, add the two steps where the room
+between the name and CONNECTED is under 650 px; set `--ax` to the midpoint of the name's right and CONNECTED's left;
+`--cap` to the room capped at 760, or 700 where the room is under 650, and never more than twice the smaller of the
+distances from `--ax` to the bar's left padding edge and to ALL OFF's left minus the gap (CONNECTED's left minus the
+gap while the connection is lost); `--bh` to the notice's height; `data-cover` where the notice reaches into the
+name's or CONNECTED's room. Set `data-msg` on the banner while a notice shows. In CSS from 1024 px: the bar
+`min-height: calc(var(--bh) + 21px)`, CONNECTED `margin-left: auto`, the banner `position: absolute`, centred on `--ax`
+with `max-width: var(--cap)` (left, width and transform as in brew-day.css); with `data-msg`, `width: var(--cap)`,
+`align-items: flex-start` and the icon `margin-top: 11px`; `data-cover` fading the name and CONNECTED; every 1180 px
+title-bar rule from 6 Dec at 1024; `.topbar[data-cdate] .clock .cdr{padding-right:0}`. Drop `data-aside` and its
+rule. The page height (`--bx`) keeps 1180. The words are the server's.
 
 ## Open questions about the drawing
 

@@ -95,7 +95,7 @@ const msgHTML = (t, cls, e = x => x) => { const [lead, ...items] = msgLines(t); 
    import does, Goldilocks's doesn't); then what NEXT does, and the wort pump, which stays off after the dough-in
    (Stop_Pump_At_Strike) */
 const MASH_SALTS = GOLD ? "" : "5.00 g Gypsum, 3.00 g Calcium Chloride";
-const MALT_ASK = ["The mash tun is at temperature.", "Add the malt.", ...(MASH_SALTS ? [`Add to the mash: ${MASH_SALTS}.`] : []), "Press NEXT to start the rest. The wort pump stays off until you press Start pump."].join("\n");
+const MALT_ASK = ["The mash tun is at temperature.", `Add ${(m => m.length < 3 ? m.join(" and ") : `${m.slice(0, -1).join(", ")} and ${m[m.length - 1]}`)(["the malt", ...(MASH_SALTS ? MASH_SALTS.split(", ") : [])])}.`, "NEXT starts the rest. The wort pump stays off until you start it."].join("\n");
 /* the strike water helper (STRIKE-WATER.md). The brewer's own flow (the rig page, step 9b): BrewStart (1.3.0), Ready by
    on the HLT, which works out when heating must start, then at that time heats all the water in the HLT, strike and
    sparge, on the HLT's own AUTO, and holds it until the strike water has been moved to the Mash Tun and Next pressed;
@@ -1644,8 +1644,8 @@ function pbMorning() {
 function byHandBanner(v, w) {
   const n = KNAME[v], T = w.t == null ? "" : `${+w.t.toFixed(1)} °F`;
   return {tone: "alarm", cbpi: true, title: n, act: "OK", cmd: "b:ok", text: w.over === "target"
-    ? `${n} is over its ${T} target and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it.\nTurn the element off, or set ${n} to AUTO to hold ${T}.`
-    : `${n} is near the boil and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it boiling.\nTurn the element off.`};
+    ? `${n} is past its ${T} target and still heating.\n${n} is in MANUAL, so nothing stops it. Turn the element off, or set AUTO to hold ${T}.`
+    : `${n} is near the boil and still heating.\n${n} is in MANUAL, so nothing stops it boiling. Turn the element off.`};
 }
 /* CraftBeerPi's kept warning when a kettle's AUTO has run 5 s with no target (unset, 0 or below). CraftBeerPi takes it
    down by itself once the kettle has a target or leaves AUTO. BoilPower never raises it: it puts its boil threshold in
@@ -1656,17 +1656,15 @@ function noTargetBanner(v) {
 }
 const noTarget = v => st.v[v].mode === "auto" && st.v[v].sv == null;
 /* the SpargeStep's kept prompt, titled with the step's name, in CraftBeerPi's words (SPARGE_READY_TEXT,
-   SPARGE_NOW_TEXT), as a list. A pump must be off whenever its hoses or valves change, so the lead says which pumps are
-   off for the brewer's hoses, as CraftBeerPi finds them when it asks: both, after the step has switched the wort pump
-   off as it started and the HLT pump as the water got there. Then the steps: the hoses or valves, the pumps, and its
-   one button, which answers it and, where the step heated the water, switches the HLT's AUTO off. With nothing to
-   heat the water (no temperature), the lead is which pumps are off, or with none off the first step */
-const SPARGE_PUMPS_OFF = {"hlt,wort": "Both pumps are off.", hlt: "The HLT pump is off.", wort: "The wort pump is off."};
+   SPARGE_NOW_TEXT), as a list: the water's temperature; the hoses or valves, then the pumps to start, those
+   CraftBeerPi finds off when it asks (both, after the step has switched the wort pump off as it started and the HLT
+   pump as the water got there); and what its one button does besides answering, where the step heated the water.
+   With nothing to heat the water (no temperature), the hoses and the pumps alone, on one line */
+const SPARGE_PUMPS_OFF = {"hlt,wort": "both pumps", hlt: "the HLT pump", wort: "the wort pump"};
 function spargeBanner(temp, a = st.a) {
-  const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "";
-  const lead = temp ? `The sparge water is ready at ${temp} °F.${off ? ` ${off}` : ""}` : off;
+  const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "the pumps";
   return {tone: "prompt", title: "Sparge", sparge: true, act: "SPARGE STARTED", cmd: "b:sparge",
-    text: [lead, "Set the hoses or valves.", "Start the pumps by hand.", temp ? "Press Sparge started. That switches the HLT's AUTO off." : "Press Sparge started."].filter(Boolean).join("\n")};
+    text: [temp ? `The sparge water is at ${temp} °F.` : "", `Set the hoses or valves, then start ${off} by hand.`, temp ? "SPARGE STARTED turns the HLT's AUTO off." : ""].filter(Boolean).join("\n")};
 }
 /* its line in the event log, as #sparge-ready asks it with both pumps off, for the moments after it */
 const SPARGE_ASKED = (q => `${q.title}: ${q.text}`)(spargeBanner(168, {hltPump: {on: false}, wortPump: {on: false}}));
@@ -1682,11 +1680,11 @@ function spargeHose(which) {
 }
 /* the hold before the boil (CraftBeerPi's StepController, with CONFIRM_BEFORE_BOIL Yes, as on the brewer's rig): the
    boil waits, with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's, a list: the
-   question, then what to do first, what starts the boil, what that switches off (where the mash tun or the HLT has a
-   pump, as the rig's both do), and how to go straight on next time. Starting the boil switches heat on, so here, as
-   with START, it takes a held press (the Held Heat Rule) */
-const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "The boil kettle stays off until you press Start the boil, or Start on Brew Steps.",
-  "Either one also switches off the wort pump and the HLT pump.", "To go straight on next time, set CONFIRM_BEFORE_BOIL to No."].join("\n");
+   question, what to do first, and what its button does: heats the kettle and switches off the pumps (both where the
+   mash tun and the HLT have one, as on the rig; "the wort pump" or "the HLT pump" where only one does; none, "heats
+   the kettle." alone). Starting the boil switches heat on, so here, as with START, it takes a held press (the Held
+   Heat Rule) */
+const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "START THE BOIL heats the kettle and switches off both pumps."].join("\n");
 function boilHoldBanner(s) {
   return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true, text: BOIL_ASK};
 }
@@ -4112,9 +4110,9 @@ const gDeg = x => `${Math.round(x)}&nbsp;°F`;
    where the strike isn't the recipe's (adjusted, the rest, or another figure from Brew Steps), the line compares the
    grain with what the strike allows for instead. Further off, as labelled figures (the bsFigs grid): GRAIN with the
    recipe's grain figure where it is the comparison, and MASH LANDS, where the mash would end up, against the rest, in
-   Note Amber. The button says which way and from what to what: RAISE or LOWER STRIKE 165.0 → 167.8 °F, and under it
-   the HLT's figure from the row to its new one, where a cut makes them differ. Quiet (Soft Steel), why there is no
-   grain check */
+   Note Amber. The button says what it changes, in the row's and the faceplate's figure: RAISE or LOWER HLT TARGET
+   152.0 → 160.5 °F, the HLT's target from the row's to its new one, the strike less its cut. It is offered only where
+   that changes. Quiet (Soft Steel), why there is no grain check */
 function grainLineHTML() {
   const ph = swPhase();
   if (!bssOn() || !ph || ph === "moved") return "";
@@ -4127,13 +4125,10 @@ function grainLineHTML() {
     figs = `<dl class="bsfig gfig">${row("Grain", gDeg(g), recipe ? `recipe ${gDeg(rg)}` : "")}${row("Mash lands", `${C.land.toFixed(1)}&nbsp;°F`, `${cold ? "under" : "over"} the ${+K.R.toFixed(1)}&nbsp;°F rest`, true)}</dl>`;
     if (C.use != null) {
       /* lowering it while the HLT already holds hotter water: the HLT can't cool it */
-      /* the button names the strike, as the recipe and LOG do; under it, what the HLT will heat to, the figure the row
-         will show, where a cut makes them differ */
       const H = st.v.hlt, to = swHeatOf(C.use, N).heat, cool = ph === "heat" && H.pv != null && to < H.pv - 0.5 ? `The HLT is already at ${f1(H.pv)} °F and can't cool.` : "";
-      const up = C.use > N.plan, now = swHeatOf(N.plan, N).heat;
-      const hl = Math.abs(to - C.use) >= 0.05 ? `HLT ${now.toFixed(1)} → ${to.toFixed(1)}&nbsp;°F` : "";
-      use = b("cmdbtn cuse", st.pend.strk === "adjust" ? (up ? "RAISING…" : "LOWERING…") : `${up ? "RAISE" : "LOWER"} STRIKE ${N.plan.toFixed(1)} → ${C.use.toFixed(1)}&nbsp;°F`, st.pend.strk === "adjust" ? "" : hl,
-        {cmd: "strk:adjust", why: strikeWhy() || cool, label: `${up ? "Raise" : "Lower"} the strike from ${N.plan.toFixed(1)} to ${C.use.toFixed(1)} °F for ${Math.round(g)} °F grain${hl ? `: the HLT heats to ${to.toFixed(1)} °F` : ""}`});
+      const now = swHeatOf(N.plan, N).heat, up = to > now;
+      if (Math.abs(to - now) >= 0.05) use = b("cmdbtn cuse", st.pend.strk === "adjust" ? (up ? "RAISING…" : "LOWERING…") : `${up ? "RAISE" : "LOWER"} HLT TARGET ${now.toFixed(1)} → ${to.toFixed(1)}&nbsp;°F`, "",
+        {cmd: "strk:adjust", why: strikeWhy() || cool, label: `${up ? "Raise" : "Lower"} the HLT target from ${now.toFixed(1)} to ${to.toFixed(1)} °F for ${Math.round(g)} °F grain`});
     }
   }
   else if (C.st === "miss") says = grainNeeds(N, C.m);
@@ -4149,11 +4144,10 @@ function strikeAdjusted(i) {
   const N = swIn();
   return N.plan != null && bssFrom(N.plan, bssK(N)) === "check";
 }
-/* ADJUST STRIKE TO's LOG line: the strike, the grain it was for and what it was, then what the HLT heats to where a cut
-   makes it differ */
+/* the grain check's LOG line: the HLT's target, what it was and what it is now, and the grain it was for, in the row's
+   figures (the strike less its cut) */
 function strikeAdjustLine(v, g, was) {
-  const h = swHeatOf(v).heat;
-  return `Strike ${was != null ? `${was.toFixed(1)} → ` : ""}${v.toFixed(1)} °F for ${Math.round(g)} °F grain${Math.abs(h - v) >= 0.05 ? ` · HLT ${h.toFixed(1)} °F` : ""}`;
+  return `HLT target ${was != null ? `${swHeatOf(was).heat.toFixed(1)} → ` : ""}${swHeatOf(v).heat.toFixed(1)} °F for ${Math.round(g)} °F grain`;
 }
 /* ADJUST STRIKE TO: the strike set to the check's figure, written as the strike water step's temperature, and the HLT's
    target, that less its cut, while it heats (swSet), LOG saying so with the grain it was for. Focus goes to BrewStart's
@@ -4689,9 +4683,10 @@ function bsWater(B) {
   if (rs) return cut ? figs : bsRows(T, s.vol, W, whose, "", o) + wl;
   return `<p class="bswat">${el} ${+s.vol.toFixed(2)} gal${to}. ALL SETTINGS changes them.${sw ? ` ${sw[0].toUpperCase()}${sw.slice(1)} changes the water too.` : ""}</p>${hltOverHTML(s.vol)}${wl}`;
 }
-/* Heat strike water's key figures, with a cut: the strike (whose: the recipe's, adjusted for the grain, or set on Brew
-   Steps), what the HLT heats to and by how much under, the mash's rest that the HLT's leftover heat brings it up to,
-   and the HLT's water, which must be no more than it says, as the cut is worked out from it: "fill exactly this", or
+/* Heat strike water's key figures, with a cut: what the HLT heats to, first, as the row and the faceplate's target say
+   it, and where it comes from (whose): the recipe's strike, or the one typed on Brew Steps, less the cut, both named, as
+   that is the figure the brewer knows; or adjusted for the grain, with no strike figure, as LOG and the row give the HLT's;
+   the mash's rest that the HLT's leftover heat brings it up to; and the HLT's water, which must be no more than it says, as the cut is worked out from it: "fill exactly this", or
    for a MashIn on the HLT where its fill came from (o.fill: "BrewStart's water", or "typed on Brew Day" with no
    BrewStart). Label, figure and a few words, no sentences. After the water, where a new one's water came from when it
    is a past brew's (o.past: WATER FROM, its words across the figure's and the note's columns, keeping every fact of the
@@ -4699,17 +4694,18 @@ function bsWater(B) {
    ELEMENT "– –" (o.watts), its note in Note Amber */
 function bsFigs(T, H, V, whose, o = {}) {
   const N = swIn(), rest = N.rest, row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
-  return `<dl class="bswat bsfig">${row("Strike", `${T.toFixed(1)}&nbsp;°F`, whose)}${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;°F`, `${H.d.toFixed(1)}&nbsp;°F under`)}${rest != null ? row("Mash rest", `${rest}&nbsp;°F`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;gal`, o.fill || "fill exactly this")}`
+  const less = `, less ${H.d.toFixed(1)}&nbsp;°F`, from = whose === "from the recipe" ? `the recipe's ${T.toFixed(1)}&nbsp;°F strike${less}` : whose === "set on Brew Steps" ? `the ${T.toFixed(1)}&nbsp;°F strike set on Brew Steps${less}` : whose;
+  return `<dl class="bswat bsfig">${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;°F`, from)}${rest != null ? row("Mash rest", `${rest}&nbsp;°F`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;gal`, o.fill || "fill exactly this")}`
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
     + (o.watts ? row("Element", "– –", "not set", " amb") : "") + "</dl>";
 }
-/* the same list without a cut, where the HLT heats to the strike itself: the strike (whose, as bsFigs says it), the
+/* the same list without a cut, where the HLT heats to the strike itself: what it heats to (whose, as bsFigs says it), the
    HLT's water ("– –" while it isn't known, with vNote saying so; o.fill where it came from, as bsFigs has it), WATER
    FROM as bsFigs has it (o.past), and only with Ready by and a time to come (o.plans), the element's power, "– –"
    where it isn't known (o.watts, as bsFigs) */
 function bsRows(T, V, W, whose, vNote = "", o = {}) {
   const row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
-  return `<dl class="bswat bsfig">${T != null ? row("Strike", `${T.toFixed(1)}&nbsp;°F`, whose) : ""}${row("HLT water", V == null ? "–&nbsp;–" : `${+(+V).toFixed(2)}&nbsp;gal`, vNote || o.fill || "")}`
+  return `<dl class="bswat bsfig">${T != null ? row("HLT heats to", `${T.toFixed(1)}&nbsp;°F`, whose) : ""}${row("HLT water", V == null ? "–&nbsp;–" : `${+(+V).toFixed(2)}&nbsp;gal`, vNote || o.fill || "")}`
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
     + (!o.plans ? "" : W > 0 ? row("Element", `${W}&nbsp;W`) : o.watts ? row("Element", "– –", "not set", " amb") : "") + "</dl>";
 }
@@ -5956,25 +5952,32 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
-/* a message's place in the title bar: between the brewery's name and the connection, the same for every message, one
-   line or a list. Where it is narrower than MSG_ROOM, room for a list's lines (the sparge water's, 849 px, is the widest),
-   CraftBeerPi's date goes above the time (data-cdate); then, on a simulator, SIMULATOR on a small line over the speed
-   (data-csim); if that still isn't enough, the name steps aside while a message shows (data-aside), and every message
-   is centred between the bar's left edge and the connection (brew-day.css).
-   Decided from the bar's own parts, with all three undone first, each time the bar is drawn or resized, never from the
-   message */
-const MSG_ROOM = 860;
+/* a message's place in the title bar, from 1024 px: one box for every message, one line or a list, centred where NO
+   ALARMS sits, midway between the brewery's name and the connection (--ax), and as wide for every message (--cap): the
+   space between them, at most MSG_MAX; where that space is under MSG_W, the box covers the name and CONNECTED anyway,
+   so it takes MSG_COVER, room for a list's lines and its button (Ready to boil?'s 680 px the widest), never past the bar's left edge or ALL OFF, nor past the connection while the connection is lost. So a message's
+   buttons are in the same place, whatever it says. Where the box is wider than the space, the name and CONNECTED fade
+   out beneath it (data-cover). Before that the bar makes room from its own parts, the same for every message: where
+   the space is under MSG_W, CraftBeerPi's date goes above the time (data-cdate), then on a simulator SIMULATOR goes on
+   two lines (data-csim). The bar is as tall as the message (--bh). Done again each time the bar is drawn or resized,
+   everything undone first */
+const MSG_W = 650, MSG_MAX = 760, MSG_COVER = 700;
 function barFit() {
-  const tb = document.querySelector("[data-layout=b] .topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link");
-  if (!tb || !br || !ln) return;
-  ["data-cdate", "data-csim", "data-aside"].forEach(a => tb.removeAttribute(a));
-  if (!matchMedia("(min-width:1180px)").matches) return;
+  const tb = document.querySelector("[data-layout=b] .topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link"), off = $("#alloff"), bn = $("#banner");
+  if (!tb || !br || !ln || !off || !bn) return;
+  ["data-cdate", "data-csim", "data-cover"].forEach(a => tb.removeAttribute(a));
+  ["--ax", "--cap", "--bh"].forEach(v => tb.style.removeProperty(v));
+  if (!matchMedia("(min-width:1024px)").matches) return;
   const gap = parseFloat(getComputedStyle(tb).columnGap) || 16, room = () => ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap;
-  if (room() >= MSG_ROOM) return;
-  tb.setAttribute("data-cdate", "");
-  if (room() >= MSG_ROOM) return;
-  if (tb.querySelector("#clock .spd:not(.spdc)")) { tb.setAttribute("data-csim", ""); if (room() >= MSG_ROOM) return; }
-  tb.setAttribute("data-aside", "");
+  if (room() < MSG_W) tb.setAttribute("data-cdate", "");
+  if (room() < MSG_W && tb.querySelector("#clock .spd:not(.spdc)")) tb.setAttribute("data-csim", "");
+  const T = tb.getBoundingClientRect(), N = br.getBoundingClientRect(), L = ln.getBoundingClientRect(), O = off.getBoundingClientRect();
+  const ax = (N.right + L.left) / 2 - T.left, left = parseFloat(getComputedStyle(tb).paddingLeft), right = (ln.dataset.link === "lost" ? L.left : O.left) - gap - T.left;
+  tb.style.setProperty("--ax", `${ax}px`);
+  tb.style.setProperty("--cap", `${Math.min(room() >= MSG_W ? Math.min(room(), MSG_MAX) : MSG_COVER, 2 * Math.max(0, Math.min(ax - left, right - ax)))}px`);
+  const B = bn.getBoundingClientRect();
+  tb.style.setProperty("--bh", `${B.height}px`);
+  if (B.left < N.right + gap - .5 || B.right > L.left - gap + .5) tb.setAttribute("data-cover", "");
 }
 function bxFit() {
   const root = document.documentElement.style, bh = $(".brewhouse");
@@ -6006,8 +6009,8 @@ function renderAll() {
      words a narrow column */
   bn.toggleAttribute("data-long", !!(st.banner && (st.banner.act || st.banner.acts) && (st.banner.text.length > LONG_Q || st.banner.text.includes("\n") || phx || (st.banner.acts || []).some(a => a.cmd === "b:heatnow"))));
   bn.toggleAttribute("data-ph", !!phx);
-  /* a message sent as a list: drawn as a lead and its items, centred where every message is (barFit); data-msg, any
-     message rather than NO ALARMS, which the brewery's name steps aside for where the bar is narrow */
+  /* a message sent as a list: drawn as a lead and its items, in the box every message has (barFit); data-msg, any
+     message rather than NO ALARMS, which keeps its own width */
   bn.toggleAttribute("data-list", !!(st.banner && st.banner.text.includes("\n")));
   bn.toggleAttribute("data-msg", !!st.banner);
   bn.innerHTML = bannerHTML();

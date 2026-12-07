@@ -54,16 +54,16 @@ html.bare .mock{display:none}
 .clock[data-sim=tag]{display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .clock .cd{order:-1;display:inline-block;padding:4px 7px 3px;border:1px solid #3c7fcc;border-radius:4px;background:#0d2b48;font:600 15px/1 var(--cond);letter-spacing:.08em;color:#9bcbff;white-space:nowrap}
 .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* on a monitor or laptop the title bar's parts keep their size whatever a message says: the brewery's name, the
-   connection (with room for "No connection"), ALL OFF and the clock (with room for its widest time, .ctz). So every
-   message, one line or a list, is centred in one place, and a long one wraps inside it. Where that place is narrower
-   than a list needs (barFit, brew-day.js), the bar makes room in steps, decided from its own parts and never from the
-   message: CraftBeerPi's date goes above the time (data-cdate); on a simulator, SIMULATOR goes on a small line over the
-   speed, as on a phone (data-csim); if that isn't enough, the brewery's name steps aside while a message shows
-   (data-aside, below). Narrower than 1180 px these steps don't apply: the clock still gives way first, down to SPEED
-   and the time, and on a phone or a small tablet a message has a row of its own */
+/* from 1024 px wide (a tablet on its side, a laptop, a monitor) the title bar's parts keep their size whatever a
+   message says: the brewery's name, the connection (with room for "No connection"), ALL OFF and the clock (with room
+   for its widest time, .ctz). Where the space between the name and the connection is narrower than a list needs
+   (barFit, brew-day.js), the bar makes room, decided from its own parts and never from the message: CraftBeerPi's date
+   goes above the time (data-cdate), where it takes no room, and on a simulator SIMULATOR goes on a small line over the
+   speed, as on a phone (data-csim). Every message then sits where NO ALARMS sits, and grows equally both ways (below).
+   Narrower than 1024 px these steps don't apply: the clock still gives way first, down to SPEED and the time, and a
+   message has a row of its own */
 .clock{flex:0 100000 auto;min-width:min-content}
-@media (min-width:1180px){.alloff,.clock,.link{flex:none}.link{min-width:7.75em}[data-layout=b] .topbar .brand{flex:none}}
+@media (min-width:1024px){.alloff,.clock,.link{flex:none}.link{min-width:7.75em}[data-layout=b] .topbar .brand{flex:none}}
 /* a simulator's clock (SIMTAG a, b, c): SIMULATOR · 60×, a button in the title bar's button look (ALL OFF's steel edge,
    at 1px), left of the date and the time, all on one line. It opens SIMULATOR SETTINGS below (.spdbox); ?simtag=b puts the speeds
    there in a row, the one it runs at pressed; ?simtag=c makes SPEED two lines as tall as ALL OFF, the bar 16px taller */
@@ -81,7 +81,7 @@ html.bare .mock{display:none}
 .clock[data-sim=spd] .cs{display:contents}
 .clock[data-sim=spd] .ct{grid-area:1/3;justify-self:start}
 .clock .ctz{display:none}
-@media (min-width:1180px){.clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}.topbar[data-cdate] .clock .cdz{display:none}
+@media (min-width:1024px){.clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}.topbar[data-cdate] .clock .cdz{display:none}.topbar[data-cdate] .clock .cdr{padding-right:0}
   .topbar[data-csim] .clock .spd:not(.spdc){min-height:44px;padding:0 6px}
   .topbar[data-csim] .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
   .topbar[data-csim] .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
@@ -1318,11 +1318,22 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 /* desktop: one fixed screen; taller by --bx only when a list in the title bar doesn't fit even with the drawing at its
    floor (bxFit, brew-day.js) */
 @media (min-width:1180px){.app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}}
-/* where the bar is too narrow for a list beside the brewery's name even with the date above the time (data-aside,
-   barFit), the name steps aside while any message shows (data-msg), one line or a list, still there for a screen reader;
-   every message is then centred between the bar's left edge and the connection. The connection, ALL OFF and the clock
-   keep their places. With no message the name is back, and NO ALARMS sits between it and the connection */
-@media (min-width:1180px){[data-layout=b] .topbar[data-aside]:has(>.banner[data-msg]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
+/* from 1024 px every message, one line or a list, fills the same box: centred where NO ALARMS sits, midway between the
+   brewery's name and the connection (--ax, barFit), and as wide for every message (--cap): the space between the name
+   and the connection, at most 760 px; where that space is under 650 px, 700 px, never past the bar's left edge or ALL
+   OFF, nor past the connection while it is lost, so "No connection" is never covered. So its buttons, at the box's
+   right end and its top, are in the same place for every message, however long its words; a longer message only
+   makes the box taller below them. Where the box is wider than the space, the name and CONNECTED fade out beneath it
+   (data-cover) and are back when it goes; ALL OFF and the clock are never covered. NO ALARMS keeps its own width. The
+   bar is as tall as the message (--bh) */
+@media (min-width:1024px){
+  [data-layout=b] .topbar{min-height:calc(var(--bh,50px) + 21px)}
+  [data-layout=b] .topbar .link{margin-left:auto}
+  [data-layout=b] .topbar .banner{position:absolute;z-index:1;top:50%;left:calc(var(--ax,50%) - var(--cap,0px) / 2);width:max-content;max-width:var(--cap,none);margin:0;transform:translate(calc((var(--cap,0px) - 100%) / 2),-50%)}
+  [data-layout=b] .topbar .banner[data-msg]{width:var(--cap,auto);align-items:flex-start}
+  [data-layout=b] .topbar .banner[data-msg] svg{margin-top:11px}
+  [data-layout=b] .topbar[data-cover] :is(.brand,.link){opacity:0}
+}
 /* while a timer's editor is open, the step list (by hand, the recipe book and its two links) makes way for it, rather
    than shrinking to a sliced row, and so does the strike water box, unless it is the box open (data-pb). The header
    still says which step runs, and alerts still come in the title bar. All back when it closes */
