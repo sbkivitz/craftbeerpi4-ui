@@ -52,11 +52,13 @@ html.bare .mock{display:none}
 /* AM or PM after the digits (The Twelve-Hour Rule): half their size, in their weight and colour, on their baseline */
 .clock .ap{font-size:.5em;letter-spacing:.04em}
 .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* on a monitor or laptop only the alarm or prompt gives way to a long message in the title bar (it wraps): ALL OFF keeps
-   its shape and the clock its digits. Narrower, both still give way, so the prompt doesn't grow taller still. The
-   clock gives way first, down to SPEED and the time: the date's room goes before anything else does */
-@media (min-width:1180px){.alloff{flex:none}}
+/* on a monitor or laptop the title bar's parts keep their size whatever a message says: the brewery's name, the
+   connection (with room for "No connection"), ALL OFF and the clock (with room for its widest time, .ctz, and its widest
+   date, .cdz). Where the space between the name and the connection is narrower than a list needs (barFit, settings.js,
+   the frame's own), CraftBeerPi's date goes above the time (data-cdate). Narrower than 1180 px the clock still gives way
+   first, down to the time */
 .clock{flex:0 100000 auto;min-width:min-content}
+@media (min-width:1180px){.alloff,.clock,.link{flex:none}.link{min-width:7.75em}[data-layout=b] .topbar .brand{flex:none}}
 /* the title bar's clock: CraftBeerPi's (The One Clock Rule). CraftBeerPi's date always stands just left of the time, on
    its line: a quiet line in Soft Steel capitals with no box, so nothing about it looks pressable. It adds no height. Its
    room (.cdr, held by .cdz, an unseen copy of its words) is the first thing in the bar to give way: a long reminder
@@ -65,12 +67,16 @@ html.bare .mock{display:none}
    the date. On a phone, under the time */
 .clock[data-sim=spd]{display:grid;grid-template-columns:auto minmax(0,max-content) auto;align-items:center;justify-content:end}
 .clock[data-sim=spd] .cs{display:contents}
-.clock[data-sim=spd] .ct{grid-area:1/3}
+.clock[data-sim=spd] .ct{grid-area:1/3;justify-self:start}
+.clock .ctz{display:none}
+@media (min-width:1180px){.clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}.topbar[data-cdate] .clock .cdz{display:none}}
 .clock .cdr{grid-area:1/2;position:relative;padding-right:12px}
 .clock .cdz{display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
+.clock .cdz .zs{display:inline-grid}
+.clock .cdz .zs>span{grid-area:1/1}
 .clock :is(.cdl,.cdz){font:600 16px/1 var(--cond);letter-spacing:.08em;color:var(--text-2);white-space:nowrap}
 .clock .cdl{position:absolute;top:-.5em;right:12px}
-@media (min-width:701px){.clock[data-over] .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}}
+@media (min-width:701px){:is(.clock[data-over],.topbar[data-cdate] .clock) .cdl{top:auto;right:calc(-1 * var(--ctw,0px));bottom:calc(clamp(26px,2.4vw,40px) / 2 - 3px);font-size:13px;letter-spacing:.05em}}
 
 /* alarms and the last event (layout B moves the alarm into the top bar) */
 .status{display:grid;grid-template-columns:minmax(280px,34%) minmax(0,1fr);gap:var(--gap);padding:10px var(--pad) 0}

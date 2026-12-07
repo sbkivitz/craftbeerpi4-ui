@@ -489,3 +489,28 @@ built yet (69 settings, Mash and sparge's 9). `hsw_presses` 67 and `impeccable d
 as before.
 
 Changed: `settings.css` and this file.
+
+## The title bar's copy as post99's (6 Dec): nothing to build
+
+The mockup's copy of Brew Day's title bar now matches web UI 0.5.1.a3.post99, where the bar's parts keep their size for
+any message (design/brewday BUILD-NOTES, "One place for every message (6 Dec)"). On a page that shows no message, that
+means:
+
+- At 1180 px and wider, the brewery's name, the connection, ALL OFF and the clock keep their sizes. The connection keeps
+  room for "No connection".
+- The clock keeps room for its widest time (`.ctz`, unseen, after the time) and its widest date (every weekday, day and
+  month stacked unseen in `.cdz`, filled in by `settings.js`).
+- Where the space between the name and the connection is under 860 px, CraftBeerPi's date goes above the time
+  (`data-cdate` on `.topbar`, set by `barFit` in `settings.js`, the frame's own rule). At 1366 and 1280 it is above
+  the time; at 1920 it stays beside it.
+
+The rules are Brew Day's own, copied into the frame section of `settings.css`. Brew Day's further steps (SIMULATOR on
+two lines, the name stepping aside while a message shows) aren't copied: this page shows neither.
+
+Nothing to build: the built page is drawn inside Brew Day's frame, and `port.mjs` leaves the frame section and
+`barFit` out (run on this commit, it writes the same `cbpi4gui/src/components/settings` files as before).
+
+Checked: `test_ui_settings_identity.py` against the post99 build, 152 of 152 (it was 29 of 152 on the bench before
+this change).
+
+Changed: `settings.css`, `settings.html`, `settings.js` and this file.

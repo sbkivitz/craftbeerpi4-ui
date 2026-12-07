@@ -599,6 +599,7 @@ function paintBrand() {
   br.toggleAttribute("data-long", long);
   if (long) br.title = nm; else br.removeAttribute("title");
   document.title = `${nm} · Settings (mockup)`;
+  barFit();
 }
 function paintFind() {
   const on = words().length > 0, main = $("#main");
@@ -658,6 +659,25 @@ function clockRoom() {
   const w = `${t.getBoundingClientRect().width}px`;
   if (el.style.getPropertyValue("--ctw") !== w) el.style.setProperty("--ctw", w);
 }
+/* the clock keeps one width every day, as the frame's does: .cdz, unseen, holds the room of the widest date (every
+   weekday, day and month stacked in place, the widest of each counting), and .ctz the widest time */
+$("#clock .cdz").innerHTML = [["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"], Array.from({length: 31}, (_, i) => i + 1),
+  ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]].map(a => `<span class="zs">${a.map(v => `<span>${v}</span>`).join("")}</span>`).join(" ");
+/* the frame's barFit (brew-day.js): where the space between the brewery's name and the connection is narrower than
+   MSG_ROOM, room for a list's lines, CraftBeerPi's date goes above the time (data-cdate). Decided from the bar's own
+   parts, undone first, each time the bar is drawn or resized. The frame's further steps (SIMULATOR on two lines, the
+   name aside while a message shows) don't come here: this page shows no message and no simulator */
+const MSG_ROOM = 860;
+function barFit() {
+  const tb = $(".topbar"), br = tb && $(".brand", tb), ln = $("#link");
+  if (!tb || !br || !ln) return;
+  tb.removeAttribute("data-cdate");
+  if (!matchMedia("(min-width:1180px)").matches) return;
+  const gap = parseFloat(getComputedStyle(tb).columnGap) || 16;
+  if (ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap < MSG_ROOM) tb.setAttribute("data-cdate", "");
+}
+addEventListener("resize", barFit);
+if (document.fonts) document.fonts.ready.then(barFit);
 if (typeof ResizeObserver === "function") { const ro = new ResizeObserver(clockRoom); ["#clock", "#clock .cdr", "#clock .cdz", "#clock .ct"].forEach(s => { const n = document.querySelector(s); if (n) ro.observe(n); }); }
 /* each text box as tall as its words. One that isn't drawn (a phone's closed group, a row FIND hides) has no height to go
    by, so it waits until it shows: applyView and paintFind measure again */
