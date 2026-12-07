@@ -58,6 +58,14 @@ export function graphHTML(G, v, where) {
     + `<span class="gspans" aria-hidden="true">${GSPANS.map(s => `<span data-cmd="gspan:${s[0]}:${v}${where}"${s[0] === G.span ? ' class="on"' : ""}>${s[2]}</span>`).join("")}</span>`
     + `<span class="sr" id="${id}-s">${graphSummary(G, v)}</span></div>`;
 }
+/* the goal's words' width as drawn, their letters without the outline (.g-gt: 600 12px in the condensed face, .06em
+   between letters) */
+let gtCtx = null;
+function gTextW(s) {
+  gtCtx = gtCtx || document.createElement("canvas").getContext("2d");
+  gtCtx.font = `600 12px ${getComputedStyle(document.documentElement).getPropertyValue("--cond").trim() || "sans-serif"}`;
+  return gtCtx.measureText(s).width + s.length * 0.72;
+}
 export function graphSVG(G, v, w, h, id, tw = w) {
   const H = G.hist, t1 = G.t, t0 = spanStart(G), lost = G.lost, f = n => n.toFixed(1);
   /* a short graph (a short screen) drops its time labels and thins its OUT band rather than squeezing the lines */
@@ -110,9 +118,11 @@ export function graphSVG(G, v, w, h, id, tw = w) {
     tl += `<text x="${f(x)}" y="${h - 3}">${p.digits}${ap ? `\u00a0${ap}` : ""}</text>`;
     half = p.half;
   }
+  const badges = [];
   for (const [t, n] of H.steps) {
     const x = X(t);
     if (t > t1 || x < 9 || x > w - 9) continue;
+    badges.push(x);
     marks += `M${f(x)} ${yT + 15}V${yB}`;
     nums += `<g transform="translate(${f(x)} ${yT})"><rect x="-8" y="0" width="16" height="15" rx="2"/><text y="11.5">${n}</text></g>`;
   }
@@ -154,7 +164,35 @@ export function graphSVG(G, v, w, h, id, tw = w) {
     const pvAbove = near.length ? near.reduce((a, b) => a + b) / near.length < gy : false;
     const roomAbove = gy - 5 >= yT + 11, roomBelow = gy + 14 <= yB - 2;
     const above = pvAbove ? !roomBelow : roomAbove;
-    goalText = `<text class="g-gt" x="${f(gx)}" y="${f(above ? gy - 5 : gy + 14)}"${end ? ' text-anchor="end"' : ""}>${goalLab}</text>`;
+    /* clear of the steps' number badges along the top (x ± 8, yT to yT + 15), the words taken as their letters, caps and
+       figures 8.5 px over the baseline, with 2.5 px to spare (their 1.5 px outline and 1 px). Words in a badge's way go
+       elsewhere: on the other side where there's room, or moved along past the badges in their way, away from the end
+       they are anchored to: the first of those also clear of the PV line. Without one, words that only touch a badge,
+       not crossing it, stay; else the first clear of the badges; else as chosen */
+    const gw = gTextW(goalLab), ys = [above ? gy - 5 : gy + 14];
+    if (above ? roomBelow : roomAbove) ys.push(above ? gy + 14 : gy - 5);
+    const box = (x, y) => end ? [x - gw, y - 8.5, x, y] : [x, y - 8.5, x + gw, y];
+    const onBadge = ([l, t, r, b], m) => badges.filter(bx => l < bx + 8 + m && r > bx - 8 - m && t < yT + 15 + m && b > yT - m);
+    const P = pts.filter(q => q[1] != null && q[0] >= t0).map(q => [X(q[0]), Y(q[1])]);
+    const onPv = ([l, t, r, b]) => P.some((q, k) => { const o = P[k + 1];
+      return o && o[0] >= l - 2.5 && q[0] <= r + 2.5 && Math.min(q[1], o[1]) < b + 2.5 && Math.max(q[1], o[1]) > t - 2.5; });
+    const clear = (c, m) => !onBadge(box(...c), m).length;
+    let at = [gx, ys[0]];
+    if (!clear(at, 2.5)) {
+      const cs = ys.slice(1).map(y => [gx, y]);
+      for (const y of ys) {
+        let x = gx, hs = onBadge(box(x, y), 2.5);
+        while (hs.length) {
+          x = end ? Math.min(...hs) - 10.5 : Math.max(...hs) + 10.5;
+          hs = onBadge(box(x, y), 2.5);
+        }
+        if (end ? x - gw >= 0 : x + gw <= w) cs.push([x, y]);
+      }
+      const free = cs.filter(c => clear(c, 2.5));
+      at = free.find(c => !onPv(box(...c))) || (clear(at, 0) ? at : free[0]) || at;
+    }
+    const [lx, ly] = at;
+    goalText = `<text class="g-gt" x="${f(lx)}" y="${f(ly)}"${end ? ' text-anchor="end"' : ""}>${goalLab}</text>`;
   }
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="${lost ? "stale" : ""}" aria-hidden="true" focusable="false">`
     + `<defs><clipPath id="${id}-c"><rect x="0" y="${yT - 3}" width="${w}" height="${yB - yT + 6}"/></clipPath></defs>`
