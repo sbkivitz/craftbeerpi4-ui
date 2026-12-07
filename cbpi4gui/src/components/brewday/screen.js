@@ -2063,9 +2063,10 @@ const grainLineAt = () => { const si = strikeIdx(); return si >= 0 ? si : mwIdx(
    the recipe's (adjusted, the rest, or another figure from Brew Steps), the line compares the grain with what the
    strike allows for instead (grain_check.against). Further off, as labelled figures (the bsFigs grid): GRAIN with the
    recipe's grain figure where it is the comparison, and MASH LANDS, where the mash would end up, against the rest, in
-   Note Amber. The button says which way and from what to what: RAISE or LOWER STRIKE 165.0 → 167.8 °F, and under it
-   the HLT's figure from the row to its new one, where a cut makes them differ; it is greyed while the HLT holds water
-   hotter than its new figure, which the HLT can't cool. Quiet (Soft Steel), why there is no grain check */
+   Note Amber. The button says what it changes, in the row's and the faceplate's figure: RAISE or LOWER HLT TARGET
+   152.0 → 160.5 °F, the HLT's target from the row's to its new one, the strike less its cut. It is offered only where
+   that changes, and greyed while the HLT holds water hotter than its new figure, which the HLT can't cool. Quiet (Soft
+   Steel), why there is no grain check */
 function grainLineHTML() {
   const ph = swPhase();
   if (!ph || ph === "moved") return "";
@@ -2077,13 +2078,11 @@ function grainLineHTML() {
     const row = (k, v, n, off) => `<dt>${k}</dt><dd${off ? ' class="off"' : ""}>${v}</dd><dd class="nt${off ? " off" : ""}">${n}</dd>`;
     figs = `<dl class="bsfig gfig">${row("Grain", gDeg(g), recipe ? `recipe ${gDeg(rg)}` : "")}${row("Mash lands", `${C.land.toFixed(1)}&nbsp;${U}`, `${cold ? "under" : "over"} the ${+(+N.rest).toFixed(1)}&nbsp;${U} rest`, true)}</dl>`;
     if (C.use != null) {
-      /* the button names the strike, as the recipe and LOG do; under it, what the HLT will heat to, the figure the row
-         will show, where a cut makes them differ */
+      /* lowering it while the HLT already holds hotter water: the HLT can't cool it */
       const H = st.v.hlt, to = heatOf(C.use).heat, cool = ph === "heat" && H.pv != null && to < H.pv - 0.5 ? `The HLT is already at ${f1(H.pv)} ${U} and can't cool.` : "";
-      const up = C.use > N.plan, now = heatOf(N.plan).heat;
-      const hl = Math.abs(to - C.use) >= 0.05 ? `HLT ${now.toFixed(1)} → ${to.toFixed(1)}&nbsp;${U}` : "";
-      use = b("cmdbtn cuse", st.pend.strk === "adjust" ? (up ? "RAISING…" : "LOWERING…") : `${up ? "RAISE" : "LOWER"} STRIKE ${N.plan.toFixed(1)} → ${C.use.toFixed(1)}&nbsp;${U}`, st.pend.strk === "adjust" ? "" : hl,
-        {cmd: "strk:adjust", why: strikeWhy() || cool, label: `${up ? "Raise" : "Lower"} the strike from ${N.plan.toFixed(1)} to ${C.use.toFixed(1)} ${U} for ${Math.round(g)} ${U} grain${hl ? `: the HLT heats to ${to.toFixed(1)} ${U}` : ""}`});
+      const now = heatOf(N.plan).heat, up = to > now;
+      if (Math.abs(to - now) >= 0.05) use = b("cmdbtn cuse", st.pend.strk === "adjust" ? (up ? "RAISING…" : "LOWERING…") : `${up ? "RAISE" : "LOWER"} HLT TARGET ${now.toFixed(1)} → ${to.toFixed(1)}&nbsp;${U}`, "",
+        {cmd: "strk:adjust", why: strikeWhy() || cool, label: `${up ? "Raise" : "Lower"} the HLT target from ${now.toFixed(1)} to ${to.toFixed(1)} ${U} for ${Math.round(g)} ${U} grain`});
     }
   }
   else if (C.st === "miss") says = grainNeeds(N, C.m);
@@ -2110,23 +2109,24 @@ function strikeRefusedSays(what) {
     return why ? `${what} wasn't set: ${why}.` : "";
   };
 }
-/* RAISE or LOWER STRIKE (ADJUST STRIKE TO): the strike set to the check's figure for the grain at the boil kettle's probe
+/* RAISE or LOWER HLT TARGET: the strike set to the check's figure for the grain at the boil kettle's probe
    (POST /step2/strike, do "adjust"), written as the strike water step's temperature, BrewStart's while it hasn't handed
-   on, and the HLT's target, that less its cut, while it heats, LOG saying so with the grain it was for and, where a cut
-   makes it differ, what the HLT heats to: "Strike 134.6 → 137.4 °F for 40 °F grain · HLT 134.0 °F", CraftBeerPi's
-   figure from its answer. Focus goes to BrewStart's row, as the button goes */
+   on, and the HLT's target, that less its cut, while it heats, LOG saying the HLT's target with the grain it was for:
+   "HLT target 132.0 → 134.0 °F for 40 °F grain", CraftBeerPi's figure from its answer. Focus goes to BrewStart's row,
+   as the button goes */
 function strikeAdjust() {
   const N = cardIn(), C = grainCheck(N), U = M.U;
   if (C.st !== "ok" || C.use == null || strikeWhy()) return;
   const v = C.use, was = N.plan, g = num(C.G.grain);
-  const line = h => `Strike ${was != null ? `${was.toFixed(1)} → ` : ""}${v.toFixed(1)} ${U} for ${Math.round(g)} ${U} grain${h != null && Math.abs(h - v) >= 0.05 ? ` · HLT ${h.toFixed(1)} ${U}` : ""}`;
-  const label = line(heatOf(v).heat);
+  const now = was != null ? heatOf(was).heat : null, to = heatOf(v).heat;
+  const line = h => `HLT target ${now != null ? `${now.toFixed(1)} → ` : ""}${h.toFixed(1)} ${U} for ${Math.round(g)} ${U} grain`;
+  const label = line(to);
   const focus = () => setTimeout(() => { const r = root && $(`#recipe .step.bs`); if (r) r.focus({preventScroll: true}); }, 0);
   if (DEMO_MODE) return send("strk", "adjust", label, () => { st.bss = Object.assign({}, st.bss, {from: "adjusted", grain: g}); swSet(v); focus(); });
   return swExec("strk", "adjust", label, () => api.strikeAdjust(v, g, swIds()), {
     ok: d => { focus(); const c = d && d.strike && d.strike.cut; return c && typeof c === "object" && num(c.heat_to) != null ? line(num(c.heat_to)) : label; },
-    refused: strikeRefusedSays(`${was != null && v < was ? "LOWER" : "RAISE"} STRIKE ${was != null ? `${was.toFixed(1)} → ` : ""}${v.toFixed(1)} ${U}`),
-    fail: `The strike did not change.${was != null ? ` It is still ${was.toFixed(1)} ${U}.` : ""}`
+    refused: strikeRefusedSays(`${now != null && to < now ? "LOWER" : "RAISE"} HLT TARGET ${now != null ? `${now.toFixed(1)} → ` : ""}${to.toFixed(1)} ${U}`),
+    fail: `The HLT target did not change.${now != null ? ` It is still ${now.toFixed(1)} ${U}.` : ""}`
   });
 }
 /* the stall line, under MashIn's row: the pre-heat stuck short (CraftBeerPi's strike.stall), in Note Amber, and ADD THE
@@ -2621,26 +2621,29 @@ function bsWater(B) {
     Object.assign(o, {past: w.vol == null && lacks ? `No past brew recorded it. ${esc(lacks)}.` : o.past})) + wl;
   return bsRows(T, w.vol, w.volU, w.watts, whose, w.vol == null ? unknown : "", o) + wl;
 }
-/* the same list without a cut, where the HLT heats to the strike itself: the strike (whose, as bsFigs says it), the
-   HLT's water ("– –" while it isn't known, with vNote saying so; o.fill where it came from, as bsFigs has it), WATER
-   FROM as bsFigs has it (o.past), and only with Ready by and a time to come (o.plans), the element's power, "– –"
-   where it isn't known (o.watts, as bsFigs) */
+/* the same list without a cut, where the HLT heats to the strike itself: what it heats to (whose, as bsFigs says it),
+   the HLT's water ("– –" while it isn't known, with vNote saying so; o.fill where it came from, as bsFigs has it),
+   WATER FROM as bsFigs has it (o.past), and only with Ready by and a time to come (o.plans), the element's power,
+   "– –" where it isn't known (o.watts, as bsFigs) */
 function bsRows(T, V, volU, W, whose, vNote = "", o = {}) {
   const U = M.U, row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
-  return `<dl class="bswat bsfig">${T != null ? row("Strike", `${T.toFixed(1)}&nbsp;${U}`, whose) : ""}${row("HLT water", V == null ? "–&nbsp;–" : `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, vNote || o.fill || "")}`
+  return `<dl class="bswat bsfig">${T != null ? row("HLT heats to", `${T.toFixed(1)}&nbsp;${U}`, whose) : ""}${row("HLT water", V == null ? "–&nbsp;–" : `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, vNote || o.fill || "")}`
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
     + (!o.plans ? "" : W > 0 ? row("Element", `${+W}&nbsp;W`) : o.watts ? row("Element", "– –", "not set", " amb") : "") + "</dl>";
 }
-/* Heat strike water's key figures, with a cut: the strike (whose: the recipe's, adjusted for the grain, or set on Brew
-   Steps), what the HLT heats to and how far under, the mash's rest that the HLT's leftover heat brings it up to, and
-   the HLT's water, which must be no more than it says, as the cut is worked out from it: "fill exactly this", or for a
-   MashIn on the HLT where its fill came from (o.fill: "BrewStart's water"). Label, figure and a few words, no sentences.
-   After the water, where a new one's water came from when it is a past brew's (o.past: WATER FROM, its words across the
-   figure's and the note's columns); and where Ready by with a time to come needs the element's power and it isn't
-   known, ELEMENT "– –" (o.watts), its note in Note Amber */
+/* Heat strike water's key figures, with a cut: what the HLT heats to, first, as the row and the faceplate's target say
+   it, and where it comes from (whose): the recipe's strike, or the one typed on Brew Steps, less the cut, both named,
+   as that is the figure the brewer knows; or adjusted for the grain, with no strike figure, as LOG and the row give
+   the HLT's; the mash's rest that the HLT's leftover heat brings it up to; and the HLT's water, which must be no more
+   than it says, as the cut is worked out from it: "fill exactly this", or for a MashIn on the HLT where its fill came
+   from (o.fill: "BrewStart's water"). Label, figure and a few words, no sentences. After the water, where a new one's
+   water came from when it is a past brew's (o.past: WATER FROM, its words across the figure's and the note's columns);
+   and where Ready by with a time to come needs the element's power and it isn't known, ELEMENT "– –" (o.watts), its
+   note in Note Amber */
 function bsFigs(T, H, V, volU, whose, o = {}) {
   const U = M.U, rest = cardIn().rest, row = (k, v, n = "", c = "") => `<dt>${k}</dt><dd>${v}</dd><dd class="nt${c}">${n}</dd>`;
-  return `<dl class="bswat bsfig">${row("Strike", `${T.toFixed(1)}&nbsp;${U}`, whose)}${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;${U}`, `${H.d.toFixed(1)}&nbsp;${U} under`)}${rest != null ? row("Mash rest", `${+(+rest).toFixed(1)}&nbsp;${U}`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, o.fill || "fill exactly this")}`
+  const less = `, less ${H.d.toFixed(1)}&nbsp;${U}`, from = whose === "from the recipe" ? `the recipe's ${T.toFixed(1)}&nbsp;${U} strike${less}` : whose === "set on Brew Steps" ? `the ${T.toFixed(1)}&nbsp;${U} strike set on Brew Steps${less}` : whose;
+  return `<dl class="bswat bsfig">${row("HLT heats to", `${H.heat.toFixed(1)}&nbsp;${U}`, from)}${rest != null ? row("Mash rest", `${+(+rest).toFixed(1)}&nbsp;${U}`, "the HLT's leftover heat brings it up") : ""}${row("HLT water", `${+(+V).toFixed(2)}&nbsp;${esc(volU)}`, o.fill || "fill exactly this")}`
     + (o.past ? `<dt>Water from</dt><dd class="wide">${o.past}</dd>` : "")
     + (o.watts ? row("Element", "– –", "not set", " amb") : "") + "</dl>";
 }
@@ -4048,29 +4051,39 @@ function drawRig() {
    taller (--bx), so the faceplates and the drawing don't overlap. Measured with the page at its usual height, from the
    faceplates and the drawing only: + TIMER and SOUND in the drawing's corner fit themselves to the drawing (tsideCorner),
    and counting them would let them hold it taller than it needs to be */
-/* a message's place in the title bar: between the brewery's name and the connection, the same for every message, one
-   line or a list. Where it is narrower than MSG_ROOM, room for a list's lines (the sparge water's, 849 px, is the widest),
-   CraftBeerPi's date goes above the time (data-cdate); then, on a simulator, SIMULATOR on a small line over the speed
-   (data-csim); if that still isn't enough, the name steps aside while a message shows (data-aside), and every message
-   is centred between the bar's left edge and the connection (brewday.css). Decided from the bar's own parts, with all
-   three undone first, each time the bar is drawn or resized, never from the message */
-const MSG_ROOM = 860;
+/* a message's place in the title bar, from 1024 px: one box for every message, one line or a list, centred where NO
+   ALARMS sits, midway between the brewery's name and the connection (--ax), and as wide for every message (--cap): the
+   space between them, at most MSG_MAX; where that space is under MSG_W, the box covers the name and CONNECTED anyway,
+   so it takes MSG_COVER, room for a list's lines and its button (Ready to boil?'s 680 px the widest), never past the
+   bar's left edge or ALL OFF, nor past the connection while the connection is lost. So a message's buttons are in the
+   same place, whatever it says. Where the box is wider than the space, the name and CONNECTED fade out beneath it
+   (data-cover). Before that the bar makes room from its own parts, the same for every message: where the space is
+   under MSG_W, CraftBeerPi's date goes above the time (data-cdate), then on a simulator SIMULATOR goes on two lines
+   (data-csim). The bar is as tall as the message (--bh). Done again each time the bar is drawn or resized, everything
+   undone first */
+const MSG_W = 650, MSG_MAX = 760, MSG_COVER = 700;
 function barFit() {
-  const bn = $("#banner"), tb = bn && bn.closest(".topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link");
-  if (!tb || !br || !ln) return;
-  ["data-cdate", "data-csim", "data-aside"].forEach(a => tb.removeAttribute(a));
-  if (!matchMedia("(min-width:1180px)").matches) return;
+  const bn = $("#banner"), tb = bn && bn.closest(".topbar"), br = tb && tb.querySelector(".brand"), ln = $("#link"), off = $("#alloff");
+  if (!tb || !br || !ln || !off || !bn) return;
+  ["data-cdate", "data-csim", "data-cover"].forEach(a => tb.removeAttribute(a));
+  ["--ax", "--cap", "--bh"].forEach(v => tb.style.removeProperty(v));
+  if (!matchMedia("(min-width:1024px)").matches) return;
   const gap = parseFloat(getComputedStyle(tb).columnGap) || 16, room = () => ln.getBoundingClientRect().left - br.getBoundingClientRect().right - 2 * gap;
-  if (room() >= MSG_ROOM) return;
-  tb.setAttribute("data-cdate", "");
-  if (room() >= MSG_ROOM) return;
-  if (tb.querySelector("#clock .spd:not(.spdc)")) { tb.setAttribute("data-csim", ""); if (room() >= MSG_ROOM) return; }
-  tb.setAttribute("data-aside", "");
+  if (room() < MSG_W) tb.setAttribute("data-cdate", "");
+  if (room() < MSG_W && tb.querySelector("#clock .spd:not(.spdc)")) tb.setAttribute("data-csim", "");
+  const T = tb.getBoundingClientRect(), N = br.getBoundingClientRect(), L = ln.getBoundingClientRect(), O = off.getBoundingClientRect();
+  const ax = (N.right + L.left) / 2 - T.left, left = parseFloat(getComputedStyle(tb).paddingLeft), right = (ln.dataset.link === "lost" ? L.left : O.left) - gap - T.left;
+  tb.style.setProperty("--ax", `${ax}px`);
+  tb.style.setProperty("--cap", `${Math.min(room() >= MSG_W ? Math.min(room(), MSG_MAX) : MSG_COVER, 2 * Math.max(0, Math.min(ax - left, right - ax)))}px`);
+  const B = bn.getBoundingClientRect();
+  tb.style.setProperty("--bh", `${B.height}px`);
+  if (B.left < N.right + gap - .5 || B.right > L.left - gap + .5) tb.setAttribute("data-cover", "");
 }
 function bxFit() {
   if (!root || !st) return;
   const style = document.documentElement.style, bh = $(".brewhouse");
   barFit();
+  phFit();
   style.setProperty("--bx", "0px");
   if (!st.banner || !String(st.banner.text || "").includes("\n") || !bh || !matchMedia("(min-width:1180px)").matches) return;
   const end = bh.getBoundingClientRect().bottom, over = Math.max(0, ...[$("#plates"), $("#rig")].filter(Boolean).map(e => e.getBoundingClientRect().bottom - end));
@@ -4105,8 +4118,8 @@ function renderAll() {
     /* BrewStart's questions with HEAT NOW (late, or no element power) too, whose held button, or two, would leave
        their words a narrow column */
     || (st.banner.acts || []).some(a => a.heatnow))));
-  /* a message sent as a list: drawn as a lead and its items, centred where every message is (barFit); data-msg, any
-     message rather than NO ALARMS, which the brewery's name steps aside for where the bar is narrow */
+  /* a message sent as a list: drawn as a lead and its items, in the box every message has (barFit); data-msg, any
+     message rather than NO ALARMS, which keeps its own width */
   bn.toggleAttribute("data-list", !!(st.banner && String(st.banner.text || "").includes("\n")));
   bn.toggleAttribute("data-msg", !!st.banner);
   bn.toggleAttribute("data-ph", !!phx);
@@ -8485,6 +8498,7 @@ export function createBrewDay(el, o = {}) {
   if (bxro) bxro.observe($("#plates"));
   const onBx = () => { if (gen === myGen && st) bxFit(); };
   window.addEventListener("resize", onBx);
+  if (document.fonts) document.fonts.ready.then(onBx);
   const phTick = setInterval(() => { if (gen === myGen && st) phPoll(); }, 1000);
   /* the faceplates' width crossing 276 px inside moves the boil power's steps and a box's keys between one row and two;
      the recipe column going under the brewhouse, or back beside it, decides whether the steps' row keeps its place; and

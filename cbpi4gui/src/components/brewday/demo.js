@@ -105,7 +105,7 @@ const BOOK_STEPS = {
    import has these two); then what NEXT does, and the wort pump, which stays off after the dough-in
    (Stop_Pump_At_Strike) */
 const MASH_SALTS = "5.00 g Gypsum, 3.00 g Calcium Chloride";
-const MALT_ASK = ["The mash tun is at temperature.", "Add the malt.", ...(MASH_SALTS ? [`Add to the mash: ${MASH_SALTS}.`] : []), "Press NEXT to start the rest. The wort pump stays off until you press Start pump."].join("\n");
+const MALT_ASK = ["The mash tun is at temperature.", `Add ${(m => m.length < 3 ? m.join(" and ") : `${m.slice(0, -1).join(", ")} and ${m[m.length - 1]}`)(["the malt", ...(MASH_SALTS ? MASH_SALTS.split(", ") : [])])}.`, "NEXT starts the rest. The wort pump stays off until you start it."].join("\n");
 /* a question's line and its answer's are CraftBeerPi's words, as the screen logs them (title: message, then "title
    answered: button"). The malt question is an imported recipe's MashIn Notification (upload_controller) with what
    MashInStep adds to it, and its button is MashInStep's Next Step */
@@ -1318,9 +1318,9 @@ const SCENES = {
     const s = SCENES["card-cold"]();
     s.bss = {from: "adjusted"};
     s.then = (st, H) => {
-      const K = H.K(), g = K.grain, u = K.use(g), was = st.swd.plan, h = H.heat(u);
+      const K = H.K(), g = K.grain, u = K.use(g), was = st.swd.plan;
       st.bss.grain = g;
-      st.events.unshift(["21:12:40", `Strike ${was.toFixed(1)} → ${u.toFixed(1)} °F for ${Math.round(g)} °F grain${Math.abs(h - u) >= 0.05 ? ` · HLT ${h.toFixed(1)} °F` : ""}`, "confirmed", "ok"]);
+      st.events.unshift(["21:12:40", `HLT target ${H.heat(was).toFixed(1)} → ${H.heat(u).toFixed(1)} °F for ${Math.round(g)} °F grain`, "confirmed", "ok"]);
       H.swSet(u);
     };
     return s;
@@ -1747,8 +1747,8 @@ const versions = ver => ver === "none" ? null : ver === "release" ? {ui: "0.5.1.
 function byHandBanner(v, w) {
   const n = KNAME[v], T = w.t == null ? "" : `${+w.t.toFixed(1)} °F`;
   return {tone: "alarm", cbpi: true, title: n, act: "OK", cmd: "b:ok", text: w.over === "target"
-    ? `${n} is over its ${T} target and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it.\nTurn the element off, or set ${n} to AUTO to hold ${T}.`
-    : `${n} is near the boil and still heating.\n${n} is set to MANUAL with its element on, so nothing will stop it boiling.\nTurn the element off.`};
+    ? `${n} is past its ${T} target and still heating.\n${n} is in MANUAL, so nothing stops it. Turn the element off, or set AUTO to hold ${T}.`
+    : `${n} is near the boil and still heating.\n${n} is in MANUAL, so nothing stops it boiling. Turn the element off.`};
 }
 /* CraftBeerPi's kept warning when a kettle's AUTO has run 5 s with no target (unset, 0 or below), taken down by itself once
    the kettle has a target or leaves AUTO. BoilPower never raises it: it puts its boil point in as the target. */
@@ -1762,22 +1762,19 @@ function noTargetBanner(v) {
    valves, the pumps, and its one button, which answers it and, where the step heated the water, switches the HLT's
    AUTO off. With nothing to heat the water (no temperature), the lead is which pumps are off, or with none off the first
    step */
-const SPARGE_PUMPS_OFF = {"hlt,wort": "Both pumps are off.", hlt: "The HLT pump is off.", wort: "The wort pump is off."};
+const SPARGE_PUMPS_OFF = {"hlt,wort": "both pumps", hlt: "the HLT pump", wort: "the wort pump"};
 function spargeBanner(temp, a) {
-  const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "";
-  const lead = temp ? `The sparge water is ready at ${temp} °F.${off ? ` ${off}` : ""}` : off;
+  const off = SPARGE_PUMPS_OFF[[!a.hltPump.on && "hlt", !a.wortPump.on && "wort"].filter(Boolean).join(",")] || "the pumps";
   return {tone: "prompt", title: "Sparge", sparge: true, act: "SPARGE STARTED", cmd: "b:sparge",
-    text: [lead, "Set the hoses or valves.", "Start the pumps by hand.", temp ? "Press Sparge started. That switches the HLT's AUTO off." : "Press Sparge started."].filter(Boolean).join("\n")};
+    text: [temp ? `The sparge water is at ${temp} °F.` : "", `Set the hoses or valves, then start ${off} by hand.`, temp ? "SPARGE STARTED turns the HLT's AUTO off." : ""].filter(Boolean).join("\n")};
 }
 /* its line in the event log, as #sparge-ready asks it with both pumps off, for the moments after it */
 const SPARGE_ASKED = (q => `${q.title}: ${q.text}`)(spargeBanner(168, {hltPump: {on: false}, wortPump: {on: false}}));
 /* the hold before the boil (CraftBeerPi's StepController, with CONFIRM_BEFORE_BOIL Yes, as on the rig): the boil waits,
-   with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's, a list: the question, then
-   what to do first, what starts the boil, what that switches off (where the mash tun or the HLT has a pump, as the rig's
-   both do), and how to go straight on next time. Starting the boil switches heat on, so here, as with START, it takes a
-   held press (the Held Heat Rule) */
-const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "The boil kettle stays off until you press Start the boil, or Start on Brew Steps.",
-  "Either one also switches off the wort pump and the HLT pump.", "To go straight on next time, set CONFIRM_BEFORE_BOIL to No."].join("\n");
+   with nothing active, until the brewer starts it. Its words are BoilStep.wait_for_brewer's, a list: the question, what
+   to do first, and what its button does: heats the kettle and switches off the pumps. Starting the boil switches heat on,
+   so here, as with START, it takes a held press (the Held Heat Rule) */
+const BOIL_ASK = ["Ready to boil?", "Move the wort to the boil kettle first.", "START THE BOIL heats the kettle and switches off both pumps."].join("\n");
 function boilHoldBanner(s) {
   return {tone: "prompt", title: s.n, boilHold: true, act: "START THE BOIL", cmd: "b:boil", hold: true, text: BOIL_ASK};
 }

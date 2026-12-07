@@ -38,16 +38,16 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 /* AM or PM after the digits (The Twelve-Hour Rule): half their size, in their weight and colour, on their baseline */
 :where(html.bd-page) .clock .ap{font-size:.5em;letter-spacing:.04em}
 :where(html.bd-page) .clock .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* on a monitor or laptop the title bar's parts keep their size whatever a message says: the brewery's name, the
-   connection (with room for "No connection"), ALL OFF and the clock (with room for its widest time, .ctz). So every
-   message, one line or a list, is centred in one place, and a long one wraps inside it. Where that place is narrower
-   than a list needs (barFit, screen.js), the bar makes room in steps, decided from its own parts and never from the
-   message: CraftBeerPi's date goes above the time (data-cdate); on a simulator, SIMULATOR goes on a small line over the
-   speed, as on a phone (data-csim); if that isn't enough, the brewery's name steps aside while a message shows
-   (data-aside). Narrower than 1180 px these steps don't apply: the clock still gives way first, down to SIMULATOR and
-   the time, and on a phone or a small tablet a message has a row of its own */
+/* from 1024 px wide (a tablet on its side, a laptop, a monitor) the title bar's parts keep their size whatever a
+   message says: the brewery's name, the connection (with room for "No connection"), ALL OFF and the clock (with room
+   for its widest time, .ctz). Where the space between the name and the connection is narrower than a list needs
+   (barFit, screen.js), the bar makes room, decided from its own parts and never from the message: CraftBeerPi's date
+   goes above the time (data-cdate), where it takes no room, and on a simulator SIMULATOR goes on a small line over the
+   speed, as on a phone (data-csim). Every message then sits where NO ALARMS sits, and grows equally both ways (below).
+   Narrower than 1024 px these steps don't apply: the clock still gives way first, down to SIMULATOR and the time, and a
+   message has a row of its own */
 :where(html.bd-page) .clock{flex:0 100000 auto;min-width:min-content}
-@media (min-width:1180px){
+@media (min-width:1024px){
 :where(html.bd-page) .alloff,:where(html.bd-page) .clock,:where(html.bd-page) .link{flex:none}
 :where(html.bd-page) .link{min-width:7.75em}
 :where(html.bd-page)[data-layout=b] .topbar .brand{flex:none}
@@ -68,9 +68,10 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .clock[data-sim=spd] .cs{display:contents}
 :where(html.bd-page) .clock[data-sim=spd] .ct{grid-area:1/3;justify-self:start}
 :where(html.bd-page) .clock .ctz{display:none}
-@media (min-width:1180px){
+@media (min-width:1024px){
 :where(html.bd-page) .clock[data-sim=spd] .ctz{display:block;grid-area:1/3;height:0;overflow:hidden;visibility:hidden}
 :where(html.bd-page) .topbar[data-cdate] .clock .cdz{display:none}
+:where(html.bd-page) .topbar[data-cdate] .clock .cdr{padding-right:0}
 :where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc){min-height:44px;padding:0 6px}
 :where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .lb{display:grid;grid-template-areas:"w w" "n c";justify-items:center;align-items:center;gap:3px 6px}
 :where(html.bd-page) .topbar[data-csim] .clock .spd:not(.spdc) .spdw{grid-area:w;font:600 12px/1 var(--cond);letter-spacing:.03em;color:var(--text-2)}
@@ -1099,8 +1100,13 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 @media (min-width:1180px){
 :where(html.bd-page) .app{height:calc(max(calc(100dvh - var(--mock-h)),860px) + var(--bx,0px))}
 }
-@media (min-width:1180px){
-:where(html.bd-page)[data-layout=b] .topbar[data-aside]:has(>.banner[data-msg]) .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+@media (min-width:1024px){
+:where(html.bd-page)[data-layout=b] .topbar{min-height:calc(var(--bh,50px) + 21px)}
+:where(html.bd-page)[data-layout=b] .topbar .link{margin-left:auto}
+:where(html.bd-page)[data-layout=b] .topbar .banner{position:absolute;z-index:1;top:50%;left:calc(var(--ax,50%) - var(--cap,0px) / 2);width:max-content;max-width:var(--cap,none);margin:0;transform:translate(calc((var(--cap,0px) - 100%) / 2),-50%)}
+:where(html.bd-page)[data-layout=b] .topbar .banner[data-msg]{width:var(--cap,auto);align-items:flex-start}
+:where(html.bd-page)[data-layout=b] .topbar .banner[data-msg] svg{margin-top:11px}
+:where(html.bd-page)[data-layout=b] .topbar[data-cover] :is(.brand,.link){opacity:0}
 }
 @media (min-width:1180px){
 :where(html.bd-page) .recipe[data-tedit] :is(.steps,:where(html.bd-page) .book,:where(html.bd-page) .handlinks){display:none}
