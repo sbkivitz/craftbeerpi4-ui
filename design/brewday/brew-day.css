@@ -1116,6 +1116,16 @@ button.step{width:100%;margin:0;color:inherit;text-align:left;touch-action:manip
 .rdq:not([aria-disabled=true]):hover .lb{color:var(--text)}
 .rdq[aria-disabled=true] .lb{color:var(--text-3)}
 .rdway{justify-self:start}
+/* the addition box (adBoxHTML): an addition's name in a text box as wide as the box, its words left-aligned in the
+   figures' blue-edged box; a hop's four units across, 48 px tall, in the gravity's chooser look; where the reminder
+   names several, each part under a rule, LEAVE OUT at the right of its name's label; one left out is its line with
+   INCLUDE */
+.phbox .adname{min-width:0;height:54px;padding:0 12px;border:2px solid #3d7fd0;border-radius:var(--r);background:var(--face);color:var(--text);font:600 24px/1 var(--cond);letter-spacing:.02em}
+.rdpick.adunit{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rdpick.adunit button{min-height:48px}
+.adpart+.adpart{padding-top:12px;border-top:1px solid var(--line)}
+.phlab.adlab{align-items:center}
+.adout{grid-template-columns:minmax(0,1fr) auto;align-items:center;font:500 15px/1.35 var(--sans);color:var(--text-2)}
 @media (min-width:701px){
   [data-layout=b] .topbar,[data-layout=a] .status{position:relative}
   .phbox{position:absolute;z-index:45;width:min(460px,calc(100vw - 16px))}

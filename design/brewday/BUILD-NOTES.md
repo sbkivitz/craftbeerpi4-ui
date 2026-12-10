@@ -9621,6 +9621,75 @@ Checked:
 - The suites that touch the grain line, the strike water, the title bar and the graphs: strike 168, bs 294, hsw 96,
   sw7 28, sw8 38, now2 122, bk 23, centre 721, none failing.
 
+## Boil additions recorded from the title bar, and the sparge water's sum (10 Dec): waiting for the brewer's approval
+
+The brewer asked for the boil additions' reminders to work like the gravity, pH and volume reminders. Drawn on
+BrewScribe's additions contract, revision 2 (GET and POST `/brewscribe/api/brew-day/additions`). Moments: `#hop`,
+`#add-hop`, `#add-whirlfloc`, `#add-fw`, `#add-noclose`, `?brewscribe=none#hop`, and `#rd-sparge-12` for the sparge.
+
+**1. The reminder's two buttons.** A hop alert (kind `hop-1` to `hop-6`) or the first-wort reminder (kind
+`first-wort`) whose additions BrewScribe offers has two buttons, as a readings reminder has:
+
+- **OK** on the left. It is CraftBeerPi's own button, which the core labels Added, and it only closes the reminder:
+  nothing is recorded. LOG says "Hop Alert answered: Added", the core's word.
+- **RECORD HOPS** on the right, with "for BrewScribe" under it. RECORD ADDITION for one addition that isn't a hop
+  (Whirlfloc), RECORD ADDITIONS for several. Once some are recorded, its small line says what's still to come
+  ("Columbus to come"); once all are, what was ("3.00 oz Centennial recorded").
+- Without BrewScribe (404) the reminder keeps ADDED alone, as today. With no log open, RECORD is greyed and says
+  BrewScribe's reason.
+- **For the brewer's approval:** OK in place of ADDED beside RECORD. ADDED beside RECORD reads as if it records too.
+
+**2. The addition box,** under the reminder, the readings box's look and parts:
+
+- Title: what it records. BOIL HOPS, BOIL ADDITION (or ADDITIONS), FIRST WORT HOPS (WHIRLPOOL HOPS in phase 2).
+  Then "For BrewScribe's log: Boil, Boil Kettle." (the stage and vessel BrewScribe gives).
+- Per addition: its name in a text box, filled in from the recipe, "Change it if you used another hop."; a hop's
+  unit, oz, g, lb or kg, as the gravity's chooser is drawn; the amount, filled in from the recipe, "recipe 3.00 oz"
+  at its right in Setpoint Green, with − and + and the slider; its help line says "The recipe's amount. Change it if
+  you added more or less." until it is changed, then "As you added it."; a hop's alpha acid, empty, optional, with
+  the recipe's figure at its right. A count reads after the name: "1 Whirlfloc tablet", − and + by half a tablet.
+- A unit chosen empties the amount: it is never converted.
+- Where the reminder names several (first wort), each part is under a rule with LEAVE OUT at its name's label; one
+  left out is a line, "1.00 oz Magnum: left out, not recorded.", with INCLUDE. "Records 1.00 oz Magnum and 0.50 oz
+  Columbus." above SAVE.
+- One already recorded (another screen, BrewScribe's page) says so in its part, "1.00 oz Magnum recorded in
+  BrewScribe.", and has no fields.
+- SAVE names what it records: "SAVE 3.00 oz Centennial", "SAVE 1 Whirlfloc tablet", "SAVE 2 ADDITIONS"; its small
+  line "closes the reminder too", or "the reminder stays for Columbus" where one is left out. Greyed, it says why:
+  "Give Centennial's amount.", "Nothing to record: every addition is left out.", alpha acid outside 0–30 %.
+- Focus goes to the first amount, selected, as the readings box puts it in its first figure.
+
+**3. SAVE.** One POST in the contract's batch form, `{day_id, recipe_link_id, additions: [{entry_id, addition_key,
+occurrence_id, actual: {type, name, amount, unit, alpha_acid_percent?}}]}`, the additions of one reminder (one step)
+only. An addition sent again unchanged keeps its entry_id, so SAVE after no answer records nothing twice; a changed
+one gets a new one. Alpha acid is sent only when given. Recorded (201 or 200): BrewScribe's receipt goes in LOG
+("3.00 oz Centennial recorded in BrewScribe (Boil, Boil Kettle)"), then Brew Day presses the reminder's own Added,
+as OK does; the hop is done in the recipe column. Refused or no answer: as the readings box, the reason above SAVE,
+nothing closes. Recorded but the Added gets no answer: OK turns red, "tap to try again", RECORD says "3.00 oz
+Centennial recorded"; OK again sends nothing to BrewScribe.
+
+**4. What Brew Day never presses for SAVE:** a reminder's button that acts on a step (the whirlpool's Next Step, the
+boil hold's Start the boil). RECORD isn't offered on "Ready to boil?", whose button puts heat on; first wort asked
+there is recorded on BrewScribe's page.
+
+**5. The sparge water's sum.** Under "HLT level after": "Sparge water: 12.00 − 3.00 = 9.00 gal." (was "Sparge water:
+9.00 gal."), with the level before as typed or as BrewScribe keeps it. SAVE reads "SAVE SPARGE WATER 9.00 gal" (was
+"SAVE 9.00 gal"), and "SAVE SPARGE WATER 5.40 gal" for a sparge volume typed. Typing 3 then shows where 9 comes from.
+
+**screen.js:** match the reminder by its `kind` (and `step_id` once the core sends it, post118) to GET's
+`additions[].notification_kind` / `step_id`; ask GET as the reminder shows, as RECORD opens, after SAVE or a 409, and
+every 15 real seconds while its step runs; the box as above (adBoxHTML, adPartHTML, adReads, adBody in brew-day.js);
+OK and RECORD in the reminder (phActsHTML's addition branch); LOG with the core's own button word; `rdSpargeLine` and
+`rdGoHTML` as in 5. A first-wort reminder from a core without its kind keeps ADDED alone.
+
+**Not drawn yet:** RECORD from the recipe column's addition rows after a reminder was closed with OK (BrewScribe keeps
+the offers for the run, revision 2); the whirlpool's additions (phase 2).
+
+Checked: `additions_presses`, 55 checks at 1920 x 1080 and 390 x 844 (OK alone records nothing; RECORD, SAVE, the
+receipt and the reminder closing; a unit chosen; alpha acid sent only when given; two first-wort hops, one left out
+and recorded later; no answer and SAVE again with the same entry IDs; the failed Added; without BrewScribe; no log; the
+sparge sums). It fails on the drawing before this change.
+
 ## Open questions about the drawing
 
 Both were answered on 10 Nov. The valves have been in the drawing since then; the path after the boil was

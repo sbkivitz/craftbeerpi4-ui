@@ -206,7 +206,7 @@ const SCENES = {
   hop: () => Object.assign(mash(), {
     t: 16 * 3600 + 2,
     /* BoilStep's hop alert, in its words: "Hop Alert", "Please add <hop>", one button, Added */
-    banner: {tone: "prompt", title: "Hop Alert", text: "Please add 3.00 oz Centennial", act: "ADDED", cmd: "b:added"},
+    banner: {tone: "prompt", title: "Hop Alert", text: "Please add 3.00 oz Centennial", act: "ADDED", cmd: "b:added", kind: "hop-1", ackWord: "Added"},
     v: {hlt: {pv: 165.3, sv: 168.0, own: 168.0, mode: "manual"}, mt: {pv: 151.2, sv: null, mode: "manual"}, bk: {pv: 210.6, sv: 210.2, mode: "auto"}},
     a: {hltEl: {on: false, pct: 0}, hltPump: {on: false}, wortPump: {on: false}, bkEl: {on: true, pct: 45}},
     fill: {mtLiq: false, bk: true},
@@ -1373,7 +1373,49 @@ const SCENES = {
     rdLine(s, ["17:18:31", "6.40 gal and 1.048 SG not saved in BrewScribe", "failed", "bad"]);
     return Object.assign(s, {open: {phAt: {f: {vol: "6.40", g: "1.048"}, err: "BrewScribe couldn't use its storage. Try again.", sent: {volume: RD_SENT[0], gravity: RD_SENT[1]}}}});
   },
-  "rd-final": () => Object.assign(rdUp(SCENES.finished(), 7, "17:28:10"), {open: {phAt: {f: {vol: "6.10", g: "1.052", gt: "68.0"}}}})
+  "rd-final": () => Object.assign(rdUp(SCENES.finished(), 7, "17:28:10"), {open: {phAt: {f: {vol: "6.10", g: "1.052", gt: "68.0"}}}}),
+  /* #rd-sparge-12: no level kept, the HLT at 12.00 gal before the sparge and 3 typed after it: the sparge water 9.00 gal,
+     with the sum it comes from under the level after, and SAVE naming the sparge water */
+  "rd-sparge-12": () => Object.assign(rdAfter(false), {open: {phAt: {f: {bef: "12.00", aft: "3"}}}}),
+  /* boil additions for BrewScribe, its log open (scribeDay). #add-hop: #hop, the 60 min hop alert up since 16:00:02,
+     the box open with the recipe's 3.00 oz Centennial. #add-whirlfloc: 16:45:20, the 15 min additions due at 16:45:02,
+     the Willamette recorded and answered at 16:45:14, the Whirlfloc's alert up and its box open with the recipe's 1
+     tablet. #add-fw: 14:59:40 (#sparge-heat), the first-wort reminder up since the sparge step started at 14:56:21,
+     naming two hops, both in the box. #add-noclose: 16:00:40, the Centennial recorded at 16:00:36 and OK unanswered in
+     5 s, so the reminder stays with OK failed */
+  "add-hop": () => Object.assign(SCENES.hop(), {base: "hop", open: {phAt: {}}}),
+  "add-whirlfloc": () => {
+    const s = SCENES.hop();
+    s.t = 16 * 3600 + 45 * 60 + 20;
+    s.recipe.left = 14 * 60 + 40; s.recipe.adds = ["done", "done", "due", ""];
+    s.banner = {tone: "prompt", title: "Hop Alert", text: "Please add 1 Whirlfloc tablet", act: "ADDED", cmd: "b:added", kind: "hop-3", ackWord: "Added"};
+    s.bscribe = scribeDay();
+    adRecorded(s.bscribe, "hop-1", "3.00", "16:00:36");
+    adRecorded(s.bscribe, "hop-2", "6.00", "16:45:14");
+    s.events[0][2] = "answered"; s.events[0][3] = "";
+    rdLine(s, ["16:00:36", "3.00 oz Centennial recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:00:36", "Hop Alert answered: Added", "confirmed", "ok"],
+      ["16:45:02", "Hop Alert: Please add 6.00 oz Willamette", "answered", ""], ["16:45:02", "Hop Alert: Please add 1 Whirlfloc tablet", "waiting for you", "wait"],
+      ["16:45:14", "6.00 oz Willamette recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:45:14", "Hop Alert answered: Added", "confirmed", "ok"]);
+    return Object.assign(s, {base: "hop", open: {phAt: {}}});
+  },
+  "add-fw": () => {
+    const s = SCENES["sparge-heat"]();
+    s.banner = {tone: "prompt", title: "First Wort Hop Addition!", text: "Please add 1.00 oz Magnum and 0.50 oz Columbus to the boil kettle before the first runnings reach it",
+      act: "ADDED", cmd: "b:fw", kind: "first-wort", ackWord: "Added"};
+    s.bscribe = scribeDay();
+    s.bscribe.additions.push(...adFirstWort([["Magnum", "1.00 oz"], ["Columbus", "0.50 oz"]]));
+    rdLine(s, ["14:56:21", `First Wort Hop Addition!: ${s.banner.text}`, "waiting for you", "wait"]);
+    return Object.assign(s, {base: "sparge-heat", open: {phAt: {}}});
+  },
+  "add-noclose": () => {
+    const s = SCENES.hop();
+    s.t = 16 * 3600 + 40;
+    s.bscribe = scribeDay();
+    adRecorded(s.bscribe, "hop-1", "3.00", "16:00:36");
+    s.banner.ackFailed = true;
+    rdLine(s, ["16:00:36", "3.00 oz Centennial recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:00:36", "Hop Alert answered: Added", "failed: no answer in 5 s", "bad"]);
+    return Object.assign(s, {base: "hop"});
+  }
 };
 /* BrewScribe's readings moments (READINGS-ENTRY.md): a moment with BrewScribe's reminder i (RD_Q) up since `at`, in the
    title bar, its line waiting in LOG */
@@ -1733,6 +1775,7 @@ const rdBanner = i => ({tone: "prompt", title: RD_Q[i].title, text: RD_Q[i].text
    BrewScribe answers it for a reminder CraftBeerPi kept up across an update. With no log open (log false) the
    reminders are still listed, with no vessel and nothing saved, and why_not says why, in BrewScribe's words */
 const SCRIBE_DAY = "4c1d2e0a-7b1f-4c55-9a8e-2f6d1b0c9e31";
+const SCRIBE_LINK = "9e2b7d14-3c6a-4f08-b1d5-7a0e4c2f8b63";
 const PH_NOLOG = "No BrewScribe log is open, so there's nowhere to save it. Start one on BrewScribe's page.";
 const SCRIBE_REFR = {wort_correction_factor: 1.04, temperature_compensation: "yes", calibration_temperature: 68, calibration_temperature_unit: "f"};
 function scribeDay(log = true) {
@@ -1748,6 +1791,7 @@ function scribeDay(log = true) {
     page: `/brewscribe/#stage=${stage}&focus=${focus}`, readings});
   const last = title => rem(title, "transfer", "Final volume / transfer", KNAME.bk, [vol("volume", "Volume", true, null), grav(true)]);
   return {log: log ? {day_id: SCRIBE_DAY, name: RECIPE_NAME} : null, why_not: log ? null : PH_NOLOG, temperature_unit: "f", volume_unit: "us_gal", volume_label: "gal", vessel_volumes: [],
+    recipe_link_id: log ? SCRIBE_LINK : null, additions: log ? adBoil() : [],
     reminders: [rem(PH_Q[0].title, "mash_start", "Early mash", KNAME.mt, [rd("optional")]), rem(PH_Q[1].title, "mash_end", "End of mash", KNAME.mt, [rd("asked")]),
       rem(RD_Q[0].title, "strike_water", "HLT water prep", KNAME.hlt, [vol("volume", "Volume", true, null)]),
       rem(RD_Q[1].title, "sparge_water", "Sparge water", KNAME.hlt, [vol("level", "HLT level before the sparge", true, null)], "level-before"),
@@ -6716,7 +6760,7 @@ function phLoad() {
   st.scribeMock = Object.assign({post: [], ack: [], get: null, page: null, ids: {}}, st.scribeMock);
   const seen = st.bscribe && st.bscribeSeen !== undefined ? st.bscribeSeen : st.bscribe;
   delete st.bscribeSeen;
-  Object.assign(st, {scribe: phCopy(seen), scribeSeen: st.banner, scribeTried: st.banner, scribeAsking: null, scribeAt: Date.now(), scribeT0: Date.now(), scribePosts: [], ph: null, phSent: null, rdSent: null});
+  Object.assign(st, {scribe: phCopy(seen), scribeSeen: st.banner, scribeTried: st.banner, scribeAsking: null, scribeAt: Date.now(), scribeT0: Date.now(), scribePosts: [], ph: null, phSent: null, rdSent: null, adSent: null});
 }
 /* the reminder in the title bar, if BrewScribe takes a reading for it that Brew Day can show: BrewScribe's answer since
    it showed, its entry for the reminder, and the readings. A reminder whose readings are only the pH has the pH box
@@ -6724,6 +6768,7 @@ function phLoad() {
 function phOffer(x = st.banner) {
   const A = st.scribe;
   if (!x || !A || st.scribeSeen !== x) return null;
+  if (AD_KINDS.test(x.kind || "")) return adOffer(x, A);
   const rem = A.reminders.find(r => r.title === x.title), rds = rem ? rem.readings.filter(r => rdKnown(A, r)) : [];
   if (!rds.length) return null;
   return rds.every(r => r.kind === "ph") ? {A, rem, rd: rds[0], ph: true} : {A, rem, rd: rds[0], rds, ph: false};
@@ -6753,13 +6798,14 @@ function phActsHTML(x, o) {
   const P = st.ph, open = !!(P && P.open), cant = phCant(o), sending = st.pend.b;
   const wait = st.link === "lost" ? PAUSED : st.pend.ph === "post" ? PH_WAIT : st.pend.ph || sending ? WAIT : "";
   const failed = !!x.ackFailed && !sending;
-  const ok = b(`act sec${failed ? " failed" : ""}`, sending ? "SENDING…" : "OK", failed ? "tap to try again" : "", {cmd: x.cmd, why: wait, label: failed ? `OK: ${x.title} didn't close. Tap to try again` : ""});
-  const small = cant ? cant.small : !o.ph ? rdRecSmall(o) : o.rd.saved ? `${o.rd.saved.text} recorded` : "for BrewScribe";
-  return ok + b("act phrec", o.ph ? "RECORD pH" : rdRecWord(o), small, {cmd: "ph:open", why: wait || (open || !cant ? "" : cant.why), expanded: open, controls: "ph-box"});
+  const ok = b(`act sec${failed ? " failed" : ""}`, sending ? "SENDING…" : "OK", failed ? "tap to try again" : "", {cmd: o.add ? "b:ack" : x.cmd, why: wait, label: failed ? `OK: ${x.title} didn't close. Tap to try again` : ""});
+  const small = cant ? cant.small : o.add ? adRecSmall(o) : !o.ph ? rdRecSmall(o) : o.rd.saved ? `${o.rd.saved.text} recorded` : "for BrewScribe";
+  return ok + b("act phrec", o.add ? adRecWord(o) : o.ph ? "RECORD pH" : rdRecWord(o), small, {cmd: "ph:open", why: wait || (open || !cant ? "" : cant.why), expanded: open, controls: "ph-box"});
 }
 /* why SAVE waits or is greyed: no connection, a command on its way, BrewScribe unable to take a reading, no reading yet,
    a figure outside what BrewScribe accepts, or a sample's temperature that isn't a figure (the readings box: rdSaveWhy) */
 function phSaveWhy(o) {
+  if (o.add) return adSaveWhy(o);
   if (!o.ph) return rdSaveWhy(o);
   const P = st.ph, rd = o.rd, dec = rd.decimals ?? 2, v = phNum(P.txt, dec), cant = phCant(o);
   if (st.link === "lost") return PAUSED;
@@ -6774,6 +6820,7 @@ function phSaveWhy(o) {
 /* SAVE names the figure it sends, "SAVE pH 5.42", or "SAVE pH – –" while there is none */
 let phGoLast = "";
 function phGoHTML(o) {
+  if (o.add) return adGoHTML(o);
   if (!o.ph) return rdGoHTML(o);
   const dec = o.rd.decimals ?? 2, v = phNum(st.ph.txt, dec);
   return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : `SAVE pH ${v == null ? "– –" : v.toFixed(dec)}`, "closes the reminder too", {cmd: "ph:save", why: phSaveWhy(o)});
@@ -6792,6 +6839,7 @@ function phWarm(o) {
    (rdHTML) */
 function phHTML() {
   const P = st.ph, o = phOffer() || P.o;
+  if (o.add) return adBoxHTML(o);
   if (!o.ph) return rdHTML(o);
   const {A, rem, rd} = o, dec = rd.decimals ?? 2, U = phUnit(A), tg = rd.target != null;
   const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", ro = why ? " readonly" : "";
@@ -6830,6 +6878,7 @@ function phRng(F, txt) {
 }
 /* a figure in either box, by its key: the pH box's pH (v) and sample (t) as the readings box has them (rdField) */
 function phFig(o, k) {
+  if (o.add) return adField(o, k);
   if (!o.ph) return rdField(o, k);
   const rd = o.rd, dec = rd.decimals ?? 2;
   return k === "v" ? {rd, dec, min: rd.min, max: rd.max, from: phFrom(rd), usual: rd.usual, nudge: 10 ** -dec, unit: "pH", name: "pH"}
@@ -6842,7 +6891,7 @@ const phTUsual = (rd, A) => rd && rd.sample_usual ? rd.sample_usual : A.temperat
 function phSlide(el) {
   const P = st.ph, o = P && (phOffer() || P.o), k = el.dataset.rk;
   if (!o || st.pend.ph) return;
-  const s = (+el.value).toFixed(phFig(o, k).dec);
+  const s = o.add && k.startsWith("aa") ? adText(+el.value, adField(o, k).unit) : (+el.value).toFixed(phFig(o, k).dec);
   rdPut(P, k, s);
   if (k === "g") P.sg = null;
   const box = el.closest(".phrin") && el.closest(".phrin").querySelector("input:not([type=range])");
@@ -6969,9 +7018,10 @@ function phOpen(o = {}) {
   st.logOpen = false; st.notes.ph = "";
   st.ph = {title: x.title, open: true, txt: o.txt || "", ttxt: o.ttxt || "", err: o.err || "", o: f};
   if (!f.ph) { const g = rdOf(f, "gravity"); Object.assign(st.ph, {f: Object.assign({}, o.f), add: (o.add || []).slice(), way: o.way || "levels", pick: o.pick || (g ? rdPair(rdPick(g, null)) : "")}); }
+  if (f.add) adInit(st.ph, f);
   if (o.sent) { if (f.ph) st.phSent = {key: phBody(f).key, id: o.sent}; else st.rdSent = rdSentFor(f, o.sent); }
   renderAll();
-  setTimeout(() => { const i = f.ph ? $("#phin") : $(o.focus ? "#" + o.focus : "#ph-box .phmid input"); if (i) { i.focus({preventScroll: PHONE.matches}); i.select(); } boxInView($("#ph-box")); }, 0);
+  setTimeout(() => { const i = f.ph ? $("#phin") : $(o.focus ? "#" + o.focus : f.add ? "#ph-box .phmid input[data-k^=aa]" : "#ph-box .phmid input"); if (i) { i.focus({preventScroll: PHONE.matches}); i.select(); } boxInView($("#ph-box")); }, 0);
   if (o.go) setTimeout(() => { const g = $("#ph-box .phgo"); if (g && g.getAttribute("aria-disabled") === "true") explain(g); }, 0);
 }
 /* CANCEL, Escape and RECORD pH pressed again close the box and keep nothing, focus back on RECORD pH; not while SAVE
@@ -6990,6 +7040,7 @@ function phLogOpened() { if (st.ph) { if (st.pend.ph) st.ph.open = false; else s
 function phStep(k, d) {
   const P = st.ph, o = P && (phOffer() || P.o);
   if (!o || st.pend.ph) return;
+  if (o.add) return adStep(o, k, d);
   if (!o.ph) return rdStep(o, k, d);
   const rd = o.rd, dec = rd.decimals ?? 2;
   if (k === "v") {
@@ -7008,6 +7059,7 @@ function phStep(k, d) {
 function phPatch() {
   const o = st.ph && (phOffer() || st.ph.o), go = $("#ph-box .phgo"), w = $("#phw");
   if (!o) return;
+  if (o.add) { adPatch(o); return phSync(); }
   if (!o.ph) { rdPatch(o); return phSync(); }
   const h = phGoHTML(o);
   if (go && h !== phGoLast) { go.outerHTML = h; phGoLast = h; }
@@ -7036,7 +7088,7 @@ function phSave() {
     const r = phBody(o);
     if (!st.phSent || st.phSent.key !== r.key) st.phSent = {key: r.key, id: phUUID()};
     body = r.body; body.entry_id = st.phSent.id;
-  } else ({body, what} = rdBody(o));
+  } else ({body, what} = o.add ? adBody(o) : rdBody(o));
   P.err = ""; st.notes.ph = ""; st.pend.ph = "post";
   renderAll();
   phPost(body, (code, res) => phAnswer(code, res, body, x, what));
@@ -7058,6 +7110,7 @@ function phPost(body, done) {
    a value outside its range is a bad request (400). Saved, it is the reading standing in that stage. Draft 5's body,
    with its readings, is rdTake's */
 function scribeTake(b) {
+  if (b.additions) return adTake(b);
   if (b.readings) return rdTake(b);
   const S = st.bscribe, M = st.scribeMock;
   if (!S) return [404, null];
@@ -7080,11 +7133,12 @@ function scribeTake(b) {
    above SAVE, LOG says it failed (what: the readings box's words for what it sent), and after a 409 Brew Day asks
    BrewScribe again */
 function phAnswer(code, res, body, x, what) {
-  const P = st.ph, v = body.readings ? what : `pH ${body.value.toFixed(2)}`;
+  const P = st.ph, v = body.readings || body.additions ? what : `pH ${body.value.toFixed(2)}`;
   if (code === 200 || code === 201) {
     phHad(body);
-    st.phSent = null; st.rdSent = null;
+    st.phSent = null; st.rdSent = null; st.adSent = null;
     if (body.readings && st.banner === x && !rdDone(x)) return rdStays(res.text);
+    if (body.additions && st.banner === x && !adDone(x)) return rdStays(res.text);
     if (st.banner === x) { st.pend.ph = "close"; renderAll(); return phAck(closed => phDone(res.text, x, closed)); }
     return phDone(res.text, x, null);
   }
@@ -7100,6 +7154,7 @@ function phAnswer(code, res, body, x, what) {
 }
 /* the reading BrewScribe now has, in Brew Day's copy; from the readings box, each of them */
 function phHad(b) {
+  if (b.additions) return adHad(b);
   if (b.readings) { if (st.scribe) b.readings.forEach(r => rdApply(st.scribe, b.title, r)); return; }
   const rem = st.scribe && st.scribe.reminders.find(r => r.title === b.title), rd = rem && rem.readings.find(r => r.kind === b.kind);
   if (rd) rd.saved = {entry_id: b.entry_id, value: b.value, text: `pH ${b.value.toFixed(rd.decimals)}`, occurred_at: new Date().toISOString()};
@@ -7115,9 +7170,9 @@ function phAck(after) {
   const M = st.scribeMock, fail = M.ack.length ? M.ack.shift() === "none" : false;
   timers.push(setTimeout(() => {
     delete st.pend.b;
-    const line = `${x.title} answered: OK`;
+    const line = `${x.title} answered: ${x.ackWord || "OK"}`;
     if (fail) { x.ackFailed = true; logEvent(line, "failed: no answer in 5 s", "bad"); }
-    else { questionGone(x.title); if (st.banner === x) st.banner = null; logEvent(line, "confirmed", "ok"); }
+    else { questionGone(x.title); if (st.banner === x) st.banner = null; adAnswered(x); logEvent(line, "confirmed", "ok"); }
     if (after) return after(!fail);
     say(fail ? `${line}: failed, no answer in 5 s. The reminder is still up.` : `${line}: confirmed`, fail);
     renderAll();
@@ -7158,10 +7213,14 @@ function phCmd(cmd) {
   if (x === "save") return phSave();
   if (x === "step") return phStep(k, parseFloat(d));
   if (x === "pick") return rdChoose(+k);
+  if (x === "unit") return adUnitPick(+k, +d);
+  if (x === "out") return adOut(+k);
   if (x === "add") return rdAdd(k);
   if (x === "way") return rdWay();
   if (x === "page") {
-    const o = phOffer() || (st.ph && st.ph.o), what = !o || o.ph ? "pH" : RD_NAME[(rdParts(o).parts[0] || o.rds[0]).kind];
+    const o = phOffer() || (st.ph && st.ph.o);
+    if (o && o.add) return toast(`Mockup: this opens ${o.rem.stage_name} on BrewScribe's page in BrewScribe's own tab, at its additions (${o.rem.page}).`);
+    const what = !o || o.ph ? "pH" : RD_NAME[(rdParts(o).parts[0] || o.rds[0]).kind];
     return toast(`Mockup: this opens ${o ? `${o.rem.stage_name} on BrewScribe's page` : "BrewScribe's page"} in BrewScribe's own tab, with the cursor in its ${what} box${o ? ` (${o.rem.page})` : ""}.`);
   }
 }
@@ -7334,12 +7393,16 @@ function rdAbout(o) {
   return `About ${(1 + x / (258.6 - (x / 258.2) * 227.1)).toFixed(3)} SG.`;
 }
 /* the sparge water from the HLT's levels: before less after, to the levels' decimals, as BrewScribe works it out (10.00
-   and 4.60 give 5.40); null until both are given and the level after is lower */
+   and 4.60 give 5.40); null until both are given and the level after is lower. Its line under the level after shows
+   the sum, so the figure SAVE names is never a surprise: "Sparge water: 12.00 − 3.00 = 9.00 gal." */
 function rdSparge(o) {
   const rd = rdOf(o, "sparge_water"), dec = rd.decimals ?? 2, a = phNum(rdTxt(st.ph, "aft"), dec), b = rdBefore(o, rd);
   return a == null || b == null || a < 0 || a >= b ? null : Number((b - a).toFixed(dec));
 }
-const rdSpargeLine = o => { const v = rdSparge(o); return v == null ? "" : `Sparge water: ${v.toFixed(rdOf(o, "sparge_water").decimals ?? 2)} ${o.A.volume_label}.`; };
+const rdSpargeLine = o => {
+  const v = rdSparge(o), rd = rdOf(o, "sparge_water"), dec = rd.decimals ?? 2;
+  return v == null ? "" : `Sparge water: ${rdBefore(o, rd).toFixed(dec)} − ${phNum(rdTxt(st.ph, "aft"), dec).toFixed(dec)} = ${v.toFixed(dec)} ${o.A.volume_label}.`;
+};
 /* the gravity's help line: the instrument and the decimals; for °Bx, whether BrewScribe has the refractometer's wort
    correction factor, which it applies itself. It asks for nothing */
 function rdGHelp(rd, F) {
@@ -7410,11 +7473,12 @@ function rdGoSmall(o, R) {
   const left = o.rds.filter(r => r.asked && !r.saved && !given.has(r.kind));
   return left.length ? `the reminder stays for the ${rdJoin(left.map(r => RD_NAME[r.kind]))}` : "closes the reminder too";
 }
-/* SAVE names what it sends: "SAVE 1.048 SG", "SAVE 6.40 gal", "SAVE pH 5.42", "SAVE 2 READINGS"; "SAVE – –" while
-   nothing is given */
+/* SAVE names what it sends: "SAVE 1.048 SG", "SAVE 6.40 gal", "SAVE pH 5.42", "SAVE SPARGE WATER 9.00 gal", "SAVE 2
+   READINGS"; "SAVE – –" while nothing is given. The sparge water is named, as its figure is worked out from the levels,
+   not one typed */
 function rdGoHTML(o) {
-  const R = rdReads(o), n = R.list.length;
-  return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : n === 0 ? "SAVE – –" : n === 1 ? `SAVE ${R.list[0].text}` : `SAVE ${n} READINGS`, rdGoSmall(o, R), {cmd: "ph:save", why: rdSaveWhy(o)});
+  const R = rdReads(o), n = R.list.length, one = n === 1 ? `SAVE ${R.list[0].rd.kind === "sparge_water" ? "SPARGE WATER " : ""}${R.list[0].text}` : "";
+  return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : n === 0 ? "SAVE – –" : n === 1 ? one : `SAVE ${n} READINGS`, rdGoSmall(o, R), {cmd: "ph:save", why: rdSaveWhy(o)});
 }
 /* RECORD's word says what the box takes, and its small line what BrewScribe has: "for BrewScribe"; once some of what
    the reminder asks for is recorded, what's still to come ("gravity to come"); once all of it is, the figure ("6.40
@@ -7696,6 +7760,268 @@ function rdTake(b) {
   if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so this reading wasn't saved. Check BrewScribe's page, then try again.", reason: "log_changed"}];
   if (rem.vessel_problem) return [409, {error: `${rem.vessel_problem} This reading wasn't saved. Record it on BrewScribe's page.`, reason: "vessel_unknown"}];
   return [201, ok(L.map((r, i) => { if (M.ids[r.entry_id] == null) { M.ids[r.entry_id] = keys[i]; said[r.entry_id] = rdApply(S, b.title, r); } return said[r.entry_id]; }))];
+}
+/* ---------- boil additions for BrewScribe ----------
+   CraftBeerPi's reminders to add something to the boil take what went in here, for BrewScribe's brew log, as the
+   readings reminders do: the boil's hop alerts (kind "hop-1" to "hop-6", one addition each, a hop or anything else
+   boiled, as Whirlfloc), the first-wort reminder (kind "first-wort", one hop or more) and the whirlpool's (kind
+   "whirlpool-hops"). BrewScribe names the additions it can record in its answer to GET
+   /brewscribe/api/brew-day/additions (in the mockup, st.scribe.additions, with the readings' answer): each with the
+   kind and step of the reminder it belongs to, its stage and vessel, the recipe's figures (planned) and what is recorded
+   for it (saved). Such a reminder has OK, which only closes it (CraftBeerPi's own button, Added, which records nothing),
+   then RECORD HOPS, RECORD ADDITION or RECORD ADDITIONS at the right end. Without BrewScribe (404) it keeps its one
+   button, ADDED. RECORD opens the addition box under the reminder: a part for each addition not yet recorded, its name
+   and amount filled in from the recipe, the amount marked as the recipe's until changed; a hop's unit (oz, g, lb, kg),
+   never converted, and its alpha acid, optional and empty; where the reminder names several, each can be left out.
+   SAVE names what it records and records them all at once (POST /brewscribe/api/brew-day/additions, its batch form),
+   then closes the reminder as OK does, unless one left out is still to record. A reminder's button that acts on a step
+   (Next Step, Start the boil) is never pressed for it. st.ph holds the figures as typed (f: an<i> the name, aa<i> the
+   amount, ap<i> the alpha acid), the units chosen (unit[i]) and the additions left out (out); st.adSent the entry_id
+   each addition went with */
+const AD_KINDS = /^(hop-\d+|first-wort|whirlpool-hops)$/;
+const AD_MASS = ["oz", "g", "lb", "kg"];
+/* a unit's decimals, the step of − and +, and where they start while no amount is given */
+const AD_STEP = {oz: [2, 0.05, 1], g: [0, 1, 28], lb: [2, 0.01, 0.1], kg: [3, 0.005, 0.05], tablet: [1, 0.5, 1], item: [0, 1, 1]};
+const AD_COUNT = ["tablet", "item"];
+/* an amount as typed and shown: a count without trailing zeros ("1", "0.5"), a weight to its unit's decimals */
+const adText = (v, u) => { const dec = (AD_STEP[u] || [2])[0]; return AD_COUNT.includes(u) ? String(+v.toFixed(dec)) : v.toFixed(dec); };
+const adWord = (u, v) => AD_COUNT.includes(u) && v > 1 ? `${u}s` : u;
+const adAmt = (v, u) => `${adText(v, u)} ${adWord(u, v)}`;
+/* an addition in words, as the recipe says it: a weight before the name ("3.00 oz Centennial"), a count's unit after it
+   ("1 Whirlfloc tablet") */
+const adSay = (v, u, name) => AD_COUNT.includes(u) ? `${adText(v, u)} ${name} ${adWord(u, v)}` : `${adAmt(v, u)} ${name}`;
+/* the recipe's ingredients the mockup's additions come from: what each is, and a hop's alpha acid */
+const AD_RECIPE = {Centennial: {alpha: 10.0}, Willamette: {alpha: 5.0}, Citra: {alpha: 12.0}, Magnum: {alpha: 12.3}, Cascade: {alpha: 6.0}, Columbus: {alpha: 15.0},
+  "Whirlfloc tablet": {type: "fining", name: "Whirlfloc", unit: "tablet"}};
+function adPlanned(name, amount) {
+  const R = AD_RECIPE[name] || {}, m = /^([\d.]+)\s*(\S+)?$/.exec(String(amount).trim());
+  return {type: R.type || "hops", name: R.name || name, amount: m ? +m[1] : null, unit: R.unit || (m && m[2]) || null, alpha_acid_percent: R.type ? null : R.alpha ?? null};
+}
+function adOne(kind, key, stage, stageName, name, amount) {
+  return {addition_key: `boil:${key}`, occurrence_id: `run-1:${key}`, step_id: "boil", notification_kind: kind, stage, stage_name: stageName,
+    vessel: {id: KID.bk, name: KNAME.bk}, problem: null, page: `/brewscribe/#stage=${stage}&focus=additions`, instruction: `${amount} ${name}`, planned: adPlanned(name, amount), saved: null};
+}
+/* the boil's additions, Hop_1 to Hop_6 in the boil's order; the first-wort hops, each its own */
+const adBoil = () => (RECIPE.steps.find(s => s.boil) || {adds: []}).adds.map((a, j) => adOne(`hop-${j + 1}`, `Hop_${j + 1}_text`, "boil", "Boil", a[1], a[2]));
+const adFirstWort = L => L.map(([name, amount], j) => adOne("first-wort", `First_Wort_text#${j + 1}`, "pre_boil", "Before boil", name, amount));
+/* an addition recorded before the moment, at the recipe's amount: in BrewScribe's answer */
+function adRecorded(S, kind, amount, at) {
+  const a = S.additions.find(y => y.notification_kind === kind);
+  a.saved = adSaved({entry_id: phUUID(), actual: {type: a.planned.type, name: a.planned.name, amount: +amount, unit: a.planned.unit}}, at);
+}
+/* what BrewScribe keeps for an addition recorded, and its words: "3.00 oz Centennial", with the alpha acid when given */
+function adSaved(r, at) {
+  const x = r.actual, short = adSay(x.amount, x.unit, x.name);
+  return {entry_id: r.entry_id, name: x.name, amount: x.amount, unit: x.unit, alpha_acid_percent: x.alpha_acid_percent ?? null, occurred_at: at || new Date().toISOString(),
+    short, text: x.alpha_acid_percent != null ? `${short}, ${x.alpha_acid_percent.toFixed(1)} % alpha acid` : short};
+}
+/* the reminder's additions BrewScribe can record: those with its kind (and its step, where CraftBeerPi names it). With
+   no log open BrewScribe names none, and RECORD is greyed, saying why */
+function adOffer(x, A) {
+  const adds = (A.additions || []).filter(a => a.notification_kind === x.kind && (x.step == null || a.step_id === x.step));
+  if (!adds.length && A.log) return null;
+  const a = adds[0] || {}, rem = {title: x.title, stage: a.stage || "", stage_name: a.stage_name || "", vessel: a.vessel ? a.vessel.name : null,
+    vessel_problem: adds.map(y => y.problem).find(Boolean) || null, page: a.page || "/brewscribe/"};
+  return {A, rem, adds, add: true, ph: false, rds: [], kind: x.kind};
+}
+const adHops = o => o.adds.length > 0 && o.adds.every(a => a.planned.type === "hops");
+function adTitle(o) {
+  if (o.kind === "first-wort") return "FIRST WORT HOPS";
+  if (o.kind === "whirlpool-hops") return "WHIRLPOOL HOPS";
+  return adHops(o) ? "BOIL HOPS" : o.adds.length > 1 ? "BOIL ADDITIONS" : "BOIL ADDITION";
+}
+const adRecWord = o => adHops(o) ? "RECORD HOPS" : o.adds.length > 1 ? "RECORD ADDITIONS" : "RECORD ADDITION";
+/* RECORD's small line: "for BrewScribe"; once some are recorded, what's still to come; once all are, what was */
+function adRecSmall(o) {
+  const left = o.adds.filter(a => !a.saved), done = o.adds.filter(a => a.saved);
+  if (!done.length) return "for BrewScribe";
+  if (left.length) return `${rdJoin(left.map(a => a.planned.name))} to come`;
+  return o.adds.length > 2 ? "all recorded" : o.adds.length === 2 ? "both recorded" : `${done[0].saved.short} recorded`;
+}
+const adUnit = (P, a, i) => (P && P.unit && P.unit[i]) || a.planned.unit;
+/* an amount's or alpha acid's figure, by its key, as the readings box has its figures (phFig): its decimals, where − and
+   + start (the recipe's amount in its own unit), and its slider's range. Amounts are more than 0; alpha acid 0 to 30 % */
+function adField(o, k) {
+  const i = +k.slice(2), a = o.adds[i], pl = a.planned;
+  if (k.startsWith("ap")) return {dec: 1, min: 0, max: 30, from: pl.alpha_acid_percent ?? 8, usual: {min: 2, max: 20}, nudge: 0.1, unit: "%", name: "Alpha acid"};
+  const u = adUnit(st.ph, a, i), [dec, nudge, start] = AD_STEP[u] || [2, 0.01, 1], from = u === pl.unit && pl.amount != null ? pl.amount : start;
+  return {dec, min: 0, max: Infinity, from, usual: {min: 0, max: +(Math.max(from, start) * 2).toFixed(dec)}, nudge, unit: u, name: "The amount"};
+}
+/* the box opened: each addition's name and amount as the recipe has them, no alpha acid, none left out; a moment's own
+   figures over them */
+function adInit(P, o) {
+  const d = {};
+  o.adds.forEach((a, i) => { d["an" + i] = a.planned.name || ""; d["aa" + i] = a.planned.amount == null ? "" : adText(a.planned.amount, a.planned.unit); d["ap" + i] = ""; });
+  Object.assign(P, {f: Object.assign(d, P.f), unit: [], out: []});
+}
+/* what SAVE records: each addition not yet recorded and not left out, with its name, amount, unit and (a hop's) alpha
+   acid as given, and its words ("3.00 oz Centennial"); and the first thing that stops SAVE */
+function adReads(o) {
+  const P = st.ph, list = [], bad = [];
+  o.adds.forEach((a, i) => {
+    if (a.saved || P.out.includes(i)) return;
+    const hop = a.planned.type === "hops", name = String(P.f["an" + i] || "").trim(), F = adField(o, "aa" + i), v = phNum(rdTxt(P, "aa" + i), F.dec);
+    const ps = rdTxt(P, "ap" + i).trim(), pc = phNum(ps, 1), who = name || a.planned.name;
+    if (!name) return bad.push(`Give the ${hop ? "hop's" : "addition's"} name.`);
+    if (v == null) return bad.push(`Give ${who}'s amount.`);
+    if (v <= 0) return bad.push(`${who}'s amount is more than 0: check the figure.`);
+    if (hop && ps && pc == null) return bad.push("The alpha acid isn't a figure: check it, or leave it empty.");
+    if (hop && pc != null && (pc < 0 || pc > 30)) return bad.push("Alpha acid is between 0 and 30 %: check the figure.");
+    const actual = {type: a.planned.type, name, amount: v, unit: F.unit};
+    if (hop && pc != null) actual.alpha_acid_percent = pc;
+    list.push({a, i, send: {addition_key: a.addition_key, occurrence_id: a.occurrence_id, actual}, text: adSay(v, F.unit, name)});
+  });
+  return {list, bad: bad[0] || ""};
+}
+function adSaveWhy(o) {
+  const cant = phCant(o);
+  if (st.link === "lost") return PAUSED;
+  if (st.pend.ph) return st.pend.ph === "post" ? PH_WAIT : WAIT;
+  if (st.pend.b) return WAIT;
+  if (cant) return cant.why;
+  const R = adReads(o);
+  if (R.bad) return R.bad;
+  return R.list.length ? "" : "Nothing to record: every addition is left out.";
+}
+/* SAVE's small line: the reminder closes once every addition is recorded; else it stays for those left out */
+function adGoSmall(o, R) {
+  const given = R.list.length ? R.list.map(r => r.a) : o.adds.filter((a, i) => !a.saved && !st.ph.out.includes(i));
+  const left = o.adds.filter(a => !a.saved && !given.includes(a));
+  return left.length ? `the reminder stays for ${rdJoin(left.map(a => a.planned.name))}` : "closes the reminder too";
+}
+/* SAVE names what it records: "SAVE 3.00 oz Centennial", "SAVE 2 ADDITIONS"; "SAVE – –" while nothing can be */
+function adGoHTML(o) {
+  const R = adReads(o), n = R.list.length;
+  return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : n === 0 ? "SAVE – –" : n === 1 ? `SAVE ${esc(R.list[0].text)}` : `SAVE ${n} ADDITIONS`, adGoSmall(o, R), {cmd: "ph:save", why: adSaveWhy(o)});
+}
+/* the amount's help line: the recipe's, until it is changed */
+function adAmtHelp(o, i) {
+  const a = o.adds[i], pl = a.planned, F = adField(o, "aa" + i), v = phNum(rdTxt(st.ph, "aa" + i), F.dec);
+  return v != null && F.unit === pl.unit && v === pl.amount ? "The recipe's amount. Change it if you added more or less." : "As you added it.";
+}
+/* the addition box: the readings box's anatomy, titled with what it records (BOIL HOPS, BOIL ADDITION, FIRST WORT HOPS);
+   for BrewScribe's log, the stage and vessel; a part for each addition (adPartHTML); what SAVE records where it's more
+   than one; the line for what went wrong; SAVE and CANCEL; and the way to BrewScribe's page */
+function adBoxHTML(o) {
+  const P = st.ph, {rem} = o, why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", R = adReads(o);
+  phGoLast = adGoHTML(o);
+  return `<h2 class="pht" id="ph-t">${esc(adTitle(o))}</h2><p class="phfor">For BrewScribe's log: ${esc(rem.stage_name)}${rem.vessel ? `, ${esc(rem.vessel)}` : ""}.</p>`
+    + `<div class="phmid">${o.adds.map((a, i) => adPartHTML(o, a, i, why)).join("")}</div>`
+    + `<p class="rdsaves" id="rd-saves" data-live>${esc(R.list.length > 1 ? `Records ${rdJoin(R.list.map(r => r.text))}.` : "")}</p>`
+    + `<p class="note" id="ph-note">${esc(st.notes.ph || P.err || "")}</p>`
+    + `<div class="phact">${phGoLast}${b("cmdbtn", "CANCEL", "", {cmd: "ph:x", why})}</div>`
+    + b("phpage", `ON BREWSCRIBE'S PAGE${EXT_ICON}<span class="sr"> (opens ${esc(rem.stage_name)} in BrewScribe's tab)</span>`, "", {cmd: "ph:page", why});
+}
+/* an addition's part: its name, filled in, to change if another was used, with LEAVE OUT at its label's right where the
+   reminder names several; a hop's unit; the amount, the recipe's marked at the right; a hop's alpha acid, optional. One
+   already recorded (on another screen, or BrewScribe's page) says so; one left out is a line with INCLUDE */
+function adPartHTML(o, a, i, why) {
+  const P = st.ph, pl = a.planned, hop = pl.type === "hops", multi = o.adds.length > 1, ro = why ? " readonly" : "", dis = why ? ` aria-disabled="true" data-why="${esc(why)}"` : "";
+  if (a.saved) return `<div class="rdpart adpart"><p class="rdkept">${esc(a.saved.text)} recorded in BrewScribe.</p></div>`;
+  if (P.out.includes(i)) return `<div class="rdpart adpart adout"><p>${esc(a.instruction)}: left out, not recorded.</p>${b("rdq", "INCLUDE", "", {cmd: `ph:out:${i}`, why, label: `Include ${pl.name}`})}</div>`;
+  const U = adUnit(P, a, i), id = k => `ad-${k}${i}`;
+  const fig = (k, q) => {
+    const F = adField(o, k + i), by = [q.tgt ? `${id(k)}-tg` : "", `${id(k)}-h`].filter(Boolean).join(" ");
+    return `<div class="phsec"><p class="phlab"><label for="${id(k)}" id="${id(k)}-l">${q.lab}</label>${q.tgt ? `<span class="phtgt" id="${id(k)}-tg">${esc(q.tgt)}</span>` : ""}</p>${q.top || ""}`
+      + phRowHTML(`${id(k)}-l`, `<input id="${id(k)}" data-k="${k}${i}" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(rdTxt(P, k + i))}" aria-describedby="${by}"${ro}>`, phAdj(id(k), k + i, F, rdTxt(P, k + i), q.adj, why))
+      + `<p class="phhelp" id="${id(k)}-h" data-live>${esc(q.help)}</p></div>`;
+  };
+  const leave = multi ? b("rdq", "LEAVE OUT", "", {cmd: `ph:out:${i}`, why, label: `Leave ${pl.name} out: not recorded here`}) : "";
+  const name = `<div class="phsec"><p class="phlab adlab"><label for="${id("an")}" id="${id("an")}-l">${hop ? "Hop" : "Addition"}</label>${leave}</p>`
+    + `<input class="adname" id="${id("an")}" data-k="an${i}" autocomplete="off" maxlength="40" value="${esc(rdTxt(P, "an" + i))}" aria-describedby="${id("an")}-h"${ro}>`
+    + `<p class="phhelp" id="${id("an")}-h">Change it if you used ${hop ? "another hop" : "something else"}.</p></div>`;
+  const units = hop ? `<div class="rdpick adunit" role="radiogroup" aria-labelledby="${id("aa")}-l">${AD_MASS.map((u, j) => `<button type="button" role="radio" aria-checked="${u === U}" tabindex="${u === U ? 0 : -1}" data-cmd="ph:unit:${i}:${j}"${dis}><span class="lb">${u}</span></button>`).join("")}</div>` : "";
+  const amt = fig("aa", {lab: `Amount, ${AD_COUNT.includes(U) ? `${U}s` : U}`, adj: `${pl.name} amount`, tgt: pl.amount != null ? `recipe ${adAmt(pl.amount, pl.unit)}` : "", top: units, help: adAmtHelp(o, i)});
+  const alpha = hop ? fig("ap", {lab: "Alpha acid, %", adj: "Alpha acid", tgt: pl.alpha_acid_percent != null ? `recipe ${pl.alpha_acid_percent.toFixed(1)} %` : "", help: "Optional: from the packet. Left empty, none is recorded."}) : "";
+  return `<div class="rdpart adpart" data-part="add${i}">${name}${amt}${alpha}</div>`;
+}
+/* typing in the box: SAVE and the lines that follow the figures change in place, so the caret stays where it is */
+function adPatch(o) {
+  const box = $("#ph-box"), T = document.createElement("div");
+  T.innerHTML = adBoxHTML(o);
+  box.querySelectorAll("[data-live]").forEach(n => { const m = T.querySelector("#" + n.id); if (m && n.textContent !== m.textContent) n.textContent = m.textContent; });
+  const go = box.querySelector(".phgo"), g = T.querySelector(".phgo");
+  if (go && g && go.outerHTML !== g.outerHTML) go.replaceWith(g);
+  phFit();
+}
+/* − and +: from the figure typed, or where they start, kept within what BrewScribe takes; said aloud */
+function adStep(o, k, d) {
+  const P = st.ph, F = adField(o, k), f = 10 ** F.dec, v = Math.min(F.max, Math.max(F.min, Math.round(((phNum(rdTxt(P, k), F.dec) ?? F.from) + d) * f) / f));
+  rdPut(P, k, k.startsWith("aa") ? adText(v, F.unit) : v.toFixed(F.dec));
+  say(k.startsWith("aa") ? adAmt(v, F.unit) : `${v.toFixed(F.dec)} % alpha acid`);
+  renderAll();
+}
+/* a hop's unit chosen: its amount empties, as an amount in one unit is another in the next; never converted. Said aloud */
+function adUnitPick(i, j) {
+  const P = st.ph, o = P && (phOffer() || P.o), a = o && o.add ? o.adds[i] : null, u = AD_MASS[j];
+  if (!a || !u || st.pend.ph) return;
+  if (adUnit(P, a, i) !== u) { P.unit[i] = u; P.f["aa" + i] = ""; }
+  say(`${u}. Give the amount in ${u}.`);
+  renderAll();
+}
+function adUnitStep(el, dir) {
+  const m = el && /^ph:unit:(\d+):(\d+)$/.exec(el.dataset.cmd || "");
+  if (!m) return;
+  const j = (+m[2] + dir + AD_MASS.length) % AD_MASS.length;
+  adUnitPick(+m[1], j);
+  $(`#ph-box [data-cmd="ph:unit:${m[1]}:${j}"]`)?.focus();
+}
+/* LEAVE OUT and INCLUDE: an addition not recorded here, or back; focus on the button that brings it back, or its amount */
+function adOut(i) {
+  const P = st.ph;
+  if (!P || !P.out || st.pend.ph) return;
+  P.out = P.out.includes(i) ? P.out.filter(x => x !== i) : [...P.out, i];
+  renderAll();
+  setTimeout(() => $(P.out.includes(i) ? `#ph-box [data-cmd="ph:out:${i}"]` : `#ad-aa${i}`)?.focus(), 0);
+}
+/* what SAVE sends: the batch, each addition with an entry_id. One sent again as it was keeps its entry_id, so a SAVE again
+   after no answer records nothing twice; a changed one gets a new one. what: its words for LOG */
+function adBody(o) {
+  const R = adReads(o), day = o.A.log ? o.A.log.day_id : null, sent = st.adSent || {};
+  const additions = R.list.map(r => {
+    const key = JSON.stringify([day, r.send]), k = r.a.addition_key, id = sent[k] && sent[k].key === key ? sent[k].id : phUUID();
+    sent[k] = {key, id};
+    return Object.assign({entry_id: id}, r.send);
+  });
+  st.adSent = sent;
+  return {body: {day_id: day, recipe_link_id: o.A.recipe_link_id, additions}, what: rdJoin(R.list.map(r => r.text))};
+}
+/* each addition BrewScribe now has, in Brew Day's copy */
+function adHad(b) {
+  const A = st.scribe;
+  if (!A || !A.additions) return;
+  b.additions.forEach(r => { const a = A.additions.find(y => y.addition_key === r.addition_key && y.occurrence_id === r.occurrence_id); if (a) a.saved = adSaved(r); });
+}
+/* every addition the reminder names recorded, in Brew Day's copy */
+function adDone(x) { const o = phOffer(x); return !o || !o.add || o.adds.every(a => a.saved); }
+/* a hop alert answered: its addition done in the recipe column */
+function adAnswered(x) {
+  const m = /^hop-(\d+)$/.exec(x.kind || "");
+  if (m && st.recipe && st.recipe.adds) st.recipe.adds[+m[1] - 1] = "done";
+}
+/* BrewScribe recording the batch, as its call does: all or none. An addition it doesn't offer for this run, from two
+   steps, or without its name, amount or unit is refused; an entry_id recorded with other figures, no log open, a log
+   that isn't the open one any more, or an addition recorded first on another screen are refused (409). The same batch
+   again answers 200 and records nothing. Recorded (201), each stands for its addition */
+function adTake(b) {
+  const S = st.bscribe, M = st.scribeMock;
+  if (!S) return [404, null];
+  const L = Array.isArray(b.additions) ? b.additions : [], offers = L.map(r => (S.additions || []).find(a => a.addition_key === r.addition_key && a.occurrence_id === r.occurrence_id));
+  if (!L.length) return [400, {error: "Send at least one addition."}];
+  if (offers.some(a => !a)) return [409, {error: "BrewScribe's recipe has changed, so nothing was recorded. Check BrewScribe's page, then try again.", reason: "occurrence_changed"}];
+  if (new Set(offers.map(a => a.step_id)).size > 1) return [400, {error: "Send the additions of one step at a time."}];
+  if (L.some(r => { const x = r.actual || {}; return !x.name || !x.type || !x.unit || !(x.amount > 0); })) return [400, {error: "Give each addition's name, amount and unit."}];
+  const keys = L.map(r => JSON.stringify([b.day_id, Object.fromEntries(Object.entries(r).filter(([k]) => k !== "entry_id"))]));
+  if (L.some((r, i) => M.ids[r.entry_id] != null && M.ids[r.entry_id] !== keys[i])) return [409, {error: "BrewScribe already has a different addition under this one's ID, so nothing was recorded.", reason: "entry_id_reused"}];
+  const a0 = offers[0], ok = () => ({day_id: b.day_id, stage: a0.stage, vessel: a0.vessel.name, saved: offers.map(a => a.saved),
+    text: `${rdJoin(offers.map(a => a.saved.text))} recorded in BrewScribe (${a0.stage_name}, ${a0.vessel.name})`});
+  if (L.every(r => M.ids[r.entry_id] != null)) return [200, ok()];
+  if (!S.log) return [409, {error: S.why_not, reason: "no_open_log"}];
+  if (S.log.day_id !== b.day_id) return [409, {error: "BrewScribe's open log has changed, so nothing was recorded. Check BrewScribe's page, then try again.", reason: "log_changed"}];
+  const taken = offers.find((a, i) => a.saved && a.saved.entry_id !== L[i].entry_id);
+  if (taken) return [409, {error: `${taken.saved.short} was recorded on another screen, so nothing was recorded here.`, reason: "addition_recorded"}];
+  L.forEach((r, i) => { M.ids[r.entry_id] = keys[i]; offers[i].saved = adSaved(r); });
+  return [201, ok()];
 }
 /* CraftBeerPi raising BrewScribe's reminder i in its own time, as phRaise does the pH reminders */
 function rdRaise(i) {
@@ -8576,6 +8902,10 @@ document.addEventListener("keydown", e => {
     const go = $("#ph-box .phgo");
     if (go && go.getAttribute("aria-disabled") === "true") explain(go); else phSave();
     return;
+  }
+  /* a hop's units, the same way */
+  if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key) && e.target.closest && e.target.closest("#ph-box .adunit") && st.ph) {
+    e.preventDefault(); adUnitStep(e.target.closest("[data-cmd]"), e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1); return;
   }
   /* the gravity's three pairs: the arrow keys move the choice, as in any group of radio buttons */
   if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key) && e.target.closest && e.target.closest("#ph-box .rdpick") && st.ph) {
