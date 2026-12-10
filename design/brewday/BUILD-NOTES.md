@@ -9621,9 +9621,10 @@ Checked:
 - The suites that touch the grain line, the strike water, the title bar and the graphs: strike 168, bs 294, hsw 96,
   sw7 28, sw8 38, now2 122, bk 23, centre 721, none failing.
 
-## Boil additions recorded from the title bar, and the sparge water's sum (10 Dec): waiting for the brewer's approval
+## Boil additions recorded from the title bar, and the sparge water's sum (10 Dec): ready to build
 
-The brewer asked for the boil additions' reminders to work like the gravity, pH and volume reminders. Drawn on
+The brewer asked for the boil additions' reminders to work like the gravity, pH and volume reminders, and approved
+this drawing as it stands, OK in place of ADDED and the sparge water's words included. Drawn on
 BrewScribe's additions contract, revision 2 (GET and POST `/brewscribe/api/brew-day/additions`). Moments: `#hop`,
 `#add-hop`, `#add-whirlfloc`, `#add-fw`, `#add-noclose`, `?brewscribe=none#hop`, and `#rd-sparge-12` for the sparge.
 
@@ -9637,7 +9638,7 @@ BrewScribe's additions contract, revision 2 (GET and POST `/brewscribe/api/brew-
   ("Columbus to come"); once all are, what was ("3.00 oz Centennial recorded").
 - Without BrewScribe (404) the reminder keeps ADDED alone, as today. With no log open, RECORD is greyed and says
   BrewScribe's reason.
-- **For the brewer's approval:** OK in place of ADDED beside RECORD. ADDED beside RECORD reads as if it records too.
+- OK in place of ADDED beside RECORD, approved: ADDED beside RECORD reads as if it records too.
 
 **2. The addition box,** under the reminder, the readings box's look and parts:
 
