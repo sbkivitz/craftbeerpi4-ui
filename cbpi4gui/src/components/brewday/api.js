@@ -83,6 +83,10 @@ export const api = {
   // its RECORD; nothing on the screen waits on it meanwhile.
   brewDayReadings: () => call("GET", "/brewscribe/api/brew-day/readings", undefined, 12000),
   brewDayReading: (reading) => post("/brewscribe/api/brew-day/readings", reading),
+  // BrewScribe's boil and first-wort additions from Brew Day: which additions can be recorded for the current run, and
+  // recording a confirmed batch in the open log. CraftBeerPi answers 404 when the endpoint is absent.
+  brewDayAdditions: () => call("GET", "/brewscribe/api/brew-day/additions", undefined, 12000),
+  brewDayAddition: (body) => post("/brewscribe/api/brew-day/additions", body),
   recipes: () => get("/recipe/"),
   recipe: (file) => get(`/recipe/${id(file)}`),
   // CraftBeerPi's past brews and their figures, from its logs and BrewScribe ({brews: [{name, start, cells: {hlt:

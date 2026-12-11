@@ -909,6 +909,12 @@ html.bd-page body{margin:0;background:var(--bg);color:var(--text);font:400 16px/
 :where(html.bd-page) .rdq:not([aria-disabled=true]):hover .lb{color:var(--text)}
 :where(html.bd-page) .rdq[aria-disabled=true] .lb{color:var(--text-3)}
 :where(html.bd-page) .rdway{justify-self:start}
+:where(html.bd-page) .phbox .adname{min-width:0;height:54px;padding:0 12px;border:2px solid #3d7fd0;border-radius:var(--r);background:var(--face);color:var(--text);font:600 24px/1 var(--cond);letter-spacing:.02em}
+:where(html.bd-page) .rdpick.adunit{grid-template-columns:repeat(4,minmax(0,1fr))}
+:where(html.bd-page) .rdpick.adunit button{min-height:48px}
+:where(html.bd-page) .adpart+.adpart{padding-top:12px;border-top:1px solid var(--line)}
+:where(html.bd-page) .phlab.adlab{align-items:center}
+:where(html.bd-page) .adout{grid-template-columns:minmax(0,1fr) auto;align-items:center;font:500 15px/1.35 var(--sans);color:var(--text-2)}
 @media (min-width:701px){
 :where(html.bd-page)[data-layout=b] .topbar,:where(html.bd-page)[data-layout=a] .status{position:relative}
 :where(html.bd-page) .phbox{position:absolute;z-index:45;width:min(460px,calc(100vw - 16px))}

@@ -178,6 +178,7 @@ const rdBanner = i => ({tone: "prompt", title: RD_Q[i].title, text: RD_Q[i].text
    BrewScribe answers it for a reminder CraftBeerPi kept up across an update. With no log open (log false) the
    reminders are still listed, with no vessel and nothing saved, and why_not says why, in BrewScribe's words */
 const SCRIBE_DAY = "4c1d2e0a-7b1f-4c55-9a8e-2f6d1b0c9e31";
+const SCRIBE_LINK = "9e2b7d14-3c6a-4f08-b1d5-7a0e4c2f8b63";
 const PH_NOLOG = "No BrewScribe log is open, so there's nowhere to save it. Start one on BrewScribe's page.";
 /* what the screen says when BrewScribe doesn't answer a SAVE in 5 s */
 const PH_SLOW = "BrewScribe didn't answer, so it may not be saved. SAVE again: it won't be saved twice.";
@@ -195,6 +196,7 @@ function scribeDay(log = true) {
     page: `/brewscribe/#stage=${stage}&focus=${focus}`, readings});
   const last = title => rem(title, "transfer", "Final volume / transfer", KNAME.bk, [vol("volume", "Volume", true, null), grav(true)]);
   return {log: log ? {day_id: SCRIBE_DAY, name: RECIPE.name} : null, why_not: log ? null : PH_NOLOG, temperature_unit: "f", volume_unit: "us_gal", volume_label: "gal", vessel_volumes: [],
+    recipe_link_id: log ? SCRIBE_LINK : null, additions: log ? adBoil() : [],
     reminders: [rem(PH_Q[0].title, "mash_start", "Early mash", KNAME.mt, [rd("optional")]), rem(PH_Q[1].title, "mash_end", "End of mash", KNAME.mt, [rd("asked")]),
       rem(RD_Q[0].title, "strike_water", "HLT water prep", KNAME.hlt, [vol("volume", "Volume", true, null)]),
       rem(RD_Q[1].title, "sparge_water", "Sparge water", KNAME.hlt, [vol("level", "HLT level before the sparge", true, null)], "level-before"),
@@ -418,13 +420,48 @@ function rdRefr(s, refr = SCRIBE_REFR) {
   }));
   return s;
 }
-export { PH_Q, phBanner, scribeDay, phKey, PH_NOLOG, PH_SLOW, RD_Q, rdBanner, rdChosen, rdJoin, rdAmt, rdSaid, rdApply, KID, lvIso, LV_HW };
+/* a unit's decimals, the step of − and +, and where they start while no amount is given */
+const AD_STEP = {oz: [2, 0.05, 1], g: [0, 1, 28], lb: [2, 0.01, 0.1], kg: [3, 0.005, 0.05], tablet: [1, 0.5, 1], item: [0, 1, 1]};
+const AD_COUNT = ["tablet", "item"];
+/* an amount as typed and shown: a count without trailing zeros ("1", "0.5"), a weight to its unit's decimals */
+const adText = (v, u) => { const dec = (AD_STEP[u] || [2])[0]; return AD_COUNT.includes(u) ? String(+v.toFixed(dec)) : v.toFixed(dec); };
+const adWord = (u, v) => AD_COUNT.includes(u) && v > 1 ? `${u}s` : u;
+const adAmt = (v, u) => `${adText(v, u)} ${adWord(u, v)}`;
+/* an addition in words, as the recipe says it: a weight before the name ("3.00 oz Centennial"), a count's unit after it
+   ("1 Whirlfloc tablet") */
+const adSay = (v, u, name) => AD_COUNT.includes(u) ? `${adText(v, u)} ${name} ${adWord(u, v)}` : `${adAmt(v, u)} ${name}`;
+/* the recipe's ingredients the demo's additions come from: what each is, and a hop's alpha acid */
+const AD_RECIPE = {Centennial: {alpha: 10.0}, Willamette: {alpha: 5.0}, Citra: {alpha: 12.0}, Magnum: {alpha: 12.3}, Cascade: {alpha: 6.0}, Columbus: {alpha: 15.0},
+  "Whirlfloc tablet": {type: "fining", name: "Whirlfloc", unit: "tablet"}};
+function adPlanned(name, amount) {
+  const R = AD_RECIPE[name] || {}, m = /^([\d.]+)\s*(\S+)?$/.exec(String(amount).trim());
+  return {type: R.type || "hops", name: R.name || name, amount: m ? +m[1] : null, unit: R.unit || (m && m[2]) || null, alpha_acid_percent: R.type ? null : R.alpha ?? null};
+}
+function adOne(kind, key, stage, stageName, name, amount) {
+  return {addition_key: `boil:${key}`, occurrence_id: `run-1:${key}`, step_id: "boil", notification_kind: kind, stage, stage_name: stageName,
+    vessel: {id: KID.bk, name: KNAME.bk}, problem: null, page: `/brewscribe/#stage=${stage}&focus=additions`, instruction: `${amount} ${name}`, planned: adPlanned(name, amount), saved: null};
+}
+/* the boil's additions, Hop_1 to Hop_6 in the boil's order; the first-wort hops, each its own */
+const adBoil = () => (RECIPE.steps.find(s => s.boil) || {adds: []}).adds.map((a, j) => adOne(`hop-${j + 1}`, `Hop_${j + 1}_text`, "boil", "Boil", a[1], a[2]));
+const adFirstWort = L => L.map(([name, amount], j) => adOne("first-wort", `First_Wort_text#${j + 1}`, "pre_boil", "Before boil", name, amount));
+/* what BrewScribe keeps for an addition recorded, and its words: "3.00 oz Centennial", with the alpha acid when given */
+function adSaved(r, at) {
+  const x = r.actual, short = adSay(x.amount, x.unit, x.name);
+  return {entry_id: r.entry_id, name: x.name, amount: x.amount, unit: x.unit, alpha_acid_percent: x.alpha_acid_percent ?? null, occurred_at: at || new Date().toISOString(),
+    short, text: x.alpha_acid_percent != null ? `${short}, ${x.alpha_acid_percent.toFixed(1)} % alpha acid` : short};
+}
+/* an addition recorded before the moment, at the recipe's amount: in BrewScribe's answer */
+function adRecorded(S, kind, amount, at) {
+  const a = S.additions.find(y => y.notification_kind === kind);
+  a.saved = adSaved({entry_id: vvUUID(), actual: {type: a.planned.type, name: a.planned.name, amount: +amount, unit: a.planned.unit}}, at);
+}
+export { PH_Q, phBanner, scribeDay, phKey, PH_NOLOG, PH_SLOW, RD_Q, rdBanner, rdChosen, rdJoin, rdAmt, rdSaid, rdApply, KID, lvIso, LV_HW, AD_STEP, AD_COUNT, adText, adWord, adAmt, adSay, adSaved };
 const SCENES = {
   mash,
   hop: () => Object.assign(mash(), {
     t: 16 * 3600 + 2,
     /* BoilStep's hop alert, in its words: "Hop Alert", "Please add <hop>", one button, Added */
-    banner: {tone: "prompt", title: "Hop Alert", text: "Please add 3.00 oz Centennial", act: "ADDED", cmd: "b:added"},
+    banner: {tone: "prompt", title: "Hop Alert", text: "Please add 3.00 oz Centennial", act: "ADDED", cmd: "b:added", kind: "hop-1", ackWord: "Added"},
     v: {hlt: {pv: 165.3, sv: 168.0, own: 168.0, mode: "manual"}, mt: {pv: 151.2, sv: null, mode: "manual"}, bk: {pv: 210.6, sv: 210.2, mode: "auto"}},
     a: {hltEl: {on: false, pct: 0}, hltPump: {on: false}, wortPump: {on: false}, bkEl: {on: true, pct: 45}},
     fill: {mtLiq: false, bk: true},
@@ -1164,6 +1201,48 @@ const SCENES = {
     return Object.assign(s, {open: {phAt: {f: {vol: "6.40", g: "1.048"}, err: "BrewScribe couldn't use its storage. Try again.", sent: {volume: RD_SENT[0], gravity: RD_SENT[1]}}}});
   },
   "rd-final": () => Object.assign(rdUp(SCENES.finished(), 7, "17:28:10"), {open: {phAt: {f: {vol: "6.10", g: "1.052", gt: "68.0"}}}}),
+  /* #rd-sparge-12: no level kept, the HLT at 12.00 gal before the sparge and 3 typed after it: the sparge water 9.00 gal,
+     with the sum it comes from under the level after, and SAVE naming the sparge water */
+  "rd-sparge-12": () => Object.assign(rdAfter(false), {open: {phAt: {f: {bef: "12.00", aft: "3"}}}}),
+  /* boil additions for BrewScribe, its log open (scribeDay). #add-hop: #hop, the 60 min hop alert up since 16:00:02,
+     the box open with the recipe's 3.00 oz Centennial. #add-whirlfloc: 16:45:20, the 15 min additions due at 16:45:02,
+     the Willamette recorded and answered at 16:45:14, the Whirlfloc's alert up and its box open with the recipe's 1
+     tablet. #add-fw: 14:59:40 (#sparge-heat), the first-wort reminder up since the sparge step started at 14:56:21,
+     naming two hops, both in the box. #add-noclose: 16:00:40, the Centennial recorded at 16:00:36 and OK unanswered in
+     5 s, so the reminder stays with OK failed */
+  "add-hop": () => Object.assign(SCENES.hop(), {base: "hop", open: {phAt: {}}}),
+  "add-whirlfloc": () => {
+    const s = SCENES.hop();
+    s.t = 16 * 3600 + 45 * 60 + 20;
+    s.recipe.left = 14 * 60 + 40; s.recipe.adds = ["done", "done", "due", ""];
+    s.banner = {tone: "prompt", title: "Hop Alert", text: "Please add 1 Whirlfloc tablet", act: "ADDED", cmd: "b:added", kind: "hop-3", ackWord: "Added"};
+    s.bscribe = scribeDay();
+    adRecorded(s.bscribe, "hop-1", "3.00", "16:00:36");
+    adRecorded(s.bscribe, "hop-2", "6.00", "16:45:14");
+    s.events[0][2] = "answered"; s.events[0][3] = "";
+    rdLine(s, ["16:00:36", "3.00 oz Centennial recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:00:36", "Hop Alert answered: Added", "confirmed", "ok"],
+      ["16:45:02", "Hop Alert: Please add 6.00 oz Willamette", "answered", ""], ["16:45:02", "Hop Alert: Please add 1 Whirlfloc tablet", "waiting for you", "wait"],
+      ["16:45:14", "6.00 oz Willamette recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:45:14", "Hop Alert answered: Added", "confirmed", "ok"]);
+    return Object.assign(s, {base: "hop", open: {phAt: {}}});
+  },
+  "add-fw": () => {
+    const s = SCENES["sparge-heat"]();
+    s.banner = {tone: "prompt", title: "First Wort Hop Addition!", text: "Please add 1.00 oz Magnum and 0.50 oz Columbus to the boil kettle before the first runnings reach it",
+      act: "ADDED", cmd: "b:fw", kind: "first-wort", ackWord: "Added"};
+    s.bscribe = scribeDay();
+    s.bscribe.additions.push(...adFirstWort([["Magnum", "1.00 oz"], ["Columbus", "0.50 oz"]]));
+    rdLine(s, ["14:56:21", `First Wort Hop Addition!: ${s.banner.text}`, "waiting for you", "wait"]);
+    return Object.assign(s, {base: "sparge-heat", open: {phAt: {}}});
+  },
+  "add-noclose": () => {
+    const s = SCENES.hop();
+    s.t = 16 * 3600 + 40;
+    s.bscribe = scribeDay();
+    adRecorded(s.bscribe, "hop-1", "3.00", "16:00:36");
+    s.banner.ackFailed = true;
+    rdLine(s, ["16:00:36", "3.00 oz Centennial recorded in BrewScribe (Boil, Boil Kettle)", "confirmed", "ok"], ["16:00:36", "Hop Alert answered: Added", "failed: no answer in 5 s", "bad"]);
+    return Object.assign(s, {base: "hop"});
+  },
   /* the pre-brew check (pbMorning). #prebrew: COMPARE PROBES under START. #probes, #probes-apart, #probes-off,
      #probes-none: the probes side by side, agreeing; the boil kettle 3.8 °F cooler than the others, as one by a door
      can be; the boil kettle's 17.5 °F low, more than its spot explains; the mash tun's giving no reading for 4 min.

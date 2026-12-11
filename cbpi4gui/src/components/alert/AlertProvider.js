@@ -178,8 +178,8 @@ export const AlertProvider = ({ children }) => {
 
   // kind: the word the server tells a notification apart by, whatever its words say (the boil's lid reminder,
   // "condenser_on", the reminder to turn the steam condenser's mister off, "condenser_off", and the boil's hop alert
-  // for each addition, "hop-1" to "hop-6"), kept with it.
-  const show = useCallback((id, title = "", message = "", type = "info", action = null, timeout = 5000, kind = null) => {
+  // for each addition, "hop-1" to "hop-6"), kept with it; step_id: the step that raised it when the server says.
+  const show = useCallback((id, title = "", message = "", type = "info", action = null, timeout = 5000, kind = null, step_id = null) => {
     const alert = {
       id,
       title,
@@ -187,6 +187,7 @@ export const AlertProvider = ({ children }) => {
       type,
       action,
       ...(kind ? { kind: String(kind) } : {}),
+      ...(step_id != null && step_id !== "" ? { step_id: String(step_id) } : {}),
     };
 
     if (action?.length > 0 && waiting.current) waiting.current.add(id);

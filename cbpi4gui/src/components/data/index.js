@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import CBPiWebSocket from "./websocket";
 import { actorapi } from "./actorapi";
@@ -61,6 +61,17 @@ export const CBPiProvider = ({ children }) => {
   // The strike water helper's state (GET /step2/strike and the topic "strike"), plus when this page heard it: the newer
   // of the two by CraftBeerPi's brewing clock. null from a CraftBeerPi without the helper (404): the screen shows no box.
   const [strike, setStrike] = useState(null);
+  // Generation counter incremented whenever CraftBeerPi's clock resets or the websocket reconnects after a drop, so
+  // an older in-flight GET /step2/strike stamped in the future can never overwrite the refreshed state.
+  const strikeEpoch = useRef(0);
+  const lostConn = useRef(false);
+  const fetchStrike = useCallback(() => {
+    const ep = strikeEpoch.current;
+    axios.get("/step2/strike").then((res) => {
+      if (ep !== strikeEpoch.current) return;
+      setStrike((cur) => newerStrike(cur, res.data));
+    }).catch(() => {});
+  }, []);
   // CraftBeerPi's clock set back to the computer's time (a simulator's change of speed, core 4.7.7.post63): the topic
   // "clock", {now, scale, was, moved}, plus when this page heard it. null until it comes.
   const [clock, setClock] = useState(null);
@@ -120,12 +131,19 @@ export const CBPiProvider = ({ children }) => {
       case "connection/success":
           setConnection(true);
           if (typeof data.brewscribe === "boolean") setBrewscribe(data.brewscribe);
+          if (lostConn.current) {
+            lostConn.current = false;
+            strikeEpoch.current += 1;
+            setStrike(null);
+            fetchStrike();
+          }
           break;
       case "connection/lost":
+          lostConn.current = true;
           setConnection(false);
           break;
       case "notifiaction":
-        a.show(data.id, data.title, data.message, data.type, data.action, undefined, data.kind);
+        a.show(data.id, data.title, data.message, data.type, data.action, undefined, data.kind, data.step_id);
         break;
       case "notification_retired":
         // Answered - on this page or another - or no longer applying. With the
@@ -162,6 +180,11 @@ export const CBPiProvider = ({ children }) => {
           setStrike((cur) => newerStrike(cur, data.data));
           break;
       case "clock":
+          // A clock step can move CraftBeerPi's clock backward; clear cached strike state and refetch so newerStrike
+          // never discards messages stamped on the new clock.
+          strikeEpoch.current += 1;
+          setStrike(null);
+          fetchStrike();
           setClock(data.data && typeof data.data === "object" ? { ...data.data, received: Date.now() } : null);
           break;
       case "figures":
@@ -216,7 +239,7 @@ export const CBPiProvider = ({ children }) => {
       if (data.timers) setTimers({ ...data.timers, received: Date.now() });
       });
     // the strike water helper's state, which a CraftBeerPi without the helper doesn't have (404)
-    axios.get("/step2/strike").then((res) => setStrike((cur) => newerStrike(cur, res.data))).catch(() => {});
+    fetchStrike();
   }, []);
 
   // Step API
