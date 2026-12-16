@@ -91,6 +91,25 @@ const OWN_CSS = `
 .figl dd.amb{color:var(--note)}
 .figl:empty,.part .foot:empty{display:none}
 .st .sugg{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
+.col-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:0 2px 0 0;overscroll-behavior:contain}
+.col-scroll .steps{flex:none;overflow:visible;padding:0}
+.pnote.fly{display:grid;gap:0;margin:0;padding:12px;background:#111922;border-color:var(--edge)}
+.pnote.fly .fly-h{margin:0 0 4px;font:700 15px/1.15 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.pnote.fly .fly-p{margin:0 0 10px;color:var(--text-2);font:500 14px/1.35 var(--sans)}
+.pnote.fly .fly-row{display:grid;gap:5px;margin-bottom:10px}
+.pnote.fly .fly-lb{font:600 13px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.pnote.fly .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.pnote.fly .seg button{min-height:38px;padding:0 4px;font-size:15px}
+.pnote.fly .fly-prev{margin:0 0 10px;font:500 14px/1.35 var(--sans);color:var(--text)}
+.pnote.fly .fly-prev.bad{color:var(--note)}
+.pnote.fly .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.pnote.fly .acts .cmd{width:100%;min-height:48px;min-width:0;padding:6px 6px;font-size:15px;letter-spacing:.04em}
+.pnote.fly .acts .cmd small{font-size:12px}
+.pnote.fly .acts .cmd.fly-safe{border-color:var(--active-edge);background:rgb(42 111 192/.18)}
+.pnote.fly .acts .cmd.fly-safe:hover{background:rgb(42 111 192/.28)}
+.pnote.fly .acts .cmd.fly-mut{background:transparent;border-color:var(--line);color:var(--text-2)}
+.pnote.fly .acts .cmd.fly-mut:hover{background:var(--hover);color:var(--text)}
+.pnote.fly .note:empty{display:none}
 `;
 
 const CAT = {GROUPS, KINDS, TYPES, START};
@@ -263,7 +282,8 @@ function fresh() {
     pushed: 0,          // history entries the page has added, which ‹ and Back go back through
     land: null,         // a plate to flash its heading, until when
     dragOver: false,
-    stepsSig: ""
+    stepsSig: "",
+    flyRatio: null      // selected mash thickness for no-sparge -> fly-sparge conversion (qt/lb in F, L/kg in C)
   };
   D = {unit: "C", kettles: [], sensors: [], actors: [], config: {}, types: {}, version: "", connected: false, loaded: false, steps: [], basic: {}, bf: [], roles: {}, herms: false, hlt: ""};
 }
@@ -289,6 +309,7 @@ const updates = () => coreFrom(72) === true;
 /* a HERMS brewery on a CraftBeerPi that puts Heat strike water first in what it imports and loads (4.7.7.post101 and
    later, strike_water_step.herms), and whether it does: AddStrikeWaterStep not No */
 const strikeKnown = () => D.herms && coreFrom(101) === true;
+const flySpargeKnown = () => D.herms && coreFrom(121) === true;
 const strikeAdds = () => strikeKnown() && norm(C("AddStrikeWaterStep")) !== "No";
 /* the recipe on Brew Day, from CraftBeerPi's brew steps: where it came from in the book, when, and how far it has got */
 function refreshLoaded() {
@@ -1212,12 +1233,77 @@ function colHTML() {
     : bad ? cmd("", "LOAD", "onto Brew Day", {why: bad}) : loadBtn(r.file, "col");
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "col" ? loadAskHTML(st.ask.file) : "";
   const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), ...listFigs(strikeIn(r.steps, mnOf(r), null))});
+  const fly = flySpargeHTML(r);
+  const body = fly ? `<div class="col-scroll">${fly}${steps}</div>` : steps;
   return `${back}<h2>${esc(r.name)}</h2>
     <p class="rmeta">${meta}</p>
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}${noFig(r) ? `<p class="nofig">${nofigSays(r)}</p>` : ""}
     <div class="rctl four">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit", why: bad || (Array.isArray(r.steps) ? "" : WAIT)})}${cmd("", "COPY", "as a new recipe", {data: " data-copy", why: bad})}${cmd("", "COMPARE", "with another", {data: " data-compare", why: bad || (st.book.length < 2 ? "There's no other recipe to compare it with." : "")})}</div>
     ${ask}${offerHTML(r.file)}<p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>
-    ${steps}`;
+    ${body}`;
+}
+const GAL_L_FS = 3.785411784, LB_KG_FS = 0.45359237, QT_LB_TO_L_KG = (GAL_L_FS / 4) / LB_KG_FS;
+const FLY_RATIOS = { F: [1.25, 1.5, 1.75], C: [2.6, 3.1, 3.6] };
+const SPARGE_NAME_RE = /\b(sparge|lauter|runoff|run-off)\b/i;
+
+function flySpargeInfo(r) {
+  if (!flySpargeKnown() || !r || r.bad || !Array.isArray(r.steps)) return null;
+  const steps = r.steps;
+  const spargeType = norm(C("steps_sparge")) || "SpargeStep";
+  const mashType = norm(C("steps_mash")) || "MashStep";
+  const mashInType = norm(C("steps_mashin")) || "MashInStep";
+  const boilType = norm(C("steps_boil")) || "BoilStep";
+  if (spargeType === mashType) return null;
+  if (steps.some(s => s.type === spargeType || (SPARGE_NAME_RE.test(s.name || "") && !/sparge water/i.test(s.name || "")))) return null;
+  const boilAt = steps.findIndex(s => s.type === boilType);
+  if (boilAt < 0) return null;
+  if (!steps.slice(0, boilAt).some(s => s.type === mashType || s.type === mashInType)) return null;
+  const mn = mnOf(r);
+  if (!mn) return null;
+  const boilL = num(mn.boil_l), totalL = num(mn.infusions_l) || num(mn.infuse_l), grainKg = num(mn.grain_kg);
+  if (!boilL || boilL <= 0 || !totalL || totalL < boilL || !grainKg || grainKg <= 0) return null;
+  let restC = num(mn.rest_c);
+  if (!restC || restC <= 0) {
+    const ms = steps.slice(0, boilAt).find(s => (s.type === mashType || s.type === mashInType) && num((s.props || {}).Temp) > 0);
+    if (!ms) return null;
+    const t = num(ms.props.Temp);
+    restC = D.unit === "F" ? (t - 32) * 5 / 9 : t;
+  }
+  const grainTempC = num(mn.grain_temp_c) > 0 ? num(mn.grain_temp_c) : 20;
+  return { boilL, totalL, grainKg, restC, grainTempC };
+}
+
+function flySpargeHTML(r) {
+  const info = flySpargeInfo(r);
+  if (!info) return "";
+  const inF = D.unit === "F", opts = FLY_RATIOS[inF ? "F" : "C"];
+  const cur = opts.includes(st.flyRatio) ? st.flyRatio : opts[1];
+  const lPerKg = inF ? cur * QT_LB_TO_L_KG : cur;
+  const mashL = info.grainKg * lPerKg, spargeL = info.totalL - mashL;
+  const valid = spargeL >= 1.0;
+  const curVol = inF ? `${(info.totalL / GAL_L_FS).toFixed(1)} gal` : `${info.totalL.toFixed(1)} L`;
+  const curRatio = inF ? `${((info.totalL / GAL_L_FS * 4) / (info.grainKg / LB_KG_FS)).toFixed(2)} qt/lb` : `${(info.totalL / info.grainKg).toFixed(2)} L/kg`;
+  let prevHTML;
+  if (valid) {
+    const strikeC = info.restC + ((info.grainKg * 1700) / (mashL * 4186)) * Math.max(0, info.restC - info.grainTempC);
+    const strikeTxt = inF ? `${(strikeC * 9 / 5 + 32).toFixed(1)} °F` : `${strikeC.toFixed(1)} °C`;
+    const mTxt = inF ? `${(mashL / GAL_L_FS).toFixed(1)} gal` : `${mashL.toFixed(1)} L`;
+    const sTxt = inF ? `${(spargeL / GAL_L_FS).toFixed(1)} gal` : `${spargeL.toFixed(1)} L`;
+    prevHTML = `<p class="fly-prev">${esc(mTxt)} mash (${esc(strikeTxt)} strike) and ${esc(sTxt)} sparge, with a 40 min Sparge step.</p>`;
+  } else {
+    prevHTML = `<p class="fly-prev bad">That thickness leaves almost no sparge water from ${esc(curVol)} total. Choose a thicker ratio.</p>`;
+  }
+  const pend = st.pend.fly === r.file;
+  const why = pend ? WAIT : !valid ? "Choose a thicker mash ratio that leaves room for sparge water." : "";
+  const seg = opts.map(v => `<button type="button" role="radio" aria-checked="${String(v === cur)}" data-flyratio="${v}">${v} ${inF ? "qt/lb" : "L/kg"}</button>`).join("");
+  return `<div class="pnote fly" id="fly-box" role="region" aria-label="Convert to 3-vessel fly sparge">
+    <h3 class="fly-h">Full-volume no-sparge recipe</h3>
+    <p class="fly-p">All ${esc(curVol)} go into the mash (${esc(curRatio)}), with no Sparge step.</p>
+    <div class="fly-row"><span class="fly-lb">Mash thickness</span><div class="seg" role="radiogroup" aria-label="Mash thickness">${seg}</div></div>
+    ${prevHTML}
+    <div class="acts">${cmd("fly-safe", pend ? "WORKING…" : "SAVE COPY", pend ? "waiting…" : "keeps original", {busy: pend, why, data: ` data-flysparge="copy"`, live: true})}${cmd("fly-mut", pend ? "WORKING…" : "CONVERT HERE", pend ? "waiting…" : "updates recipe", {busy: pend, why, data: ` data-flysparge="inplace"`, live: true})}</div>
+    <p class="note" id="fly-note" role="status">${esc(st.notes.fly || "")}</p>
+  </div>`;
 }
 /* after SAVE on the recipe that is on Brew Day: Brew Day keeps the copy it loaded, so the page says so, and LOAD AGAIN
    brings the change across, by LOAD's own rules. Where CraftBeerPi says the book copy's time when it was loaded or kept
@@ -2814,6 +2900,34 @@ async function make() {
   render();
   goView(true);
 }
+async function convertFlySparge(saveAsCopy) {
+  const r = st.open && book(st.open);
+  if (!r || st.pend.fly) return;
+  const inF = D.unit === "F", opts = FLY_RATIOS[inF ? "F" : "C"];
+  const cur = opts.includes(st.flyRatio) ? st.flyRatio : opts[1];
+  const body = inF
+    ? { ratio_qt_lb: cur, save_as_copy: !!saveAsCopy }
+    : { ratio_l_kg: cur, save_as_copy: !!saveAsCopy };
+  st.pend.fly = r.file;
+  render();
+  const g = gen, res = await call("POST", `/recipe/${enc(r.file)}/convert-fly-sparge`, body);
+  if (g !== gen || !st) return;
+  delete st.pend.fly;
+  if (!res.ok || !res.data) {
+    const why = (res.data && res.data.detail) || callWhy(res);
+    log(`Converting ${r.name} to fly sparge`, `failed: ${why}`, "bad");
+    return sayAt("fly", null, `Not converted: ${why}`);
+  }
+  const d = res.data;
+  const split = inF ? `${d.mash_gal} gal mash, ${d.sparge_gal} gal sparge` : `${d.mash_l} L mash, ${d.sparge_l} L sparge`;
+  log(`${d.name}: converted to fly sparge (${split})`, "confirmed", "ok");
+  if (!saveAsCopy && isLoaded(r.file)) st.offer = r.file;
+  await readBook();
+  if (g !== gen || !st) return;
+  if (d.file) st.open = d.file;
+  render();
+  goView(true);
+}
 async function delRecipe() {
   const r = st.ed && book(st.ed.file);
   if (!r || st.pend.del) return;
@@ -2892,6 +3006,12 @@ function onClick(e) {
     st.view = "recipe"; if (E()) E().pick = null; render(); goBack(); return window.scrollTo(0, 0);
   }
   // COMPARE in the column: the book, to choose the other recipe from, with the bar over it; on a phone, the book's view
+  if (ds.flyratio !== undefined) {
+    const val = num(ds.flyratio);
+    if (val != null) { st.flyRatio = val; render(); }
+    return;
+  }
+  if (ds.flysparge) return convertFlySparge(ds.flysparge === "copy");
   if ("compare" in ds) {
     if (!book(st.open)) return render();
     const was = comparing();
