@@ -57,13 +57,14 @@
 /* Inline water treatments and yeast pitch rows inside the Brew Day readings box */
 :where(html.bd-page) .rdadd-sec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
 :where(html.bd-page) .rdadd-h{margin:0;font:700 15px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
-:where(html.bd-page) .rdadd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel-2)}
+:where(html.bd-page) .rdadd-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel-2)}
 :where(html.bd-page) .rdadd-chk{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);font:700 16px/1 var(--sans);cursor:pointer;flex:0 0 auto}
 :where(html.bd-page) .rdadd-chk[aria-checked=true]{background:var(--select);border-color:var(--select);color:#fff}
-:where(html.bd-page) .rdadd-nm{flex:1 1 110px;min-width:0;font:600 15px/1.2 var(--sans);color:var(--text)}
-:where(html.bd-page) .rdadd-in{width:76px;min-height:40px;padding:4px 8px;border:1px solid var(--edge);border-radius:var(--r);background:var(--face);color:var(--text);font:600 16px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
-:where(html.bd-page) .rdadd-u{min-width:28px;font:500 14px/1 var(--sans);color:var(--text-2)}
-:where(html.bd-page) .rdadd-pitch{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+:where(html.bd-page) .rdadd-nm{flex:1 1 88px;min-width:0;font:600 15px/1.2 var(--sans);color:var(--text)}
+:where(html.bd-page) .rdadd-in{width:64px;min-height:40px;padding:4px 6px;border:1px solid var(--edge);border-radius:var(--r);background:var(--face);color:var(--text);font:600 16px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+:where(html.bd-page) .rdadd-u{min-width:26px;font:500 14px/1 var(--sans);color:var(--text-2)}
+:where(html.bd-page) .rdadd-pitch{display:inline-flex;align-items:center;gap:5px;margin-left:4px;white-space:nowrap}
+:where(html.bd-page) .rdadd-pitch .rdadd-in{width:58px}
 :where(html.bd-page) .rdadd-pl{font:600 13px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
 :where(html.bd-page) .rdadd-ok{font:600 13px/1.2 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--run)}
 
