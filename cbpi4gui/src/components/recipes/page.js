@@ -93,6 +93,14 @@ const OWN_CSS = `
 .st .sugg{text-transform:none;letter-spacing:.02em;font-weight:500;color:var(--text-2)}
 .col-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:0 2px 0 0;overscroll-behavior:contain}
 .col-scroll .steps{flex:none;overflow:visible;padding:0}
+@media (max-width:899px){.col-scroll{overflow:visible}}
+.col-scroll .pnote{margin:0}
+.pnote.stale{border-color:var(--prompt);background:#261e0c;color:var(--prompt-ink)}
+.pnote.stale b{color:var(--prompt)}
+.pnote.stale .acts .cmd{flex:1 1 100%}
+.cmd.again:not([aria-disabled=true]){background:var(--prompt-bg);border-color:var(--prompt);color:var(--prompt-ink)}
+.cmd.again:not([aria-disabled=true]) small,.cmd.again:not(.go):not(.ans):not([aria-disabled=true]):hover small{color:var(--note)}
+.cmd.again:not([aria-disabled=true]):hover{background:#4d380a}
 .pnote.fly{display:grid;gap:0;margin:0;padding:12px;background:#111922;border-color:var(--edge)}
 .pnote.fly .fly-h{margin:0 0 4px;font:700 15px/1.15 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
 .pnote.fly .fly-p{margin:0 0 10px;color:var(--text-2);font:500 14px/1.35 var(--sans)}
@@ -1233,13 +1241,13 @@ function colHTML() {
     : bad ? cmd("", "LOAD", "onto Brew Day", {why: bad}) : loadBtn(r.file, "col");
   const ask = st.ask && st.ask.kind === "load" && st.ask.from === "col" ? loadAskHTML(st.ask.file) : "";
   const steps = r.bad ? `<p class="empty"><b>Couldn't be read</b>${esc(bad)}</p>` : !Array.isArray(r.steps) ? `<p class="empty"><b>Reading its steps</b>CraftBeerPi is sending them.</p>` : stepsListHTML(r.steps, {bsadd: wantsStrike(r.steps), ...listFigs(strikeIn(r.steps, mnOf(r), null))});
-  const fly = flySpargeHTML(r);
-  const body = fly ? `<div class="col-scroll">${fly}${steps}</div>` : steps;
+  const offer = offerHTML(r.file), fly = flySpargeHTML(r);
+  const body = (offer || fly) ? `<div class="col-scroll">${offer}${fly}${steps}</div>` : steps;
   return `${back}<h2>${esc(r.name)}</h2>
     <p class="rmeta">${meta}</p>
     ${r.desc ? `<p class="desc">${esc(r.desc)}</p>` : ""}${noFig(r) ? `<p class="nofig">${nofigSays(r)}</p>` : ""}
     <div class="rctl four">${first}${cmd("", "EDIT", "steps and name", {data: " data-edit", why: bad || (Array.isArray(r.steps) ? "" : WAIT)})}${cmd("", "COPY", "as a new recipe", {data: " data-copy", why: bad})}${cmd("", "COMPARE", "with another", {data: " data-compare", why: bad || (st.book.length < 2 ? "There's no other recipe to compare it with." : "")})}</div>
-    ${ask}${offerHTML(r.file)}<p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>
+    ${ask}<p class="note" id="col-note" role="status">${esc(st.notes.col || "")}</p>
     ${body}`;
 }
 const GAL_L_FS = 3.785411784, LB_KG_FS = 0.45359237, QT_LB_TO_L_KG = (GAL_L_FS / 4) / LB_KG_FS;
@@ -1305,21 +1313,31 @@ function flySpargeHTML(r) {
     <p class="note" id="fly-note" role="status">${esc(st.notes.fly || "")}</p>
   </div>`;
 }
-/* after SAVE on the recipe that is on Brew Day: Brew Day keeps the copy it loaded, so the page says so, and LOAD AGAIN
-   brings the change across, by LOAD's own rules. Where CraftBeerPi says the book copy's time when it was loaded or kept
-   (book_modified), whenever the book's copy is newer than that: both are the file's times, so a fast simulator's clock
-   doesn't come into it. Otherwise after every SAVE */
-function offerHTML(file) {
-  if (!isLoaded(file)) return "";
+/* after SAVE, re-import, or fly-sparge conversion on the recipe that is on Brew Day: Brew Day keeps the copy it
+   loaded, so the page says so, and LOAD AGAIN brings the change across, by LOAD's own rules. Where CraftBeerPi says
+   the book copy's time when it was loaded or kept (book_modified), whenever the book's copy is newer than that: both
+   are the file's times, so a fast simulator's clock doesn't come into it. Otherwise after every SAVE */
+function bookNewerThanDay(file) {
+  if (!isLoaded(file)) return false;
   const r = book(file), L = st.loaded;
-  if (knowsBook() && L.bm != null ? !(r && r.modified != null && r.modified - L.bm > 0.001) : st.offer !== file) return "";
-  const b = brew(), at = atWords(L.at), copy = at ? `the copy loaded${at}` : "the copy it loaded";
-  if (b.state === "running" || b.begun) return `<p class="pnote">Brew Day keeps ${copy.replace("the copy loaded", "the copy it loaded")}, without this change, while its brew goes on. The change is for next time.</p>`;
-  return `<div class="pnote"><b>Brew Day still has ${copy}</b>, without this change. LOAD AGAIN to brew with it.<div class="acts">${loadBtnAgain(file)}</div></div>`;
+  return knowsBook() && L.bm != null
+    ? !!(r && r.modified != null && r.modified - L.bm > 0.001)
+    : st.offer === file;
 }
-function loadBtnAgain(file) {
-  const pend = st.pend.load === file, rule = loadRule();
-  return cmd("", pend ? "LOADING…" : "LOAD AGAIN", pend ? "waiting for CraftBeerPi" : "replaces Brew Day's copy", {busy: pend, why: pend ? WAIT : rule.why || "", data: ` data-load="${esc(file)}" data-from="col"`});
+function offerHTML(file) {
+  if (!bookNewerThanDay(file)) return "";
+  const L = st.loaded, b = brew(), at = atWords(L.at), copy = at ? `the copy loaded${at}` : "the copy it loaded";
+  if (b.state === "running" || b.begun) return `<p class="pnote">Brew Day keeps ${copy.replace("the copy loaded", "the copy it loaded")}, without this change, while its brew goes on. The change is for next time.</p>`;
+  return `<div class="pnote stale"><b>Brew Day still has ${copy}</b>, without this change. LOAD AGAIN to brew with it.<div class="acts">${loadBtnAgain(file, "col")}</div></div>`;
+}
+function loadBtnAgain(file, where = "col") {
+  const pend = st.pend.load === file, rule = loadRule(), r = book(file);
+  const sub = pend ? "waiting for CraftBeerPi" : "updates Brew Day";
+  return cmd("again", pend ? "LOADING…" : "LOAD AGAIN", sub, {
+    busy: pend, why: pend ? WAIT : rule.why || "",
+    data: ` data-load="${esc(file)}" data-from="${where}"`,
+    label: pend ? `Loading ${r ? r.name : ""}` : `Load ${r ? r.name : ""} again to update Brew Day`,
+  });
 }
 function loadAskHTML(file) {
   const r = book(file), L = st.loaded, b = brew(), kept = loadedInBook(), old = L.name ? `<b>${esc(L.name)}</b>` : "the steps on Brew Day";
@@ -1449,12 +1467,13 @@ function hitLine(r) {
 }
 function bookRowHTML(r) {
   const b = brew(), on = isLoaded(r.file) && b.state !== "finished", S = stepsOf(r), got = Array.isArray(r.steps), m = mashTemps(S), bm = boilMin(S);
+  const staleOnDay = on && bookNewerThanDay(r.file) && b.state !== "running" && !b.begun;
   const pick = picking(), me = pick && st.cmp.a === r.file, line = r.bad ? "Couldn't be read" : got ? bookLine(S) : "";
   /* choosing the recipe to compare with: each row offers COMPARE in LOAD's place, as MOVE offers PUT IT HERE, and the
      recipe being compared says so; one CraftBeerPi couldn't read offers nothing */
   const act = pick ? (me ? `<p class="cmpme">COMPARING<small>this one</small></p>` : r.bad ? ""
       : `<button type="button" class="pk" data-cmppick="${esc(r.file)}" aria-label="Compare ${esc((book(st.cmp.a) || {}).name)} with ${esc(r.name)}">COMPARE<small>with this one</small></button>`)
-    : on ? lampChip(b) : r.bad ? "" : loadBtn(r.file, "row");
+    : staleOnDay ? loadBtnAgain(r.file, "row") : on ? lampChip(b) : r.bad ? "" : loadBtn(r.file, "row");
   const tap = !pick ? `data-open="${esc(r.file)}" aria-label="${esc(r.name)}${line ? `: ${esc(line)}` : ""}${noFig(r) ? ". No mash figures" : ""}. Open it"`
     : me ? `data-cmpme aria-label="${esc(r.name)}: the recipe being compared"`
     : `data-cmppick="${esc(r.file)}" aria-label="${esc(r.name)}${line ? `: ${esc(line)}` : ""}. Compare with it"${r.bad ? ` aria-disabled="true" data-why="CraftBeerPi couldn't read this recipe."` : ""}`;
