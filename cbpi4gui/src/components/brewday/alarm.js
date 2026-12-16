@@ -54,3 +54,16 @@ export function play(ctx, dest, t0, key, pulses) {
     o.connect(g).connect(dest); o.start(s); o.stop(end + 0.01);
   }
 }
+
+/* gentle ascending two-note chime for informational reading reminders, distinct from urgent alarm bursts */
+export function playChime(ctx, dest, t0) {
+  const notes = [[523.25, 0], [659.25, 0.14]];
+  for (const [freq, off] of notes) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = t0 + off;
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.16, s + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + 0.14);
+    o.connect(g).connect(dest); o.start(s); o.stop(s + 0.15);
+  }
+}

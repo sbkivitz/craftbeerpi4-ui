@@ -37,3 +37,41 @@
 @media (max-width:700px){
 :where(html.bd-page) .bsbox .bsq{min-height:54px}
 }
+
+/* Brew-day finish-time estimate under the recipe status row */
+:where(html.bd-page) .reta{margin:-2px 0 2px;font:500 14px/1.3 var(--sans);color:var(--text-3);font-variant-numeric:tabular-nums}
+:where(html.bd-page) .reta strong{font-weight:600;color:var(--text-2)}
+
+/* Pre-boil gravity fix card (in recipe column after save and inside the pre-boil recording box) */
+:where(html.bd-page) .gfix{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--prompt);background:#261e0c;color:var(--prompt-ink);font:500 14px/1.35 var(--sans);font-variant-numeric:tabular-nums}
+:where(html.bd-page) .gfix[data-gstatus=on_target]{border-color:var(--run);background:#0f2618;color:#dffbe8}
+:where(html.bd-page) .gfix b{display:block;font:700 14px/1.2 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--prompt);margin-bottom:2px}
+:where(html.bd-page) .gfix[data-gstatus=on_target] b{color:var(--run)}
+:where(html.bd-page) .gfix-p{margin:0;flex:1;min-width:0}
+:where(html.bd-page) .gfix-act{display:block;margin-top:2px;font-weight:700;color:#fff}
+:where(html.bd-page) .gfix-x{flex:0 0 auto;min-height:44px;min-width:52px;padding:0 14px;border:1px solid var(--prompt);border-radius:var(--r);background:var(--prompt-bg);color:var(--prompt-ink);font:700 15px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+:where(html.bd-page) .gfix-x:hover{background:#4d380a;color:#fff}
+:where(html.bd-page) .gfix[data-gstatus=on_target] .gfix-x{border-color:var(--run);background:#163824;color:#dffbe8}
+:where(html.bd-page) .gfix[data-gstatus=on_target] .gfix-x:hover{background:#1d4b30;color:#fff}
+
+/* Inline water treatments and yeast pitch rows inside the Brew Day readings box */
+:where(html.bd-page) .rdadd-sec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
+:where(html.bd-page) .rdadd-h{margin:0;font:700 15px/1.1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+:where(html.bd-page) .rdadd-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel-2)}
+:where(html.bd-page) .rdadd-chk{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);font:700 16px/1 var(--sans);cursor:pointer;flex:0 0 auto}
+:where(html.bd-page) .rdadd-chk[aria-checked=true]{background:var(--select);border-color:var(--select);color:#fff}
+:where(html.bd-page) .rdadd-nm{flex:1 1 110px;min-width:0;font:600 15px/1.2 var(--sans);color:var(--text)}
+:where(html.bd-page) .rdadd-in{width:76px;min-height:40px;padding:4px 8px;border:1px solid var(--edge);border-radius:var(--r);background:var(--face);color:var(--text);font:600 16px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:right}
+:where(html.bd-page) .rdadd-u{min-width:28px;font:500 14px/1 var(--sans);color:var(--text-2)}
+:where(html.bd-page) .rdadd-pitch{display:inline-flex;align-items:center;gap:6px;margin-left:8px}
+:where(html.bd-page) .rdadd-pl{font:600 13px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--text-3)}
+:where(html.bd-page) .rdadd-ok{font:600 13px/1.2 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--run)}
+
+/* Companion toggle beside SOUND when sound is on: mute informational chimes while keeping urgent alerts */
+:where(html.bd-page) .snd-pair{display:inline-flex;align-items:center;gap:6px}
+:where(html.bd-page) .snd-info{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--panel-2);color:var(--text-2);font:600 14px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+:where(html.bd-page) .snd-info:hover{background:var(--hover);color:#fff}
+:where(html.bd-page) .snd-info[data-info=urgent]{border-color:var(--prompt);background:var(--prompt-bg);color:var(--prompt-ink)}
+:where(html.bd-page) .tcorner{align-items:stretch}
+:where(html.bd-page) .tcorner .snd-pair{display:grid;gap:6px;width:100%}
+:where(html.bd-page) .tcorner .tplus3,:where(html.bd-page) .tcorner .snd,:where(html.bd-page) .tcorner .snd-info{width:100%;justify-content:center}

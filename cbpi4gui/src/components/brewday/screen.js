@@ -88,7 +88,7 @@ import * as DEMO from "./demo";
 import * as SWD from "./strike-demo";
 import { api, why as failWhy } from "./api";
 import { model, num, parseLeft, bookLine, isHerms, unitText, ROLES, cfg, timerNames, recipeWater, waterLacks, pastWater, brewWords, bsHoldWords, inWords, durWords, GAL_L, hltWater, HSW, BS_NOWATTS_SAVED, BS_NOWATTS_ASK, bsNoWattsWhere } from "./live";
-import { play as playSound, soundOf, DEFAULT_SOUND, SOUNDS } from "./alarm";
+import { play as playSound, playChime, soundOf, DEFAULT_SOUND, SOUNDS } from "./alarm";
 import { GSPANS, GSAY, graphHTML, graphSVG, graphETA } from "./graphs";
 import { createHistory } from "./history";
 import { settingsClockFormat, formatTimeOfDay, timeParts, parseTypedTime, TWELVE_HOUR, TWENTY_FOUR_HOUR } from "../util/timefmt";
@@ -185,6 +185,7 @@ const TNAMES = ["Hop stand", "Yeast", "Vorlauf"], TNLEN = 24, TNMAX = 6;
 const tfmt = DEMO.tfmt;
 // SOUND, for the timers and CraftBeerPi's alerts, on this device only: the phone can stay quiet while the monitor beeps
 const SOUND_KEY = "cbpi.brewday.sound";
+const SOUND_INFO_KEY = "cbpi.brewday.sound.info";
 // how CraftBeerPi words a timer's alarm (TimersController._ring), to know it before the timers' own message names it:
 // "15:00 timer done" from core 4.7.7.post108, "The 15:00 timer has run out." before it
 const TIMER_RAN_OUT = /^(?:\d+(?::\d\d){1,2} timer done|The \d+(?::\d\d){1,2} timer has run out\.)$/;
@@ -1188,13 +1189,87 @@ function recipeHTML() {
      boil". The same on a recipe loaded or reset and not begun, where NEXT would start its first step (NOT_BEGUN) */
   const next = b("cmdbtn", pN ? "MOVING ON…" : "NEXT STEP", last ? "last step" : notBegun ? "not started" : `to ${esc(S[r.cur + 1].n)}`, {cmd: "r:next", why: off || (pN || pU || pB ? WAIT : "") || (r.held ? HELD_NEXT : "") || (notBegun ? NOT_BEGUN : "") || (last ? "This is the last step." : "")});
   const unl = b("unl", pU ? "UNLOADING…" : "UNLOAD", "", {cmd: "r:unload", label: pU ? "" : "Unload the recipe", why: unloadRule().why || ""});
+  const eta = brewDayEta();
   return `<h2>${esc(M.RECIPE.name)}</h2>
     <div class="rstat"><p class="rmeta">${run ? "Running" : r.state === "ready" ? "Ready to start" : "Stopped"} · step ${r.cur + 1} of ${S.length}</p>${unl}</div>
+    ${eta ? `<p class="reta" id="brew-eta">${eta}</p>` : ""}
     <div class="rctl">${start}${stop}${next}</div>${G.now ? bsNowHTML(G, pC, pS, sOff) : ""}
     ${st.confirmNext ? confirmHTML() : st.confirmReset && !run && begun ? resetConfirmHTML() : st.confirmUnload && !run && unloadAsks(r) ? unloadAskHTML() : st.pbOpen ? pbHTML() : pbFresh() ? nbHTML() : ""}
-    ${swHTML()}
+    ${swHTML()}${gfixHTML(st.gravityCheck, true)}
     ${st.bsOpen ? bsHTML() : `<p class="note">${esc(st.notes.r || "")}</p>`}
     <ol class="steps" aria-label="Recipe steps">${bsAddHTML()}${S.map(stepHTML).join("")}</ol>${M.TIMERS ? timersHTML() : ""}`;
+}
+function gfixHTML(g, dismissible) {
+  if (!g || !g.summary) return "";
+  const stt = g.status === "on_target" ? "on_target" : g.status === "high" ? "high" : "low";
+  const head = stt === "on_target" ? "Pre-boil gravity on target" : "Pre-boil gravity adjustment";
+  const btn = dismissible ? `<button type="button" class="gfix-x" data-cmd="gfix:x" aria-label="Dismiss pre-boil gravity adjustment">OK</button>` : "";
+  const parts = String(g.summary).split(/\s+-\s+/);
+  const body = parts.length >= 2
+    ? `${esc(parts[0])}<span class="gfix-act">${esc(parts.slice(1).join(" - ").replace(/^[a-z]/, c => c.toUpperCase()))}</span>`
+    : esc(g.summary);
+  return `<div class="gfix" id="${dismissible ? "gfix-card" : "ph-gfix"}" data-gstatus="${stt}" role="status"><p class="gfix-p"><b>${head}</b>${body}</p>${btn}</div>`;
+}
+function brewDayEta() {
+  const r = st && st.recipe, S = M && M.RECIPE && Array.isArray(M.RECIPE.steps) ? M.RECIPE.steps : [];
+  if (!r || !S.length || r.state === "done" || S.every(s => s.state === "done")) return "";
+  const now = graphNow();
+  if (now == null || !Number.isFinite(now)) return "";
+  const rate = M.U === "°C" ? 0.85 : 1.5;
+  let total = 0, prevTarget = null;
+  const stepTarget = s => {
+    const t = num(s && (s.target ?? (s.props && s.props.Temp)));
+    return t != null && t > 0 ? t : null;
+  };
+  const stepMins = s => {
+    const m = num(s && (s.mins ?? (s.props && s.props.Timer)));
+    return m != null && m > 0 ? m : 0;
+  };
+  for (let i = Math.max(0, r.cur); i < S.length; i++) {
+    const s = S[i], tp = String(s.type || ""), tgt = stepTarget(s), mins = stepMins(s);
+    if (i === r.cur) {
+      if (s.left != null && Number.isFinite(s.left) && s.left > 0) {
+        total += s.left;
+      } else if (tp === "BrewStart") {
+        const at = bsAhead(s) ? bsAt(s) : null;
+        if (at != null && at > st.t) total += Math.min(86400, at - st.t);
+        else {
+          const hlt = st.v && st.v.hlt && num(st.v.hlt.pv);
+          const diff = tgt != null && hlt != null ? Math.max(0, tgt - hlt) : 60;
+          total += Math.max(300, Math.min(3600, Math.round((diff / rate) * 60)));
+        }
+      } else if (tp === "MashInStep") {
+        total += 600;
+      } else if (tp === "BoilStep") {
+        const bk = st.v && st.v.bk && num(st.v.bk.pv), boilT = tgt ?? (M.U === "°C" ? 99 : 210);
+        const ramp = bk != null && bk < boilT - 2 ? Math.min(2400, Math.max(300, Math.round(((boilT - bk) / rate) * 60))) : 0;
+        total += ramp + (mins || 60) * 60;
+      } else if (tp === "SpargeStep") {
+        total += (mins || 45) * 60;
+      } else if (tp === "CooldownStep") {
+        total += 1200;
+      } else {
+        const mt = st.v && st.v.mt && num(st.v.mt.pv);
+        const ramp = tgt != null && mt != null && mt < tgt - 1 ? Math.min(1800, Math.max(180, Math.round(((tgt - mt) / (rate * 0.6)) * 60))) : 0;
+        total += ramp + mins * 60;
+      }
+    } else {
+      if (tp === "BrewStart") total += 1800;
+      else if (tp === "MashInStep") total += 600;
+      else if (tp === "MashStep") total += mins * 60 + (tgt != null && prevTarget != null && tgt > prevTarget + 2 ? 600 : 0);
+      else if (tp === "SpargeStep") total += (mins || 45) * 60;
+      else if (tp === "BoilStep") total += (mins || 60) * 60 + 1200;
+      else if (tp === "CooldownStep") total += 1200;
+      else if (mins > 0) total += mins * 60;
+    }
+    if (tgt != null) prevTarget = tgt;
+  }
+  if (total < 60) return "";
+  const finishSec = ((Math.round(now + total) % 86400) + 86400) % 86400;
+  const finishStr = formatTimeOfDay(hhmm(finishSec), {format: fmtNow()});
+  const minsLeft = Math.round(total / 60), h = Math.floor(minsLeft / 60), m = minsLeft % 60;
+  const dur = h > 0 ? (m > 0 ? `${h} h ${m} min left` : `${h} h left`) : `${m} min left`;
+  return `Est. finish <strong>~${esc(finishStr)}</strong> (${esc(dur)})`;
 }
 /* Heat strike water as step 1 on a recipe not begun: START's small line is "hold to start" in every case, so START,
    STOP and NEXT STEP stay one height; when the water will be hot is on step 1's row. With a time to come, START NOW starts the brew
@@ -4218,7 +4293,7 @@ function renderAll() {
        front went: it was waiting already, and the sound would follow
        a press. Not for one arriving behind another: it's in the count, amber in LOG. The demo beeps at each new alert,
        as its mockup does */
-    if (key && st.banner.timer == null && st.banner.tone !== "connecting" && (DEMO_MODE || st.banner.fresh)) ring(2);
+    if (key && st.banner.timer == null && st.banner.tone !== "connecting" && (DEMO_MODE || st.banner.fresh)) ringBanner(st.banner);
     lastBannerKey = key;
   }
   // what had just arrived has had its chance at the title bar
@@ -5454,7 +5529,19 @@ function phOpen(o = {}) {
   if (st.ph && st.ph.open && !o.moment) return phClose();
   st.logOpen = false; st.notes.ph = "";
   st.ph = {title: phTitle(x), name: x.title, pid: DEMO_MODE ? null : String(x.pid), open: true, txt: o.txt || "", ttxt: o.ttxt || "", err: o.err || "", o: f};
-  if (!f.ph) { const g = rdOf(f, "gravity"); Object.assign(st.ph, {f: Object.assign({}, o.f), add: (o.add || []).slice(), way: o.way || "levels", pick: o.pick || (g ? rdPair(rdPick(g, null)) : "")}); }
+  if (!f.ph) {
+    const g = rdOf(f, "gravity"), flds = Object.assign({}, o.f);
+    const tr = Array.isArray(f.rem.treatments) ? f.rem.treatments.map((t, i) => {
+      if (flds["tr" + i] == null) flds["tr" + i] = t.amount != null ? String(t.amount) : "";
+      return {name: t.name, unit: t.unit || "g", inc: !t.saved, saved: t.saved || null};
+    }) : [];
+    const ys = Array.isArray(f.rem.yeasts) ? f.rem.yeasts.map((y, i) => {
+      if (flds["ys" + i] == null) flds["ys" + i] = y.amount != null ? String(y.amount) : "1";
+      if (flds["yt" + i] == null) flds["yt" + i] = "";
+      return {name: y.name, unit: y.unit || "packet", text: y.text || y.name, inc: !y.saved, saved: y.saved || null};
+    }) : [];
+    Object.assign(st.ph, {f: flds, tr, ys, add: (o.add || []).slice(), way: o.way || "levels", pick: o.pick || (g ? rdPair(rdPick(g, null)) : "")});
+  }
   if (f.add) adInit(st.ph, f);
   if (o.sent) { if (f.ph) st.phSent = {key: phBody(f).key, id: o.sent}; else st.rdSent = rdSentFor(f, o.sent); }
   if (!DEMO_MODE) { if (f.add) { if (!st.adAsking) adAsk(); } else if (!st.scribeAsking) phAsk(); }
@@ -5534,7 +5621,7 @@ function phSave() {
    not answer ("none"), or save it and lose the answer ("lost") */
 function phPost(body, done) {
   if (!DEMO_MODE) {
-    const g = gen, req = body.additions ? api.brewDayAddition(body) : api.brewDayReading(body);
+    const g = gen, req = body.additions && !body.readings ? api.brewDayAddition(body) : api.brewDayReading(body);
     req.then(res => { if (g === gen && st) done(res.status, res.data && typeof res.data === "object" ? res.data : null, res); });
     return;
   }
@@ -5552,7 +5639,7 @@ function phPost(body, done) {
    refused (409); a value outside its range is a bad request (400). Saved, it is the reading standing in that stage.
    Draft 5's body, with its readings, is rdTake's; additions' batch body is adTake's */
 function scribeTake(b) {
-  if (b.additions) return adTake(b);
+  if (b.additions && !b.readings) return adTake(b);
   if (b.readings) return rdTake(b);
   const S = st.bscribe, SM = st.scribeMock;
   if (!S) return [404, null];
@@ -5577,21 +5664,26 @@ const phStill = x => DEMO_MODE ? st.banner === x : st.prompts.some(p => String(p
    5 s: nothing closes, the box says why above SAVE, in BrewScribe's words as it sent them, LOG says it failed (what: the
    readings box's words for what it sent), and after a 409 Brew Day asks BrewScribe again */
 function phAnswer(code, res, body, x, raw, what = "") {
+  const isAdOnly = !!(body.additions && !body.readings);
   const P = st.ph, dec = P && P.o && P.o.ph ? phDec(P.o.rd) : 2, v = body.readings || body.additions ? what : `pH ${body.value.toFixed(dec)}`;
   if (code === 200 || code === 201) {
     phHad(body, res);
     st.phSent = null; st.rdSent = null; st.adSent = null;
-    const text = res && typeof res.text === "string" && res.text.trim() ? res.text : `${v} ${body.additions ? "recorded" : "saved"} in BrewScribe`;
-    if (!DEMO_MODE && body.additions) adAsk();
+    const text = res && typeof res.text === "string" && res.text.trim() ? res.text : `${v} ${isAdOnly ? "recorded" : "saved"} in BrewScribe`;
+    if (res && res.gravity_check && typeof res.gravity_check.summary === "string" && res.gravity_check.summary) {
+      logEvent(res.gravity_check.summary, res.gravity_check.status === "on_target" ? "on target" : "gravity check", res.gravity_check.status === "on_target" ? "ok" : "wait");
+    }
+    if (!DEMO_MODE && isAdOnly) adAsk();
+    if (!DEMO_MODE && body.readings && body.additions) phAsk();
     if (body.readings && phStill(x) && !rdDone(x)) return rdStays(text);
-    if (body.additions && phStill(x) && (!adDone(x) || !adCanClose(x))) return rdStays(text);
+    if (isAdOnly && phStill(x) && (!adDone(x) || !adCanClose(x))) return rdStays(text);
     if (phStill(x)) { st.pend.ph = "close"; renderAll(); return phAck((closed, w) => phDone(text, x, closed, w), x); }
     return phDone(text, x, null);
   }
   delete st.pend.ph;
-  const why = code === 0 ? DEMO.PH_SLOW : (res && typeof res.error === "string" && res.error.trim()) || (body.additions ? "BrewScribe didn't record the addition." : "BrewScribe didn't take the reading.");
+  const why = code === 0 ? DEMO.PH_SLOW : (res && typeof res.error === "string" && res.error.trim()) || (isAdOnly ? "BrewScribe didn't record the addition." : "BrewScribe didn't take the reading.");
   logEvent(code === 0 ? `${v} may not be saved in BrewScribe` : `${v} not saved in BrewScribe`, code === 0 ? `failed: ${raw ? failWhy(raw) : "no answer in 5 s"}` : "failed", "bad");
-  if (code === 409) { if (!DEMO_MODE && body.additions) adAsk(); else phAsk(); }
+  if (code === 409) { if (!DEMO_MODE && isAdOnly) adAsk(); else phAsk(); }
   if (!P || !phStill(x)) { st.ph = null; renderAll(); return phOther(x); }
   Object.assign(P, {err: why, open: true});
   st.logOpen = false;
@@ -5600,15 +5692,28 @@ function phAnswer(code, res, body, x, raw, what = "") {
 }
 /* the reading or addition BrewScribe now has, in Brew Day's copy */
 function phHad(b, res) {
-  if (b.additions) return adHad(b, res);
+  if (b.additions && !b.readings) return adHad(b, res);
   if (b.readings) {
+    if (res && res.gravity_check && typeof res.gravity_check.summary === "string" && res.gravity_check.summary) {
+      st.gravityCheck = Object.assign({at: Date.now()}, res.gravity_check);
+    }
     if (!st.scribe) return;
     const said = res && Array.isArray(res.saved) ? res.saved : [];
+    const targetRem = st.scribe.reminders.find(m => m.title === b.title);
+    if (targetRem && res && res.gravity_check && typeof res.gravity_check.summary === "string") targetRem.gravity_check = res.gravity_check;
     b.readings.forEach(r => {
       try { DEMO.rdApply(st.scribe, b.title, r, lvTaken()); } catch (_) { return; } /* a copy it can't follow waits for the next ask */
       const s = said.find(y => y && y.entry_id === r.entry_id && typeof y.text === "string");
       if (s && r.kind !== "level" && r.kind !== "sparge_water") st.scribe.reminders.forEach(m => m.readings.filter(y => y.kind === r.kind && y.saved && y.saved.entry_id === r.entry_id).forEach(y => { y.saved.text = s.text; }));
     });
+    if (targetRem && Array.isArray(b.additions)) {
+      b.additions.forEach(a => {
+        const s = said.find(y => y && y.entry_id === a.entry_id);
+        const list = a.addition_type === "water" ? targetRem.treatments : a.addition_type === "yeast" ? targetRem.yeasts : null;
+        const hit = list && list.find(item => !item.saved && item.name.toLowerCase() === String(a.name || "").toLowerCase());
+        if (hit) hit.saved = {entry_id: a.entry_id, amount: a.amount, unit: a.unit, text: s && s.text ? s.text : `${a.name} ${a.amount} ${a.unit}`};
+      });
+    }
     return;
   }
   const rem = st.scribe && st.scribe.reminders.find(r => r.title === b.title), rd = rem && rem.readings.find(r => r.kind === b.kind);
@@ -5696,6 +5801,8 @@ function phCmd(cmd) {
   if (x === "out") return adOut(+k);
   if (x === "add") return rdAdd(k);
   if (x === "way") return rdWay();
+  if (x === "tr" && st.ph && st.ph.tr && st.ph.tr[+k] && !st.pend.ph) { st.ph.tr[+k].inc = !st.ph.tr[+k].inc; return phDraw(); }
+  if (x === "ys" && st.ph && st.ph.ys && st.ph.ys[+k] && !st.pend.ph) { st.ph.ys[+k].inc = !st.ph.ys[+k].inc; return phDraw(); }
   if (x === "page") {
     const o = phOwn() || phOffer();
     if (DEMO_MODE) {
@@ -5767,7 +5874,14 @@ function rdClean(A) {
     reminders: A.reminders.filter(m => obj(m) && str(m.title) && str(m.stage_name)).map(m => {
       const kinds = new Set();
       const readings = (Array.isArray(m.readings) ? m.readings : []).map(one).filter(r => r && !kinds.has(r.kind) && kinds.add(r.kind));
-      return Object.assign({}, m, {vessel: str(m.vessel) ? m.vessel : null, vessel_problem: str(m.vessel_problem) ? m.vessel_problem : null, readings});
+      const gcheck = obj(m.gravity_check) && str(m.gravity_check.summary) && str(m.gravity_check.status) ? m.gravity_check : null;
+      const treatments = Array.isArray(m.treatments) ? m.treatments.filter(t => obj(t) && str(t.name) && t.name.trim()) : undefined;
+      const yeasts = Array.isArray(m.yeasts) ? m.yeasts.filter(y => obj(y) && str(y.name) && y.name.trim()) : undefined;
+      const out = Object.assign({}, m, {vessel: str(m.vessel) ? m.vessel : null, vessel_problem: str(m.vessel_problem) ? m.vessel_problem : null, readings});
+      if (gcheck) out.gravity_check = gcheck;
+      if (treatments) out.treatments = treatments;
+      if (yeasts) out.yeasts = yeasts;
+      return out;
     })});
 }
 /* the gravity's pair as one key; a reading in the box by its kind; a reading's content, which keeps its entry_id while
@@ -5990,6 +6104,60 @@ function rdReads(o) {
   });
   return {list, bad: bad[0] || ""};
 }
+function rdExtras(o) {
+  const P = st.ph, list = [], bad = [];
+  if (!P || !P.f) return {list, bad: ""};
+  const tu = o && o.A ? o.A.temperature_unit : null;
+  (P.tr || []).forEach((t, i) => {
+    if (t.saved || !t.inc) return;
+    const raw = String(P.f["tr" + i] || "").trim(), v = phNum(raw, 3);
+    if (!raw || v == null || v <= 0) { bad.push(`Give a positive amount for ${t.name}, or uncheck it.`); return; }
+    list.push({
+      key: `tr:${i}`,
+      send: {name: t.name, amount: v, unit: t.unit, addition_type: "water"},
+      text: `${t.name} ${v} ${t.unit}`,
+    });
+  });
+  (P.ys || []).forEach((y, i) => {
+    if (y.saved || !y.inc) return;
+    const raw = String(P.f["ys" + i] || "").trim(), v = phNum(raw, 2);
+    if (!raw || v == null || v <= 0) { bad.push(`Give a positive amount for ${y.name}, or uncheck it.`); return; }
+    const send = {name: y.name, amount: v, unit: y.unit, addition_type: "yeast"};
+    const traw = String(P.f["yt" + i] || "").trim();
+    if (traw) {
+      const tv = phNum(traw, 1);
+      if (tv == null) { bad.push(`Pitch temperature for ${y.name} isn't a number.`); return; }
+      if (tu) { send.temperature = tv; send.temperature_unit = tu; }
+    }
+    list.push({
+      key: `ys:${i}`,
+      send,
+      text: `${y.name} ${v} ${y.unit === "packet" && v !== 1 ? "packets" : y.unit}${send.temperature != null ? ` at ${send.temperature} ${tu === "c" ? "°C" : "°F"}` : ""}`,
+    });
+  });
+  return {list, bad: bad[0] || ""};
+}
+function rdExtrasHTML(o, why, dis, ro) {
+  const P = st.ph, U = phUnit(o.A);
+  let html = "";
+  if (P.tr && P.tr.length) {
+    const rows = P.tr.map((t, i) => t.saved
+      ? `<div class="rdadd-row"><span class="rdadd-nm">${esc(t.name)}</span><span class="rdadd-ok">${esc(t.saved.text)} recorded</span></div>`
+      : `<div class="rdadd-row"><button type="button" class="rdadd-chk" role="checkbox" aria-checked="${!!t.inc}" data-cmd="ph:tr:${i}"${dis} aria-label="Include ${esc(t.name)}">${t.inc ? "✓" : ""}</button><span class="rdadd-nm">${esc(t.name)}</span><input class="rdadd-in" id="rdtr${i}" data-k="tr${i}" inputmode="decimal" autocomplete="off" maxlength="7" value="${esc(P.f["tr" + i] || "")}" aria-label="${esc(t.name)} amount in ${esc(t.unit)}"${ro}><span class="rdadd-u">${esc(t.unit)}</span></div>`
+    ).join("");
+    html += `<div class="rdadd-sec" data-part="treatments"><p class="rdadd-h">Water salts &amp; acid</p>${rows}</div>`;
+  }
+  if (P.ys && P.ys.length) {
+    const rows = P.ys.map((y, i) => {
+      if (y.saved) return `<div class="rdadd-row"><span class="rdadd-nm">${esc(y.name)}</span><span class="rdadd-ok">${esc(y.saved.text)} recorded</span></div>`;
+      const yv = phNum(String(P.f["ys" + i] || "").trim(), 2);
+      const uLab = y.unit === "packet" && yv != null && yv !== 1 ? "packets" : y.unit;
+      return `<div class="rdadd-row"><button type="button" class="rdadd-chk" role="checkbox" aria-checked="${!!y.inc}" data-cmd="ph:ys:${i}"${dis} aria-label="Include ${esc(y.name)}">${y.inc ? "✓" : ""}</button><span class="rdadd-nm">${esc(y.name)}</span><input class="rdadd-in" id="rdys${i}" data-k="ys${i}" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.f["ys" + i] || "")}" aria-label="${esc(y.name)} amount in ${esc(uLab)}"${ro}><span class="rdadd-u">${esc(uLab)}</span><span class="rdadd-pitch"><span class="rdadd-pl">Pitch</span><input class="rdadd-in" id="rdyt${i}" data-k="yt${i}" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="temp" value="${esc(P.f["yt" + i] || "")}" aria-label="${esc(y.name)} pitch temperature in ${esc(U)}"${ro}><span class="rdadd-u">${esc(U)}</span></span></div>`;
+    }).join("");
+    html += `<div class="rdadd-sec" data-part="yeasts"><p class="rdadd-h">Yeast pitch</p>${rows}</div>`;
+  }
+  return html;
+}
 /* why SAVE waits or is greyed, as in the pH box: no connection, a command on its way, BrewScribe unable to take a
    reading, a figure it wouldn't take, or nothing given yet */
 function rdSaveWhy(o) {
@@ -5998,9 +6166,10 @@ function rdSaveWhy(o) {
   if (st.pend.ph) return st.pend.ph === "post" ? PH_WAIT : WAIT;
   if (st.pend.b) return WAIT;
   if (cant) return cant.why;
-  const R = rdReads(o);
+  const R = rdReads(o), E = rdExtras(o);
   if (R.bad) return R.bad;
-  return R.list.length ? "" : "Give a reading first.";
+  if (E.bad) return E.bad;
+  return R.list.length || E.list.length ? "" : "Give a reading first.";
 }
 /* SAVE's small line: what happens to the reminder. It closes once every asked reading is recorded; else it stays for
    what's still to come. With nothing given yet, as if every part shown were */
@@ -6013,8 +6182,11 @@ function rdGoSmall(o, R) {
    READINGS"; "SAVE – –" while nothing is given. The sparge water is named, as its figure is worked out from the levels,
    not one typed */
 function rdGoHTML(o) {
-  const R = rdReads(o), n = R.list.length, one = n === 1 ? `SAVE ${R.list[0].rd.kind === "sparge_water" ? "SPARGE WATER " : ""}${esc(R.list[0].text)}` : "";
-  return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : n === 0 ? "SAVE – –" : n === 1 ? one : `SAVE ${n} READINGS`, rdGoSmall(o, R), {cmd: "ph:save", why: rdSaveWhy(o)});
+  const R = rdReads(o), E = rdExtras(o), n = R.list.length, m = E.list.length;
+  const total = n + m;
+  const one = n === 1 && m === 0 ? `SAVE ${R.list[0].rd.kind === "sparge_water" ? "SPARGE WATER " : ""}${esc(R.list[0].text)}` : "";
+  const label = st.pend.ph ? "SAVING…" : total === 0 ? "SAVE – –" : one || (m > 0 && n === 0 ? `SAVE ${m} ${m === 1 ? "ADDITION" : "ADDITIONS"}` : m > 0 ? `SAVE ${total} ITEMS` : `SAVE ${n} READINGS`);
+  return b("cmdbtn phgo", label, rdGoSmall(o, R), {cmd: "ph:save", why: rdSaveWhy(o)});
 }
 /* RECORD's word says what the box takes, and its small line what BrewScribe has: "for BrewScribe"; once some of what
    the reminder asks for is recorded, what's still to come ("gravity to come"); once all of it is, the figure ("6.40
@@ -6077,12 +6249,13 @@ function rdHTML(o) {
       + b("rdq rdway", "TYPE THE SPARGE VOLUME INSTEAD", "", {cmd: "ph:way", why});
     return `<div class="rdpart" data-part="${k}">${h}</div>`;
   };
-  const {parts, more} = rdParts(o, P), R = rdReads(o), had = rdHad(o);
+  const {parts, more} = rdParts(o, P), R = rdReads(o), E = rdExtras(o), had = rdHad(o), allTexts = R.list.map(r => r.text).concat(E.list.map(e => e.text));
   const also = !more.length ? "" : `<div class="rdalso" role="group" aria-labelledby="rd-also"><span id="rd-also">Also:</span>${more.map(r => b("rdq", RD_PLUS[r.kind], "", {cmd: `ph:add:${r.kind}`, why})).join("")}</div>`;
   return `<h2 class="pht" id="ph-t">${esc(rem.stage_name.toUpperCase())}</h2><p class="phfor">For BrewScribe's log: ${esc(rem.stage_name)}${rem.vessel ? `, ${esc(rem.vessel)}` : ""}.</p>`
     + (had ? `<p class="phhad">${esc(had)}</p>` : "")
-    + `<div class="phmid">${parts.map(part).join("")}${also}</div>`
-    + `<p class="rdsaves" id="rd-saves" data-live>${esc(R.list.length > 1 ? `Saves ${rdJoin(R.list.map(r => r.text))}.` : "")}</p>`
+    + gfixHTML(rem.gravity_check, false)
+    + `<div class="phmid">${parts.map(part).join("")}${also}${rdExtrasHTML(o, why, dis, ro)}</div>`
+    + `<p class="rdsaves" id="rd-saves" data-live>${esc(allTexts.length > 1 ? `Saves ${rdJoin(allTexts)}.` : "")}</p>`
     + `<p class="note" id="ph-note">${esc(st.notes.ph || P.err || "")}</p>`
     + `<div class="phact">${rdGoHTML(o)}${b("cmdbtn", "CANCEL", "", {cmd: "ph:x", why})}</div>`
     + b("phpage", `ON BREWSCRIBE'S PAGE${EXT_ICON}<span class="sr"> (opens ${esc(rem.stage_name)} in BrewScribe's tab)</span>`, "", {cmd: "ph:page", why});
@@ -6135,15 +6308,22 @@ function rdWay() {
    as it was keeps its entry_id, so a SAVE again after no answer saves nothing twice; a changed one gets a new one.
    what: its words for LOG, should it not be saved */
 function rdBody(o) {
-  const P = st.ph, R = rdReads(o), day = o.A.log ? o.A.log.day_id : null, sent = st.rdSent || {};
+  const P = st.ph, R = rdReads(o), E = rdExtras(o), day = o.A.log ? o.A.log.day_id : null, sent = st.rdSent || {};
   const readings = R.list.map(r => {
     const key = rdKey(day, P.title, r.send), k = r.send.kind, id = sent[k] && sent[k].key === key ? sent[k].id : phUUID();
     sent[k] = {key, id};
     if (k === "sparge_water" && r.send.level_before == null) P.kept = rdKept(r.rd);
     return Object.assign({entry_id: id}, r.send);
   });
+  const additions = E.list.map(e => {
+    const key = rdKey(day, P.title, e.send), k = e.key, id = sent[k] && sent[k].key === key ? sent[k].id : phUUID();
+    sent[k] = {key, id};
+    return Object.assign({entry_id: id}, e.send);
+  });
   st.rdSent = sent;
-  return {body: {day_id: day, title: P.title, readings}, what: rdJoin(R.list.map(r => r.log || r.text))};
+  const body = {day_id: day, title: P.title, readings};
+  if (additions.length) body.additions = additions;
+  return {body, what: rdJoin(R.list.map(r => r.log || r.text).concat(E.list.map(e => e.text)))};
 }
 /* the entry_ids a moment's earlier SAVE sent (ids, by kind), for the readings as the box now has them */
 function rdSentFor(o, ids) {
@@ -7030,7 +7210,10 @@ function teditHTML(off) {
    page, so after a reload it says so until the first tap anywhere */
 function soundHTML() {
   const s = st.snd, blocked = s.on && !s.ok, alarm = SOUNDS[soundOf(st.alarmSound)].label;
-  return `<button type="button" class="keep snd${blocked ? " blocked" : ""}" role="switch" aria-checked="${s.on}" data-cmd="snd" data-sound="${soundOf(st.alarmSound)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.2 8.4l3 3 6.6-7"/></svg></span><span class="kl">${blocked ? "SOUND · TAP TO ALLOW" : "SOUND"}</span><span class="sr"> for timers and alerts, on this screen, as the ${esc(alarm)} sound${blocked ? ". The browser allows it after the first tap on this page" : ""}</span></button>`;
+  const sndBtn = `<button type="button" class="keep snd${blocked ? " blocked" : ""}" role="switch" aria-checked="${s.on}" data-cmd="snd" data-sound="${soundOf(st.alarmSound)}"><span class="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.2 8.4l3 3 6.6-7"/></svg></span><span class="kl">${blocked ? "SOUND · TAP TO ALLOW" : "SOUND"}</span><span class="sr"> for timers and alerts, on this screen, as the ${esc(alarm)} sound${blocked ? ". The browser allows it after the first tap on this page" : ""}</span></button>`;
+  if (!s.on || !s.ok) return sndBtn;
+  const infoBtn = `<button type="button" class="snd-info" role="switch" aria-checked="${s.info !== false}" data-cmd="snd:info" data-info="${s.info === false ? "urgent" : "all"}" title="${s.info === false ? "Informational reading chimes muted; hop drops, holds, and timers still sound" : "All alerts chime; tap to mute informational reading reminders"}">${s.info === false ? "URGENT ONLY" : "ALL ALERTS"}</button>`;
+  return `<span class="snd-pair">${sndBtn}${infoBtn}</span>`;
 }
 /* the phone's step strip: the timers that are counting, paused or have run out, one tap from their section */
 function tmlHTML() {
@@ -7384,6 +7567,22 @@ function ring(pulses) {
   if (!M.TIMERS || !st.snd || !st.snd.on || !st.snd.ok || !actx) return;
   playSound(actx, actx.destination, actx.currentTime + 0.02, st.alarmSound, pulses);
 }
+function ringChime() {
+  if (!M.TIMERS || !st.snd || !st.snd.on || !st.snd.ok || st.snd.info === false || !actx) return;
+  playChime(actx, actx.destination, actx.currentTime + 0.02);
+}
+function isUrgentBanner(b) {
+  if (!b) return false;
+  if (b.timer != null || b.tone === "alarm" || b.tone === "warning") return true;
+  if (AD_KINDS.test(b.kind || "") || adBannerHold(b)) return true;
+  const raw = String(b.rawTitle || b.title || "").trim();
+  if (/^(?:check mash ph|brewscribe:\s*(?:record|check|hlt level|review))/i.test(raw)) return false;
+  return true;
+}
+function ringBanner(b) {
+  if (isUrgentBanner(b)) ring(2);
+  else ringChime();
+}
 /* a timer that has run out: its whole burst every 3 s until it is answered, checked at each second's tick and as each
    message from CraftBeerPi arrives. A tab behind another runs its ticks as seldom as once a minute, but the messages
    still arrive on time, so the first burst sounds as CraftBeerPi says the timer has run out. Timed from the last burst,
@@ -7395,11 +7594,14 @@ function alarmCheck() {
 }
 /* SOUND as this device left it. A browser set to play sound without a tap (a kiosk's --autoplay-policy) is allowed at once */
 function soundInit() {
-  let on = false;
-  try { on = window.localStorage.getItem(SOUND_KEY) === "on"; } catch (e) { /* private mode: off */ }
-  if (!on) return {on, ok: true};
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return {on, ok: false}; }
-  return {on, ok: actx.state === "running"};
+  let on = false, info = true;
+  try {
+    on = window.localStorage.getItem(SOUND_KEY) === "on";
+    info = window.localStorage.getItem(SOUND_INFO_KEY) !== "urgent";
+  } catch (e) { /* private mode: defaults */ }
+  if (!on) return {on, ok: true, info};
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return {on, ok: false, info}; }
+  return {on, ok: actx.state === "running", info};
 }
 /* SOUND is silent: switching it on, or allowing it while it says TAP TO ALLOW, plays nothing. Sound means a timer that
    has run out, or a new alert or question, never a press. The lit box says it's on; Settings' Try plays the sound on
@@ -7411,6 +7613,13 @@ function cmdSnd() {
   s.on = !s.on;
   if (!DEMO_MODE) { try { window.localStorage.setItem(SOUND_KEY, s.on ? "on" : "off"); } catch (e) { /* private mode: for this page */ } }
   if (s.on) s.ok = audioOK();
+  renderAll();
+}
+function cmdSndInfo() {
+  const s = st.snd;
+  if (!s) return;
+  s.info = s.info === false;
+  if (!DEMO_MODE) { try { window.localStorage.setItem(SOUND_INFO_KEY, s.info ? "all" : "urgent"); } catch (e) { /* private mode */ } }
   renderAll();
 }
 /* the first tap or key on the page lets it play sound; not Escape, which a browser doesn't count. A browser counts a mouse
@@ -7570,7 +7779,8 @@ function run(cmd) {
     case "tm": return DEMO_MODE ? cmdTimer(x) : liveTimer(x);
     case "te": return cmdTe(x, y);
     case "tm2": { const p = cmd.split(":"); return cmdTm2(p[1], p[2], p[3]); }
-    case "snd": return cmdSnd();
+    case "snd": return x === "info" ? cmdSndInfo() : cmdSnd();
+    case "gfix": st.gravityCheck = null; return renderAll();
     case "tjump": return $("#tmrs")?.scrollIntoView({block: "start"});
     case "tab": return DEMO_MODE ? toast(`Mockup: this opens the existing ${x} page.`) : go(TAB_PATH[x] || "/");
     case "load": return loadPress(+x);
