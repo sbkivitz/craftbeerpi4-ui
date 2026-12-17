@@ -5311,13 +5311,14 @@ function phActsHTML(x, o) {
 function phSaveWhy(o) {
   if (o.add) return adSaveWhy(o);
   if (!o.ph) return rdSaveWhy(o);
-  const P = st.ph, rd = o.rd, dec = phDec(rd), v = phNum(P.txt, dec), cant = phCant(o);
+  const P = st.ph, rd = o.rd, dec = phDec(rd), v = phNum(P.txt, dec), cant = phCant(o), E = rdExtras(o);
   if (st.link === "lost") return PAUSED;
   if (st.pend.ph) return st.pend.ph === "post" ? PH_WAIT : WAIT;
   if (st.pend.b) return WAIT;
   if (cant) return cant.why;
-  if (v == null) return "Give a pH first.";
-  if (v < rd.min || v > rd.max) return `pH is between ${rd.min} and ${rd.max}: check the figure.`;
+  if (E.bad) return E.bad;
+  if (v == null && !E.list.length) return "Give a pH first.";
+  if (v != null && (v < rd.min || v > rd.max)) return `pH is between ${rd.min} and ${rd.max}: check the figure.`;
   if (phTemp(o) && P.ttxt.trim() && phNum(P.ttxt, 1) == null) return "The sample temperature isn't a figure: check it, or leave it empty.";
   return "";
 }
@@ -5325,8 +5326,11 @@ function phSaveWhy(o) {
 function phGoHTML(o) {
   if (o.add) return adGoHTML(o);
   if (!o.ph) return rdGoHTML(o);
-  const dec = phDec(o.rd), v = phNum(st.ph.txt, dec);
-  return b("cmdbtn phgo", st.pend.ph ? "SAVING…" : `SAVE pH ${v == null ? "– –" : v.toFixed(dec)}`, "closes the reminder too", {cmd: "ph:save", why: phSaveWhy(o)});
+  const dec = phDec(o.rd), v = phNum(st.ph.txt, dec), E = rdExtras(o), m = E.list.length;
+  const label = st.pend.ph ? "SAVING…" : m === 0 ? `SAVE pH ${v == null ? "– –" : v.toFixed(dec)}`
+    : v == null ? `SAVE ${m} ${m === 1 ? "ADDITION" : "ADDITIONS"}` : `SAVE ${1 + m} ITEMS`;
+  const small = v == null && !o.rd.saved && m > 0 ? "the reminder stays for the pH" : "closes the reminder too";
+  return b("cmdbtn phgo", label, small, {cmd: "ph:save", why: phSaveWhy(o)});
 }
 /* a sample outside a cooled sample's usual range is questioned as it is set, in a line read before SAVE; SAVE still
    saves it */
@@ -5345,16 +5349,19 @@ function phHTML() {
   if (o.add) return adBoxHTML(o);
   if (!o.ph) return rdHTML(o);
   const {A, rem, rd} = o, dec = phDec(rd), U = phUnit(A), tg = rd.target != null && Number.isFinite(+rd.target);
-  const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", ro = why ? " readonly" : "";
+  const why = st.pend.ph ? (st.pend.ph === "post" ? PH_WAIT : WAIT) : "", dis = why ? ` aria-disabled="true" data-why="${esc(why)}"` : "", ro = why ? " readonly" : "";
   const pH = `<div class="phsec"><p class="phlab"><label for="phin" id="ph-l">pH</label>${tg ? `<span class="phtgt" id="ph-tg">recipe target ${+rd.target}</span>` : ""}</p>`
     + phRowHTML("ph-l", `<input id="phin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.txt)}" aria-describedby="${tg ? "ph-tg " : ""}ph-h"${ro}>`, phAdj("phin", "v", phFig(o, "v"), P.txt, "pH", why))
     + `<p class="phhelp" id="ph-h">From the meter, to ${dec} decimals.</p></div>`;
   const temp = !phTemp(o) ? "" : `<div class="phsec"><p class="phlab"><label for="phtin" id="pht-l">Sample temperature, ${U}</label></p>`
     + phRowHTML("pht-l", `<input id="phtin" inputmode="decimal" autocomplete="off" maxlength="6" value="${esc(P.ttxt)}" aria-describedby="pht-h phw"${ro}>`, phAdj("phtin", "t", phFig(o, "t"), P.ttxt, "Sample temperature", why))
     + `<p class="phhelp" id="pht-h">Optional: the sample's temperature, if you took it.</p><p class="phwarm" id="phw">${esc(phWarm(o))}</p></div>`;
+  const E = rdExtras(o), v = phNum(P.txt, dec), allTexts = (v != null ? [`pH ${v.toFixed(dec)}`] : []).concat(E.list.map(e => e.text));
   return `<h2 class="pht" id="ph-t">MASH pH</h2><p class="phfor">For BrewScribe's log: ${esc(rem.stage_name)}${rem.vessel ? `, ${esc(rem.vessel)}` : ""}.</p>`
     + (rd.saved ? `<p class="phhad">BrewScribe has ${esc(rd.saved.text)} for ${esc(rem.stage_name)}. A new reading is kept too, as the latest.</p>` : "")
-    + `<div class="phmid">${pH}${temp}</div><p class="note" id="ph-note">${esc(st.notes.ph || P.err || "")}</p>`
+    + `<div class="phmid">${pH}${temp}${rdExtrasHTML(o, why, dis, ro)}</div>`
+    + (allTexts.length > 1 ? `<p class="rdsaves" id="rd-saves" data-live>${esc(`Saves ${rdJoin(allTexts)}.`)}</p>` : "")
+    + `<p class="note" id="ph-note">${esc(st.notes.ph || P.err || "")}</p>`
     + `<div class="phact">${phGoHTML(o)}${b("cmdbtn", "CANCEL", "", {cmd: "ph:x", why})}</div>`
     + b("phpage", `ON BREWSCRIBE'S PAGE${EXT_ICON}<span class="sr"> (opens ${esc(rem.stage_name)} in BrewScribe's tab)</span>`, "", {cmd: "ph:page", why});
 }
@@ -5529,6 +5536,14 @@ function phOpen(o = {}) {
   if (st.ph && st.ph.open && !o.moment) return phClose();
   st.logOpen = false; st.notes.ph = "";
   st.ph = {title: phTitle(x), name: x.title, pid: DEMO_MODE ? null : String(x.pid), open: true, txt: o.txt || "", ttxt: o.ttxt || "", err: o.err || "", o: f};
+  if (f.ph && Array.isArray(f.rem.treatments) && f.rem.treatments.length) {
+    const flds = Object.assign({}, o.f);
+    const tr = f.rem.treatments.map((t, i) => {
+      if (flds["tr" + i] == null) flds["tr" + i] = t.amount != null ? String(t.amount) : "";
+      return {name: t.name, unit: t.unit || "g", inc: !t.saved, saved: t.saved || null};
+    });
+    Object.assign(st.ph, {f: flds, tr, ys: []});
+  }
   if (!f.ph) {
     const g = rdOf(f, "gravity"), flds = Object.assign({}, o.f);
     const tr = Array.isArray(f.rem.treatments) ? f.rem.treatments.map((t, i) => {
@@ -5608,9 +5623,30 @@ function phSave() {
   if (why) return note("ph", why);
   let body, what = "";
   if (o.ph) {
-    const r = phBody(o);
-    if (!st.phSent || st.phSent.key !== r.key) st.phSent = {key: r.key, id: phUUID()};
-    body = r.body; body.entry_id = st.phSent.id;
+    const E = rdExtras(o);
+    if (E.list.length) {
+      const day = o.A.log ? o.A.log.day_id : null, sent = st.rdSent || {}, readings = [];
+      const dec = phDec(o.rd), v = phNum(P.txt, dec), t = phTemp(o) && P.ttxt.trim() ? phNum(P.ttxt, 1) : null;
+      if (v != null) {
+        const send = {kind: "ph", value: v};
+        if (t != null && o.A.temperature_unit) { send.temperature = t; send.temperature_unit = o.A.temperature_unit; }
+        const key = rdKey(day, P.title, send), id = sent.ph && sent.ph.key === key ? sent.ph.id : phUUID();
+        sent.ph = {key, id};
+        readings.push(Object.assign({entry_id: id}, send));
+      }
+      const additions = E.list.map(e => {
+        const key = rdKey(day, P.title, e.send), id = sent[e.key] && sent[e.key].key === key ? sent[e.key].id : phUUID();
+        sent[e.key] = {key, id};
+        return Object.assign({entry_id: id}, e.send);
+      });
+      st.rdSent = sent;
+      body = {day_id: day, title: P.title, readings, additions};
+      what = rdJoin((v != null ? [`pH ${v.toFixed(dec)}`] : []).concat(E.list.map(e => e.text)));
+    } else {
+      const r = phBody(o);
+      if (!st.phSent || st.phSent.key !== r.key) st.phSent = {key: r.key, id: phUUID()};
+      body = r.body; body.entry_id = st.phSent.id;
+    }
   } else ({body, what} = o.add ? adBody(o) : rdBody(o));
   P.err = ""; st.notes.ph = ""; st.pend.ph = "post";
   renderAll();
@@ -6341,7 +6377,12 @@ function rdStays(text) {
   timers.push(setTimeout(() => { if (root) $('#banner [data-cmd="ph:open"]')?.focus({preventScroll: true}); }, 0));
 }
 /* every reading the reminder asks for recorded, in Brew Day's copy of BrewScribe's answer */
-function rdDone(x) { const o = phOffer(x); return !o || o.ph || o.rds.filter(r => r.asked).every(r => r.saved); }
+function rdDone(x) {
+  const o = phOffer(x);
+  if (!o) return true;
+  if (o.ph) return !!(o.rd && o.rd.saved);
+  return o.rds.filter(r => r.asked).every(r => r.saved);
+}
 /* the demo's BrewScribe: why it refuses one reading of draft 5's body (400), in its words; "" when it takes it */
 function rdRefuse(S, rem, r) {
   const rd = rem.readings.find(x => x.kind === r.kind), num = x => typeof x === "number" && Number.isFinite(x);
